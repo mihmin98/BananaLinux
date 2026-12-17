@@ -299,9 +299,6 @@ if [ -x ui/banana-ui ]; then kiwami/tests/tailscale-ui.sh; else echo "tailscale-
 # before the date, the rest of both screens unchanged, the other themes
 if [ -x ui/banana-ui ]; then kiwami/tests/tailscale-icon-ui.sh; else echo "tailscale-icon-ui: skipped, no ui/banana-ui (make ui)"; fi
 
-# .7z games on the cartridge systems' shelves, headless, when banana-ui is built
-if [ -x ui/banana-ui ]; then kiwami/tests/7z-ui.sh; else echo "7z-ui: skipped, no ui/banana-ui (make ui)"; fi
-
 # the fork's cores in Settings > Other systems, headless, when banana-ui is built
 if [ -x ui/banana-ui ]; then kiwami/tests/cores-ui.sh; else echo "cores-ui: skipped, no ui/banana-ui (make ui)"; fi
 
@@ -334,26 +331,11 @@ for v in '\*tailscaled\.state' '\*retroarch-keychain\.\*'; do
 done
 cp "$SH" "$T/share.once"
 
-# ... and adds 7z to N64's ext line, so that it and upstream's six cartridge systems each list it once, and nowhere
-# else, the same on a second run, and stops the build when N64 has no ext line
-C=$T/etc/banana/systems.conf
-ext() { awk -v s="[$1]" '/^\[/ { in_s = ($0 == s) } in_s && /^ext *=/ { print }' "$C"; }
-for s in gba gb gbc nes snes megadrive n64; do
-    ext $s | grep -q ' 7z$' || { echo "post-build: no 7z on [$s]'s ext line: $(ext $s)" >&2; exit 1; }
-    [ "$(ext $s | tr ' ' '\n' | grep -cx 7z)" = 1 ] || { echo "post-build: 7z more than once on [$s]: $(ext $s)" >&2; exit 1; }
-done
-for s in nds psx; do
-    ! ext $s | grep -q '7z' || { echo "post-build: 7z on [$s]: $(ext $s)" >&2; exit 1; }
-done
-cp "$C" "$T/systems.once"
+# ... leaves the systems list as upstream wrote it (upstream lists .7z games on N64 and the DS since 0.6.0, which the
+# fork added to N64's line before), and changes nothing more on a second run
+cmp -s "$T/etc/banana/systems.conf" system/rootfs/etc/banana/systems.conf || { echo "post-build: systems.conf changed" >&2; exit 1; }
 sh kiwami/post-build.sh "$T" rgds
-cmp -s "$C" "$T/systems.once" || { echo "post-build: a second run changed systems.conf" >&2; exit 1; }
 cmp -s "$SH" "$T/share.once" || { echo "post-build: a second run changed the share script" >&2; exit 1; }
-awk '/^\[/ { in_s = ($0 == "[n64]") } !(in_s && /^ext *=/)' system/rootfs/etc/banana/systems.conf > "$C"
-! sh kiwami/post-build.sh "$T" rgds 2>"$T/err" || { echo "post-build: no failure without [n64]'s ext line" >&2; exit 1; }
-grep -q '\[n64\]' "$T/err" || { echo "post-build: the failure doesn't name [n64]: $(cat "$T/err")" >&2; exit 1; }
-[ ! -e "$C.tmp" ] || { echo "post-build: left its temporary behind" >&2; exit 1; }
-cp system/rootfs/etc/banana/systems.conf "$C"
 
 # ... and adds PokeDaisy's credit (its GPL-3.0 7(b) line, kiwami/GB-POKEMON.md) to the credits, as the last name of
 # upstream's [Thanks], once (the same after the second run above), and stops the build when there's no [Thanks]
@@ -372,7 +354,7 @@ cp system/rootfs/etc/banana/credits.txt "$K"
 sed -i '/veto files/d' "$T/usr/libexec/banana/share"
 ! sh kiwami/post-build.sh "$T" rgds 2>/dev/null || { echo "post-build: no failure without the veto line" >&2; exit 1; }
 rm -rf "$T"
-echo "post-build: veto, 7z and PokeDaisy's credit checked"
+echo "post-build: veto, the systems list left alone and PokeDaisy's credit checked"
 
 # ... and, with BR2_PACKAGE_KIWAMI_OTA_OFF in the board's .config, sends the update script's check, download and
 # beta-login to ota-off (once, the same on a second run, nothing without the option, a stop without upstream's case

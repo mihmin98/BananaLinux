@@ -95,9 +95,10 @@ for size in 640x480 1024x768; do
     GAP=$(awk -v k=$k 'BEGIN { print (k > 1 ? 13 / k : 8) }')		# the parts apart: 8 px at 640x480, 13 at 1024x768
 
     # the row: Settings opens on its tiles, R is Other systems, A its list, Down four times Second screen, A its page;
-    # Down three more is the row (after Second screen, Game panel when idle and Game panel idle time), A sets it On
+    # Down four more is the row (after Second screen, Game panel theme, Game panel when idle and Game panel idle time),
+    # A sets it On
     run $size row "wifi = on" "home 0; wait 2400; press start; press r; press a; press down; press down; press down; press down; press a; \
-press down; press down; press down; wait 1; shot off; press a; wait 1; shot on"
+press down; press down; press down; press down; wait 1; shot off; press a; wait 1; shot on"
     logged "banana-ui: kiwami: rows in Second screen: kiwami_pokemon_companion_gb kiwami_pokemon_companion_gbc kiwami_panel_status$"
     grep -qx 'kiwami_panel_status *= *"*on"*' "$CONF" || { echo "FAIL $size row: no kiwami_panel_status = on: $(grep kiwami_panel "$CONF")"; fail=1; }
     differ row-off row-on

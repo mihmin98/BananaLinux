@@ -196,29 +196,16 @@ git switch kiwami && git merge main
 Conflicts are then in hooks, and resolving one is putting its line back where upstream's code now is (rerere repeats
 it next time).
 
-**Upstream's Home server rework, carried ahead of `main`.** `kiwami` carries upstream's pending rework of the Home
-server ("RomM saves that follow the game, kept safe, shared with Grout; RomM set up, games and saves from the menu"),
-merged from its author's branch at `cab127ba` by 0039 before upstream merged it: 88 commits in upstream's files
-(`banana-sync` split into `sync.cpp`, `sync_core.cpp` and `sync_romm.cpp`, the save vault, Get games, the sync before a
-game, the RomM form's QR pairing). The fork's hooks in `banana-sync` sit in its files. Until `main` has it,
-`git merge-base --is-ancestor cab127ba main` fails, and what to do at each merge from `main` depends on what upstream
-did with it:
-
-- **merged unchanged** (upstream merges pull requests' heads as they are): `cab127ba` is an ancestor of `main` and the
-  merge brings nothing new of it. `main` is the reference again from then on.
-- **merged with more commits**: they merge on top of `cab127ba` as any upstream change does; the hooks in the files
-  they touch are checked as usual.
-- **squashed or rewritten**: `main` has the same files written by other commits, and the merge conflicts across them.
-  Resolve each to upstream's version (`git checkout --theirs`), then put the fork's hooks back (*Hooks in upstream's
-  files*, and the paragraphs on RomM's game list and the phase times below), and run `romm-list.sh`, `sync-times.sh`
-  and `sync-times-ui.sh`.
-- **dropped**: decide then, with the user, between keeping it as the fork's own (its files listed here as the fork's)
-  and reverting the merge (`git revert -m 1` of 0039's merge commit, the fork's later hooks re-ported onto `main`'s
-  `banana-sync`).
-
-While `kiwami` carries it, the comparisons below that name `main` (the hooks' `git diff --stat`, the renders) are made
-against `cab127ba` instead: `main...kiwami` would list the whole rework as the fork's. The `banana-merge-upstream`
-skill's report says which of the four cases a merge is.
+**Upstream's Home server rework.** `kiwami` took upstream's rework of the Home server ("RomM saves that follow the
+game, kept safe, shared with Grout; RomM set up, games and saves from the menu") from its author's branch at `cab127ba`
+(0039), before upstream merged it: 88 commits in upstream's files (`banana-sync` split into `sync.cpp`, `sync_core.cpp`
+and `sync_romm.cpp`, the save vault, Get games, the sync before a game, the RomM form's QR pairing). The fork's hooks in
+`banana-sync` sit in its files. Upstream merged it with more commits after 0.6.0 (its author's merges of 0.5.3.6 and
+0.6.0, `831f50b` and `589c668`, the test fix `c4a7ea0`, then upstream's merges into `main`), so `cab127ba` is an
+ancestor of `main` and the rework is upstream's own: its later commits come with each merge as any upstream change
+does, and the hooks in the files they touch are checked as usual. The merge of 2026-12-17 took `c4a7ea0`, upstream's
+own resolution of the rework against 0.6.0, rather than the release tag, which hasn't the rework
+(`.workspace/merges/2026-12-17-26cd684.md`).
 
 The skill `banana-merge-upstream` (`.claude/skills/`) carries this out once `main` is up to date: before the merge it
 predicts the textual conflicts (`git merge-tree`) and the logic ones (upstream changes that merge cleanly but break or
@@ -248,8 +235,9 @@ runs as `git merge --no-ff --no-commit main`, so the resolutions, the fork's ada
        ui/src/nds/ ui/src/gba/ ui/src/pokemon.h ui/src/pokemon.cpp ui/src/settings_gamepanel.cpp \
        ui/rnds/RndsUI.cpp buildroot/package/bananafront/bananafront.mk buildroot/package/retroarch-glsl-shaders/
    ```
-   (the systems list, whose N64 `ext` line `kiwami/post-build.sh` adds `7z` to (upstream lists it on the other six
-   cartridge systems; the build stops if N64's line is gone; a new cartridge system without it may want it too), the defconfigs the fork adds to, the share script
+   (the systems list, whose systems the fork's cores (`kiwami::moreCores`, by the system's id) follow; the fork
+   stopped adding `7z` to N64's `ext` line once upstream listed it there with the DS's in 0.6.0, the defconfigs the
+   fork adds to, the share script
    whose `veto files` `kiwami/post-build.sh` adds tailscaled's state and RetroArch master's credentials files
    (`*retroarch-keychain.*`) to (the build stops if the line changes shape; a new place where upstream shares the card
    wants the same veto), `banana::Menu`, the interface the fork's theme
@@ -465,8 +453,8 @@ runs as `git merge --no-ff --no-commit main`, so the resolutions, the fork's ada
    is followed there. `kiwami/tests/panel-status-ui.sh` (in `ci.sh`) catches each of these: the row's place, the
    strip's lines and its shots against the panel with the setting off.
 4. **Upstream's look unchanged**: with the fork's options off, `make test`'s renders in `ui/tests/out/` match `main`'s
-   (rendered from a second checkout, `git worktree add ../banana-main main`; `cab127ba`'s while `kiwami` carries the
-   Home server rework ahead of `main`).
+   (rendered from a second checkout, `git worktree add ../banana-main main`; when the merge took an upstream commit
+   behind `main`, as 0.6.0.1's did, that commit's, which the merge's report names).
 
 ## Upstreaming
 

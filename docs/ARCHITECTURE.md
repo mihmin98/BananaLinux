@@ -25,12 +25,16 @@ screen), reads it back and compares the hash, copies the kernel and device tree 
 `a/`), checks those too, and only then rewrites `extlinux.conf`'s `DEFAULT` (a tiny file, renamed over the old one).
 The running system is never touched; a failure at any step leaves everything as it was; the new system runs from
 the restart. `Previous version` switches `DEFAULT` back to the other slot, so a version that misbehaves is one
-restart away from the one before it. Each update is a line in `banana/logs/updates.log`, and the new device tree
-is retuned by `banana-panel-tune` on its first boot. `tools/qemu-boot.sh` applies an update in the VM and boots
+restart away from the one before it. A system built with `boot-confirm` is put on trial instead: `rcS` records the
+attempt in `/boot/trial`, `banana-ui` writes `/run/banana/boot-ok` at the menu, and a trial that hasn't confirmed
+after 120 s (or whose second start never saw the menu) goes back to the previous slot by itself, with the reason in
+`/boot/rolled-back` and `boot-progress.txt` beside the usual logs. See [BOOT-GUARD.md](BOOT-GUARD.md). Each update
+is a line in `banana/logs/updates.log`, and the new device tree is retuned by `banana-panel-tune` on its first
+boot. `tools/qemu-boot.sh` applies an update in the VM and boots
 the other slot, reading `extlinux.conf` as U-Boot does.
 
 Over the air (#69): the Update page's first row asks GitHub. `update check` reads the release list
-(`api.github.com/repos/JorreFog/BananaLinux/releases`, with `curl` and the image's CA certificates), keeps the newest
+(`api.github.com/repos/Bananalinux/BananaLinux/releases`, with `curl` and the image's CA certificates), keeps the newest
 release that has this board's `banana-<board>-<version>.update.tar` and `SHA256SUMS-<board>.txt` (drafts never;
 pre-releases only with Settings > System > Updates > Test versions, on by default since every release so far is one) and
 writes the answer to `banana/updates/.check`. GitHub allows 60 unauthenticated requests an hour per address, so the
@@ -52,11 +56,14 @@ nothing is downloaded). `ui/tests/ota.sh` runs all of it against a stand-in serv
    buttons (ROCKNIX's ADC joypad driver), the touchscreens, the RK817 codec and the speaker amplifiers, the battery.
    Wi-Fi and Panfrost are modules, loaded by rcS after the menu is up (there is no udev; bananad loads the
    drivers USB devices ask for, an Xbox pad's xpad, from their uevents' MODALIAS, as udev would). No fbcon, no VTs, no boot logo.
-4. busybox init runs `/etc/init.d/rcS`: mount `/proc`, `/sys`, `/run`, `/tmp`, the data partition; start
-   `bananad`; set the menu's clocks. Wi-Fi, the clock and the rest go to the background.
+4. busybox init runs `/etc/init.d/rcS`: mount `/proc`, `/sys`, `/run`, `/tmp`, the boot partition and the data
+   partition; run `boot-guard early` before `/data` (a trial system gets its start counted and its wait started);
+   start `bananad` and `boot-guard progress`; set the menu's clocks. Wi-Fi, the clock and the rest go to the
+   background.
 5. init starts `banana-ui`. It opens the panels and plays the boot animation from its first frame while another
    thread reads the library and builds the menu; when both are done it dissolves into the menu (four steps of an
    ordered dither in the animation's own pixel size). `splash = off` in settings.conf goes straight to the menu.
+   The menu writes `/run/banana/boot-ok` there, which ends a trial boot.
 
 What is worth measuring on the device: U-Boot to kernel, kernel to init (the MMC probe and `rootwait`), and init
 to the menu's first frame. The kernel's `initcall_debug` and banana-ui's log (it logs the library scan's time)
@@ -233,7 +240,18 @@ file that needs it). Where each file was left is kept for the session in Files' 
 **SSH** (Settings > Network, off by default): dropbear with keys only, as root. The keys are written in
 `banana/ssh/authorized_keys` on the card and copied to `/run/banana/ssh` (mode 0600, which exFAT can't hold;
 `/root/.ssh` points there); the host key is made once per card. Logs and `sleep_debug`'s timings can be read
-on a computer without taking the card out.
+on a computer without taking the card out. sftp and scp work too (gesftpserver as dropbear's `sftp-server`).
+
+**SFTP for File sharing** (#299): the same dropbear, running while SSH is on or the share is on with a name and a
+password (the `ssh` script keeps one server for both: `-s`, no passwords at all, unless the share's SFTP is on;
+`-j -k`, no port forwarding, always). `share up` hands the name and password to `ssh sftp-on` on its input; that
+adds the name to copies of `/etc/passwd`, `shadow` (a SHA-512 hash, by busybox's mkpasswd; root's own password
+locked) and `shells`, bound over the read-only originals until `sftp-off` (the share down, or Guest: no SFTP with no
+password). The name is uid 0 with `sftp-session` as its shell, which runs the SFTP server whatever the client asks
+for: in a mount namespace of the session's own, a tmpfs root holding `banana` (the card) and `sd2` (the second card),
+the share's veto files and root's `authorized_keys` covered by an empty read-only file, then gesftpserver chroots
+there and becomes nobody (built with `--enable-daemon` for that, external.mk; its names always UTF-8, a patch, as
+the handheld has no locales). A name the system already has (root, nobody) never gets the share's password.
 
 **Low battery**: at 20% (the LED turns red), 10% and 5% (it blinks) on the battery, a notice in the bubble style
 over the bottom of the top panel for 8 s, the status bar's battery three times its size; any button hides it.
@@ -726,7 +744,7 @@ both directions of `default` to S16 stereo 48 kHz (the rate the DS emulators alr
 resamples the emulators' 44.1 kHz capture to it; opened at 44.1 kHz against a 48 kHz playback the capture's
 `hw_params` was refused, and the microphone never started whatever the gains were.
 
-**Speaker EQ** (Settings > Display & sound > Speaker EQ). On the speakers only, bananad's playback slave is
+**Speaker EQ** (Settings > Look & sound > Speaker EQ). On the speakers only, bananad's playback slave is
 `{ type banana_eq slave.pcm "hw:N" }` inside the `plug`: banana_eq is an ALSA extplug (`ui/src/eq/pcm_banana_eq.c`,
 installed as `/usr/lib/alsa-lib/libasound_module_pcm_banana_eq.so`) that runs RBJ biquads on the S16 48 kHz stream in
 each program's own audio thread (1.6% of one A55 core for 9 filters). It follows `/run/banana/speaker-eq`, Equalizer

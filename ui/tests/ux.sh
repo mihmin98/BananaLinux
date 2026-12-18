@@ -86,12 +86,11 @@ ux_check ink-light "inkon f0b429: ink ffffff"
 sed -i 's/^accent_text = .*//' "$UXFX/data/settings.conf"
 
 # L/R go a page: five games in a list (the shoulders name the games they land on), five rows in a settings list
-# (Display & sound, the third tile: R twice from Volume is its last row, up is Menu look; A opens it, Clock is its first
-# row, Right sets 12-hour)
-ux_run page "lib 0 0; wait 2400; shot ux-page; press r; press l; press start; press r; press r; press a; press r; press r; press up; press a; press right; press b; press b; press b"
+# (Look & sound, the third tile: Menu look's row, A opens it, Clock is its first row, Right sets 12-hour)
+ux_run page "lib 0 0; wait 2400; shot ux-page; press r; press l; press start; row Look & sound menu_look; press a; press right; press b; press b; press b"
 ux_check page "press r: used, view 1 sys 0 game 4"
 ux_check page "press l: used, view 1 sys 0 game 0"
-grep -q '^clock = 12h' "$UXFX/data/settings.conf" || { echo "FAIL $size: R twice in Display & sound and Menu look didn't reach Clock"; fail=1; }
+grep -q '^clock = 12h' "$UXFX/data/settings.conf" || { echo "FAIL $size: Look & sound > Menu look didn't reach Clock"; fail=1; }
 sed -i 's/^clock = 12h/clock = 24h/' "$UXFX/data/settings.conf"
 
 # no noise: the home bubble has no second line repeating the name ("Nintendo DS" / "Nintendo"), and no count under a
@@ -185,7 +184,7 @@ for twin in both only; do
     printf 'network={\n\tssid="Cafe Free"\n\tkey_mgmt=NONE\n\tpriority=2\n}\nnetwork={\n\tssid="Banana Home"\n\tpsk="my-own-password"\n\tpriority=1\n}\n' > "$UXD/wifi.conf"
     BANANA_WIFI="$HERE/tests/fake-wifi.sh" FAKE_WIFI_TWIN=$twin "$HERE/banana-ui" --headless "$OUT/$size-" --size $size --assets "$HERE/assets/rnds" \
         --splash "$HERE/assets/splash" --banana "$HERE/assets/banana" --systems "$HERE/../system/rootfs/etc/banana/systems.conf" --roms "$UXFX/roms" --data "$UXD" \
-        --script "home 0; press start; press r; press r; press r; press a; press down; press a; sleep 300; shot ux-wifi-twin-$twin; press a; sleep 200; shot ux-wifi-twin-$twin-a" 2> "$OUT/$size-wifi-twin-$twin.log"
+        --script "home 0; press start; press r; press r; press r; press a; press up; press a; sleep 300; shot ux-wifi-twin-$twin; press a; sleep 200; shot ux-wifi-twin-$twin-a" 2> "$OUT/$size-wifi-twin-$twin.log"
     grep -q 'psk="my-own-password"' "$UXD/wifi.conf" && ! grep -A2 'ssid="Banana Home"' "$UXD/wifi.conf" | grep -q 'key_mgmt=NONE' ||
         { echo "FAIL $size: Networks ($twin): an open network of a saved one's name took the saved password's place: $(tr -d '\t' < "$UXD/wifi.conf" | tr '\n' ' ')"; fail=1; }
 done
@@ -200,7 +199,7 @@ rm -f "$OUT/ux-wifi-move.n"
 ( UXD=$OUT/ux-wifi-data-$size; rm -rf "$UXD"; cp -r "$UXFX/data" "$UXD"; cp "$OUT/ux-wifi-move.conf" "$UXD/wifi.conf"
   BANANA_WIFI="$HERE/tests/fake-wifi.sh" FAKE_WIFI_MOVE="$OUT/ux-wifi-move.n" "$HERE/banana-ui" --headless "$OUT/$size-" --size $size --assets "$HERE/assets/rnds" \
       --splash "$HERE/assets/splash" --banana "$HERE/assets/banana" --systems "$HERE/../system/rootfs/etc/banana/systems.conf" --roms "$UXFX/roms" --data "$UXD" \
-      --script "home 0; press start; press r; press r; press r; press a; press down; press a; sleep 300; press down; sleep 300; shot ux-wifi-move1; wait 16000; sleep 300; shot ux-wifi-move2; press y" 2> "$OUT/$size-wifi-move.log"
+      --script "home 0; press start; press r; press r; press r; press a; press up; press a; sleep 300; press down; sleep 300; shot ux-wifi-move1; wait 16000; sleep 300; shot ux-wifi-move2; press y" 2> "$OUT/$size-wifi-move.log"
   grep -q 'ssid="Charlie"' "$UXD/wifi.conf" && ! grep -q 'ssid="Bravo"' "$UXD/wifi.conf" ) ||
     { echo "FAIL $size: Networks: after a new scan Y forgot another network than the one selected ($(grep -c ssid= "$OUT/ux-wifi-data-$size/wifi.conf") left: $(sed -n 's/.*ssid="\(.*\)"/\1/p' "$OUT/ux-wifi-data-$size/wifi.conf" | tr '\n' ' '))"; fail=1; }
 
@@ -222,10 +221,10 @@ ux_check noports-link "press a: used, view 1 sys 5"
 UXFX=$UXFX_SAVE
 
 # the home row: a system with nothing to start is left off, Ports with PortMaster's own entry alone is on it (PortMaster
-# gets ports: deleting the last port must not take it away); Display & sound > Shown systems (R, a page down, then Down:
-# the seventh row, under Speaker EQ) hides one (Game Boy Advance), then Ports (the row before Files, the last)
+# gets ports: deleting the last port must not take it away); Look & sound > Shown systems (its first row) hides one
+# (Game Boy Advance), then Ports (the row before Files, the last)
 UXP=$UXFX/roms/ports; mkdir -p "$UXP"; printf '#!/bin/bash\n' > "$UXP/PortMaster.sh"
-ux_run shelves "home 0; press left; press start; press r; press r; press a; press r; press down; press a; press down; press right; press up; press up; press up; press right; press b; press start; home 0; press left"
+ux_run shelves "home 0; press left; press start; row Look & sound shelves; press a; press down; press right; press up; press up; press up; press right; press b; press start; home 0; press left"
 grep -q '^shelf.gba = hide' "$UXFX/data/settings.conf" && grep -q '^shelf.ports = hide' "$UXFX/data/settings.conf" || { echo "FAIL $size: shown systems: $(grep shelf "$UXFX/data/settings.conf" | tr '\n' ' ')"; fail=1; }
 # the row's systems: n at first with Ports (left from the first is n - 1), n - 1 without the GBA, n - 2 without Ports
 first=$(sed -n 's/.*press left: used, view 0 sys \([0-9]*\).*/\1/p' "$OUT/$size-shelves.log" | head -1)
@@ -256,34 +255,39 @@ ux_run touchsound "home 0; touch 1 470 240; wait 600; touch 1 320 240; wait 600;
 # System > Language (its first row) opens the list of languages (2026-11-04: a list, not left/right); down, A on the
 # languages after English (es, then fi) asks before switching, No first: A keeps English; Yes (down, A) switches (the menu
 # starts again: settings result 9, LANGUAGE)
-ux_run langask "home 0; press start; press r; press r; press r; press r; press r; press a; press down; press right; shot ux-langlist; press down; press down; press a; shot ux-langask; press a"
+ux_run langask "home 0; press start; press r; press r; press r; press r; press r; press a; press right; shot ux-langlist; press down; press down; press a; shot ux-langask; press a"
 grep -q '^language = ' "$UXFX/data/settings.conf" && { echo "FAIL $size: the language switched without a Yes"; fail=1; }
 ux_check langask "press a: settings result 1"
-ux_run langyes "home 0; press start; press r; press r; press r; press r; press r; press a; press down; press right; press down; press down; press a; press down; press a"
+ux_run langyes "home 0; press start; press r; press r; press r; press r; press r; press a; press right; press down; press down; press a; press down; press a"
 grep -q '^language = fi' "$UXFX/data/settings.conf" || { echo "FAIL $size: Yes didn't switch the language"; fail=1; }
 sed -i '/^language = /d' "$UXFX/data/settings.conf"
 
-# System > Credits (after About: seven down from the first row, the RetroAchievements account row among them) opens the credits from credits.txt; with no
-# names in it, no row (up two is then About, which A leaves as it is)
-ux_run credits "home 0; press start; press r; press r; press r; press r; press r; press a; press down; press down; press down; press down; press down; press down; press down; shot ux-credits-row; press a; shot ux-credits; press down; press b" BANANA_CREDITS="$HERE/../system/rootfs/etc/banana/credits.txt"
+# System > Credits (after About) opens the credits from credits.txt; with no names in it, no row
+ux_run credits "home 0; press start; row System credits; shot ux-credits-row; press a; shot ux-credits; press down; press b" BANANA_CREDITS="$HERE/../system/rootfs/etc/banana/credits.txt"
 ux_lt 1000 "$(ux_diff "$OUT/$size-ux-credits-bot.png" "$OUT/$size-ux-credits-row-bot.png")" || { echo "FAIL $size: Credits didn't open"; fail=1; }
 grep -q 'Majirefy = ' "$HERE/../system/rootfs/etc/banana/credits.txt" || { echo "FAIL: credits.txt lost Majirefy's credit"; fail=1; }
 
-# System > Hotkeys (its last row: up from the first) opens the list of hotkeys, B back to System on its row
-ux_run hotkeys "home 0; press start; press r; press r; press r; press r; press r; press a; press down; press down; press down; press down; press a; wait 400; shot ux-hotkeys; press b; wait 400; shot ux-hotkeys-back"
+# System > Hotkeys opens the list of hotkeys, B back to System on its row
+ux_run hotkeys "home 0; press start; row System hotkeys; press a; wait 400; shot ux-hotkeys; press b; wait 400; shot ux-hotkeys-back"
 ux_lt 1000 "$(ux_diff "$OUT/$size-ux-hotkeys-bot.png" "$OUT/$size-ux-hotkeys-back-bot.png")" || { echo "FAIL $size: Hotkeys didn't open"; fail=1; }
-# Nintendo DS > SuperDrastic (its sixth row) opens that emulator's own page, and Hotkeys there (third from its end) its
-# hotkeys; B back on that row, B again back on SuperDrastic in Nintendo DS
-ux_run hotkeys-sd "home 0; press start; press a; press down; press down; wait 400; shot ux-ds-row; press a; press up; press up; press up; wait 400; shot ux-sd-page; press a; wait 400; shot ux-hotkeys-sd; press b; wait 400; shot ux-hotkeys-sd-back; press b; wait 400; shot ux-sd-back"
-ux_lt 1000 "$(ux_diff "$OUT/$size-ux-ds-row-bot.png" "$OUT/$size-ux-sd-page-bot.png")" || { echo "FAIL $size: Nintendo DS > SuperDrastic didn't open"; fail=1; }
+# Nintendo DS > Emulator configurations > SuperDrastic (its first row) opens SuperDrastic's own page, and Hotkeys there
+# (third from its end) its hotkeys; B back on that row, B again back on SuperDrastic in Emulator configurations
+ux_run hotkeys-sd "home 0; press start; row Emulator configurations nds_emu_sd; wait 400; shot ux-ds-row; press a; press up; press up; press up; wait 400; shot ux-sd-page; press a; wait 400; shot ux-hotkeys-sd; press b; wait 400; shot ux-hotkeys-sd-back; press b; wait 400; shot ux-sd-back"
+ux_lt 1000 "$(ux_diff "$OUT/$size-ux-ds-row-bot.png" "$OUT/$size-ux-sd-page-bot.png")" || { echo "FAIL $size: Emulator configurations > SuperDrastic didn't open"; fail=1; }
 ux_lt 1000 "$(ux_diff "$OUT/$size-ux-hotkeys-sd-bot.png" "$OUT/$size-ux-hotkeys-sd-back-bot.png")" || { echo "FAIL $size: SuperDrastic > Hotkeys didn't open"; fail=1; }
 # (the list's header, its title and "row / rows" (x 18-622, y 16-66), the same: the same page and row, wherever it scrolled)
 ux_head() { convert "$1" -crop "$(awk -v k=$ux_k 'BEGIN { printf "%dx%d+%d+%d", 604 * k, 50 * k, 18 * k, 16 * k }')" +repage "$2"; }
 for s in sd-page hotkeys-sd-back ds-row sd-back; do ux_head "$OUT/$size-ux-$s-bot.png" "$OUT/$size-ux-$s-head.png"; done
 [ "$(ux_diff "$OUT/$size-ux-sd-page-head.png" "$OUT/$size-ux-hotkeys-sd-back-head.png")" = 0 ] || { echo "FAIL $size: B from SuperDrastic's hotkeys wasn't back on its Hotkeys row"; fail=1; }
-[ "$(ux_diff "$OUT/$size-ux-ds-row-head.png" "$OUT/$size-ux-sd-back-head.png")" = 0 ] || { echo "FAIL $size: B from SuperDrastic wasn't back on its row in Nintendo DS"; fail=1; }
-# Other systems > Picture & sound (its fifth row) opens its page (Shader first), B back on its row
-ux_run ra-picture "home 0; press start; press r; press a; press down; wait 400; shot ux-ra-row; press a; wait 400; shot ux-ra-picture; press b; wait 400; shot ux-ra-back"
+[ "$(ux_diff "$OUT/$size-ux-ds-row-head.png" "$OUT/$size-ux-sd-back-head.png")" = 0 ] || { echo "FAIL $size: B from SuperDrastic wasn't back on its row in Emulator configurations"; fail=1; }
+# X on a GBA game: its system page's rows for this game only, each "Same as system" first, under Achievements. Screen is the first (no core
+# installed here, so no Emulator row): Right twice keeps "bottom" for this game in banana/ra-per-game-screen.conf,
+# as "gba/<ROM file name> = bottom" (what run-retroarch's pg and the menu's game start read)
+ux_run pg-ra "homeid gba; wait 2400; press a; wait 2400; press x; press down; press right; press right"
+grep -q '^gba/[^/]*\.gba = bottom$' "$UXFX/data/ra-per-game-screen.conf" 2>/dev/null || { echo "FAIL $size: a GBA game's own Screen wasn't kept: $(cat "$UXFX/data/ra-per-game-screen.conf" 2>/dev/null)"; fail=1; }
+rm -f "$UXFX/data/ra-per-game-screen.conf"
+# Other systems > Picture & sound opens its page (Shader first), B back on its row
+ux_run ra-picture "home 0; press start; row Other systems ra_picture; wait 400; shot ux-ra-row; press a; wait 400; shot ux-ra-picture; press b; wait 400; shot ux-ra-back"
 for s in ra-row ra-picture ra-back; do ux_head "$OUT/$size-ux-$s-bot.png" "$OUT/$size-ux-$s-head.png"; done
 ux_lt 1000 "$(ux_diff "$OUT/$size-ux-ra-row-bot.png" "$OUT/$size-ux-ra-picture-bot.png")" || { echo "FAIL $size: Other systems > Picture & sound didn't open"; fail=1; }
 [ "$(ux_diff "$OUT/$size-ux-ra-row-head.png" "$OUT/$size-ux-ra-back-head.png")" = 0 ] || { echo "FAIL $size: B from Picture & sound wasn't back on its row in Other systems"; fail=1; }
@@ -298,7 +302,7 @@ ux_run splash-b "splash ux-boot-word 700"
 # (the RG DS Plus adds a note to the Shader rows); "helpcheck" lays each out as the panel does
 HCFX=$OUT/ux-help-fixture-$size
 rm -rf "$HCFX"; "$HERE/tests/fixture.sh" "$HCFX" >/dev/null
-for hl in en zh-cn ru it fi; do
+for hl in en zh-cn zh-hant ru it fi pt-br; do
     for he in superdrastic bananads; do
         for hb in rgds rgds-plus; do
             touch "$HCFX/data/settings.conf"; sed -i '/^language\b/d; /^nds_emulator\b/d' "$HCFX/data/settings.conf"
@@ -397,6 +401,48 @@ ux_crop2 "$OUT/$size-ux-mq-g1-bot.png" 190 24 20 154 "$OUT/$size-ux-mq-tile1.png
 ux_run mq-en "home 0; wait 2400; shot ux-mq-en"
 grep -q "shot ux-mq-en (frame [0-9.]* ms, wake -1)" "$OUT/$size-mq-en.log" || { echo "FAIL $size: the English home screen wakes for something: $(grep 'shot ux-mq-en' "$OUT/$size-mq-en.log")"; fail=1; }
 
+# System > Parental controls (parental.h): only the allowed games on the row, X's game page off, Settings behind the
+# PIN (1234 here: a wrong one first, then the right one on the keypad), and Allowed games' Select all saved
+PCFX=$UXFX/data
+cp "$PCFX/settings.conf" "$PCFX/settings.conf.pc"
+echo "parental = on" >> "$PCFX/settings.conf"
+printf 'salt = ab\npin = %s\n' "$(printf 'ab1234' | sha256sum | cut -d' ' -f1)" > "$PCFX/parental.conf"
+printf 'nds/Peel Quest.nds\ngba/Orchard Tactics.gba\n' > "$PCFX/parental-games.txt"
+ux_run pc "home 0; wait 2400; shot ux-pc-home; press left; press right; press a; wait 2400; shot ux-pc-lib; press x; press b; \
+press start; shot ux-pc-pin; press a; press a; press a; press a; press down; press down; press down; press right; press right; press a; shot ux-pc-wrong; \
+press up; press up; press up; press left; press left; press a; press right; press a; press right; press a; press down; press left; press left; press a; \
+press down; press down; press right; press right; press a; shot ux-pc-unlocked; press start; \
+row Parental controls parental_games; press a; shot ux-pc-games; press down; press down; press a; shot ux-pc-system; press b; press up; press up; press a; press b; wait 2400; shot ux-pc-after"
+ux_check pc "press left: used, view 0 sys 1"                    # (two systems: the DS's and the GBA's allowed games)
+ux_check pc "press x: parental controls, no game page"
+ux_check pc "press start: settings open (locked: the PIN first)"
+[ "$(wc -l < "$PCFX/parental-games.txt" | tr -d ' ')" -ge 8 ] || { echo "FAIL $size: Select all didn't allow every game: $(cat "$PCFX/parental-games.txt")"; fail=1; }
+# the daily play time used up (30 min, bananad's count for today): no game starts
+echo "parental_minutes = 30" >> "$PCFX/settings.conf"
+echo "$(date +%F) 1800" > "$PCFX/playtime.txt"
+ux_run pc-up "lib 0 0; press a; wait 3000; shot ux-pc-up; wait 500; shot ux-pc-up-banner"
+ux_check pc-up "launch refused: today's play time is up"
+echo "$(date +%F) 600" > "$PCFX/playtime.txt"
+ux_run pc-left "lib 0 0; press a; wait 3000; shot ux-pc-left"
+grep -q "launch refused" "$OUT/$size-pc-left.log" && { echo "FAIL $size: a launch refused with 20 minutes left"; fail=1; }
+# the play time left, over every theme's status bar (drawTimeLeft: the middle, or a theme's own "timeLeft"): 20 min
+# left, a pill there in each (the shots, for a look; the version beside the logo as on the device), and in the
+# default theme's free middle and not without the limit
+for th in dark light carts $(ls "$HERE/../system/rootfs/usr/share/banana/themes/"*.json); do
+    nm=$(basename "$th" .json)
+    case $th in /*) ta="--theme $th" ;; *) ta=""; sed -i '/^theme = /d' "$PCFX/settings.conf"; echo "theme = $th" >> "$PCFX/settings.conf" ;; esac
+    "$HERE/banana-ui" --headless "$OUT/$size-" --size $size --assets "$HERE/assets/rnds" --splash "$HERE/assets/splash" \
+        --banana "$HERE/assets/banana" --systems "$HERE/../system/rootfs/etc/banana/systems.conf" --roms "$UXFX/roms" --data "$UXFX/data" \
+        --brand "Alpha 0.5.3.4+sw1" $ta --script "home 0; wait 1500; shot ux-pc-time-$nm" 2> "$OUT/$size-pc-time-$nm.log" || { echo "FAIL $size: banana-ui (play time, $nm) exited $?"; fail=1; }
+done
+sed -i '/^theme = /d' "$PCFX/settings.conf"
+mv "$PCFX/settings.conf.pc" "$PCFX/settings.conf"; rm -f "$PCFX/parental.conf" "$PCFX/parental-games.txt" "$PCFX/playtime.txt"
+"$HERE/banana-ui" --headless "$OUT/$size-" --size $size --assets "$HERE/assets/rnds" --splash "$HERE/assets/splash" \
+    --banana "$HERE/assets/banana" --systems "$HERE/../system/rootfs/etc/banana/systems.conf" --roms "$UXFX/roms" --data "$UXFX/data" \
+    --brand "Alpha 0.5.3.4+sw1" --script "home 0; wait 1500; shot ux-pc-time-none" 2> "$OUT/$size-pc-time-none.log"
+tl=$(ux_std "$OUT/$size-ux-pc-time-dark-top.png" 60 16 440 24); tn=$(ux_std "$OUT/$size-ux-pc-time-none-top.png" 60 16 440 24)
+awk -v a="$tl" -v b="$tn" 'BEGIN { exit !(a != "" && b != "" && a > b + 0.05) }' ||
+    { echo "FAIL $size: no play time pill in the default theme's status bar (its middle: $tl, with no limit $tn)"; fail=1; }
 # Chinese: a word's characters stand in the middle of the capitals beside them (#296: on the Latin baseline the
 # fallback font's characters sat 3 px high in a button, 5 on the Plus). The library's B button: the middle of Back's
 # two characters within 2 px (of 640x480) of the middle of the key cap beside them (3.5 before)
@@ -409,3 +455,103 @@ ux_mid() { convert "$1" -crop "$(awk -v k=$ux_k -v w=$2 -v x=$3 'BEGIN { printf 
 zh_word=$(ux_mid "$OUT/$size-ux-zh-lib-bot.png" 46 62); zh_cap=$(ux_mid "$OUT/$size-ux-zh-lib-bot.png" 20 34)
 awk -v a="$zh_word" -v b="$zh_cap" -v k=$ux_k 'BEGIN { d = a - b; if (d < 0) d = -d; exit !(a != "" && b != "" && d <= 2 * k) }' \
     || { echo "FAIL $size: Chinese text isn't in the middle of its button (the word's middle at $zh_word, the key cap's at $zh_cap)"; fail=1; }
+# Artwork cache regression: a fixed background image remains visible while scrolling past more than the cache limit
+# of distinct game images. Use the stock canvas theme, with a temporary fixed image inserted for this test only.
+LRUFX=$OUT/ux-lru-fixture-$size
+rm -rf "$LRUFX"; "$HERE/tests/fixture.sh" "$LRUFX" >/dev/null
+mkdir -p "$LRUFX/roms/gba/media/box"
+convert -size 300x200 "gradient:#c04080-#203060" "$OUT/lru-art.png"
+convert -size 300x200 xc:'#26a56b' "$OUT/lru-wallpaper.png"
+for i in $(seq 100 299); do cp "$LRUFX/roms/gba/Orchard Tactics.gba" "$LRUFX/roms/gba/LRU $i.gba"; printf '%s' "$i" >> "$LRUFX/roms/gba/LRU $i.gba"; cp "$OUT/lru-art.png" "$LRUFX/roms/gba/media/box/LRU $i.png"; done
+LRUTHEME=$OUT/ux-lru-theme-$size.json
+python3 - "$HERE/../system/rootfs/usr/share/banana/themes/canvas.json" "$LRUTHEME" "$OUT/lru-wallpaper.png" <<'PY'
+import pathlib, sys
+source, output, wallpaper = map(pathlib.Path, sys.argv[1:])
+theme = source.read_text()
+marker = '        { "type": "rect", "gradient": { "angle": 90, "stops": [ "=alpha(bg, 0.95)", "=alpha(bg, 0.5)" ] } },'
+insert = marker + '\n        { "type": "image", "src": "' + str(wallpaper) + '", "fit": "cover", "x": 0, "y": 0, "w": 60, "h": 30 },'
+if marker not in theme:
+    raise SystemExit("canvas theme library marker missing")
+output.write_text(theme.replace(marker, insert, 1))
+PY
+gl_script="lib 1 0; wait 5000; shot ux-lru-first; unlink $OUT/lru-wallpaper.png"
+for i in $(seq 200); do gl_script="$gl_script; press down; wait 40; snap ux-lru-$i"; done
+"$HERE/banana-ui" --headless "$OUT/$size-" --size $size --assets "$HERE/assets/rnds" --banana "$HERE/assets/banana" \
+    --systems "$HERE/../system/rootfs/etc/banana/systems.conf" --roms "$LRUFX/roms" --data "$LRUFX/data" \
+    --theme "$LRUTHEME" --script "$gl_script" 2> "$OUT/$size-lru.log" || { echo "FAIL $size: banana-ui (image cache) exited $?"; fail=1; }
+gl_full_crop() { awk -v k=$ux_k 'BEGIN { printf "%dx%d+%d+%d", 60 * k, 30 * k, 0, 0 }'; }
+gl_probe_crop() { awk -v k=$ux_k 'BEGIN { printf "%dx%d+%d+%d", 6 * k, 6 * k, 1 * k, 1 * k }'; }
+gl_corner() { convert "$1" -crop "$(gl_full_crop)" -format '%[fx:int(255*mean.g)]' info: 2>/dev/null; }
+gl_rgb() { convert "$1" -crop "$(gl_full_crop)" -format '%[fx:int(255*mean.r)],%[fx:int(255*mean.g)],%[fx:int(255*mean.b)]' info: 2>/dev/null; }
+gl_probe() { convert "$1" -crop "$(gl_probe_crop)" -format '%[fx:int(255*mean.r)],%[fx:int(255*mean.g)],%[fx:int(255*mean.b)]' info: 2>/dev/null; }
+a=$(gl_probe "$OUT/$size-ux-lru-first-top.png"); first_rgb=$(gl_rgb "$OUT/$size-ux-lru-first-top.png"); gl_bad=0
+[ "$a" = "38,165,107" ] || { echo "FAIL $size: fixed wallpaper wasn't visible before cache pressure (probe RGB $a; corner mean green $(gl_corner "$OUT/$size-ux-lru-first-top.png"); corner RGB $first_rgb)"; fail=1; }
+for i in $(seq 200); do
+    frame="$OUT/$size-ux-lru-$i-top.png"
+    current=$(gl_probe "$frame")
+    if [ "$current" != "$a" ]; then
+        gl_bad=$((gl_bad + 1))
+        echo "LRU_DIAG $size frame=$i probe_rgb=$current expected_probe_rgb=$a corner_mean_green=$(gl_corner "$frame") corner_rgb=$(gl_rgb "$frame") expected_corner_rgb=$first_rgb"
+    fi
+done
+[ -n "$a" ] && [ $gl_bad = 0 ] || { echo "FAIL $size: fixed wallpaper probe differed in $gl_bad of 200 frames (initial probe RGB $a; corner RGB $first_rgb)"; fail=1; }
+rm -f "$OUT/$size"-ux-lru-[0-9]*
+
+# the volume and brightness keys (bananad) change the volume and the backlights while Look & sound is open (#362): the
+# rows follow them within a second or two, and a press on Volume sets the level the next key starts from. The volume
+# script and the backlights are stand-ins in files (BANANA_VOLUME, BANANA_BACKLIGHT). The Volume row has no key of
+# its own (a live row, not a saved setting), so it is reached from Screen colours, the keyed row above it
+VB=$UXFX/levels; rm -rf "$VB"; mkdir -p "$VB/bl/backlight0" "$VB/bl/backlight1" "$VB/run"
+echo 255 > "$VB/bl/backlight0/max_brightness"; echo 255 > "$VB/bl/backlight1/max_brightness"
+echo 128 > "$VB/bl/backlight0/brightness"; echo 128 > "$VB/bl/backlight1/brightness"; echo 30 > "$VB/volume.level"
+cat > "$VB/volume" <<EOS
+#!/bin/sh
+case \$1 in get) cat "$VB/volume.level" ;; set) echo "\$2" > "$VB/volume.level" ;; esac
+EOS
+chmod +x "$VB/volume"
+( sleep 1; echo 90 > "$VB/volume.level"; echo 51 > "$VB/bl/backlight1/brightness" ) &
+ux_run levels "home 0; press start; row Look & sound colors; press down; sleep 300; levels; sleep 3500; levels; press right; sleep 300; press left" \
+    BANANA_VOLUME="$VB/volume" BANANA_BACKLIGHT="$VB/bl" BANANA_RUN="$VB/run"
+wait
+# (the line lists the rows in the order the page has them: the brightness rows come before Volume now)
+ux_check levels "levels: Top brightness 4, Bottom brightness 4, Volume 3"
+ux_check levels "levels: Top brightness 1, Bottom brightness 4, Volume 9"
+[ "$(cat "$VB/volume.level")" = 90 ] || { echo "FAIL $size (levels): Right then Left on Volume left the level at $(cat "$VB/volume.level"), not 90 (a stale row stepped from its old one)"; fail=1; }
+# Plaza: the games in pages side by side (5 x 3 at its start). Right at a row's end goes on to the next page's same
+# row, a swipe turns the page, up stays on the page; R and L zoom (kept per system in zoom.txt); the A-Z button
+# (tapped) goes to the next letter's first game; a tapped X is the host's (the game's page)
+PZFX=$OUT/ux-plaza-fixture-$size
+rm -rf "$PZFX"; "$HERE/tests/fixture.sh" "$PZFX" >/dev/null
+rm -f "$PZFX"/roms/gba/*.gba
+for i in $(seq 10 29); do : > "$PZFX/roms/gba/Apple $i.gba"; done
+for i in $(seq 10 19); do : > "$PZFX/roms/gba/Berry $i.gba"; done
+"$HERE/banana-ui" --headless "$OUT/$size-" --size $size --assets "$HERE/assets/rnds" --banana "$HERE/assets/banana" \
+    --systems "$HERE/../system/rootfs/etc/banana/systems.conf" --roms "$PZFX/roms" --data "$PZFX/data" \
+    --theme "$HERE/../system/rootfs/usr/share/banana/themes/plaza-light.json" \
+    --script "lib gba 0; wait 1500; shot ux-plaza; press right; press right; press right; press right; press right; press up; swipe 100 240 500 240; swipe 500 240 100 240; press l2; press r2; press r2; press down; press r; press r; press l; touch 1 560 31; touch 1 300 450" \
+    2> "$OUT/$size-plaza.log" || { echo "FAIL $size: banana-ui (plaza) exited $?"; fail=1; }
+ux_check plaza "press right: used, view 1 sys [0-9]* game 4"
+ux_check plaza "press right: used, view 1 sys [0-9]* game 15"          # the next page, the same (first) row
+ux_check plaza "press up: unused, view 1 sys [0-9]* game 15"           # (the page's top row)
+ux_check plaza "swipe 100 240 -> 500 240: used"                         # back a page: 0, the same place
+ux_check plaza "swipe 500 240 -> 100 240: used"                         # on again: 15
+ux_check plaza "press l2: used, view 1 sys [0-9]* game 0"              # L2: back a page, the same place
+ux_check plaza "press r2: used, view 1 sys [0-9]* game 15"             # R2: on a page
+ux_check plaza "press r2: unused"                                      # (the last page already)
+ux_check plaza "press down: used, view 1 sys [0-9]* game 20"
+ux_check plaza "press r: used"
+ux_check plaza "press r: unused"                                       # (the biggest already)
+grep -q "gba 1" "$PZFX/data/zoom.txt" 2>/dev/null || { echo "FAIL $size: Plaza's zoom isn't kept for the system ($(cat "$PZFX/data/zoom.txt" 2>/dev/null))"; fail=1; }
+ux_check plaza "touch 560 31: used"                                    # A-Z: Berry 10, the first B
+ux_check plaza "touch 300 450: used"
+ux_check plaza "touch: key x"
+if grep "theme:" "$OUT/$size-plaza.log"; then echo "FAIL $size: Plaza's theme has errors"; fail=1; fi
+
+
+# with BananaDS chosen, Nintendo DS > Emulator configurations > BananaDS opens BananaDS's own page (its header isn't
+# SuperDrastic's)
+echo "nds_emulator = bananads" >> "$UXFX/data/settings.conf"
+ux_run emu-bds "home 0; press start; row Emulator configurations nds_emu_bds; press a; wait 400; shot ux-emu-bds"
+ux_head "$OUT/$size-ux-emu-bds-bot.png" "$OUT/$size-ux-emu-bds-head.png"
+[ "$(ux_diff "$OUT/$size-ux-emu-bds-head.png" "$OUT/$size-ux-sd-page-head.png")" = 0 ] && { echo "FAIL $size: Emulator configurations > BananaDS opened SuperDrastic's page"; fail=1; }
+sed -i '/^nds_emulator = /d' "$UXFX/data/settings.conf"

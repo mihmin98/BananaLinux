@@ -167,9 +167,15 @@ static void load_conf(const char *path)
 	fclose(f);
 }
 
-/* the time zone the settings screen keeps in banana-ui's settings.conf (a POSIX rule), for sleep.log's times */
+/* Parental controls' daily play time (settings.conf's parental and parental_minutes; playtime_step) */
+static int pt_on, pt_minutes;
+
+/* the time zone the settings screen keeps in banana-ui's settings.conf (a POSIX rule), for sleep.log's times; and
+ * Parental controls' daily play time, from the same file */
 static void load_timezone(void)
 {
+	pt_on = 0;
+	pt_minutes = 0;
 	FILE *f = fopen("/data/banana/settings.conf", "r");
 	if (!f) return;
 	char ln[256];
@@ -180,6 +186,8 @@ static void load_timezone(void)
 		char *k = ln, *v = eq + 1;
 		trim(k); trim(v);
 		if (!strcmp(k, "timezone") && *v) { setenv("TZ", v, 1); tzset(); }
+		if (!strcmp(k, "parental")) pt_on = !strcmp(v, "on");
+		if (!strcmp(k, "parental_minutes")) pt_minutes = atoi(v);
 	}
 	fclose(f);
 }
@@ -366,11 +374,17 @@ static int headphones_in(void)
 	return 0;
 }
 
-static void drain_inputs(void)
+static int drain_inputs(void)
 {
+	int saw_power = 0;
 	struct input_event ev[64];
-	for (int i = 0; i < ndev; i++)
-		while (read(devfd[i], ev, sizeof ev) > 0) {}
+	for (int i = 0; i < ndev; i++) {
+		ssize_t r;
+		while ((r = read(devfd[i], ev, sizeof ev)) > 0)
+			for (int k = 0; k < r / (ssize_t)sizeof ev[0]; k++)
+				if (ev[k].type == EV_KEY && ev[k].code == KEY_POWER) saw_power = 1;
+	}
+	return saw_power;
 }
 
 /* ---- sleep ------------------------------------------------------------------------------------------------------
@@ -717,6 +731,31 @@ static pid_t pgrp_member(pid_t pg, const char *comm)
 	return r;
 }
 
+/* sig to the game's process group, and to the groups its children made of their own: run-port starts a port in a
+ * session of its own (setsid, so that a quit reaches all it started), and a SIGSTOP to run-port's group alone left the
+ * port running while asleep, its music heard with the lid shut on the charger (#455). run-port passes a TERM on to the
+ * port, but a SIGSTOP can't be caught to be passed on */
+static void game_signal(pid_t game, pid_t pg, int sig)
+{
+	kill(pg > 0 ? -pg : game, sig);
+	DIR *d = opendir("/proc");
+	if (!d) return;
+	struct dirent *e;
+	while ((e = readdir(d))) {
+		if (!isdigit((unsigned char)e->d_name[0])) continue;
+		char path[300], st[512];
+		snprintf(path, sizeof path, "/proc/%s/stat", e->d_name);
+		read_str(path, st, sizeof st);
+		char *close = strrchr(st, ')');
+		int ppid = 0, pgrp = 0;
+		char state;
+		if (!close || sscanf(close + 1, " %c %d %d", &state, &ppid, &pgrp) != 3) continue;
+		/* a child of the game leading a group of its own (setsid, setpgid): that group too */
+		if (ppid == game && pgrp == atoi(e->d_name) && pgrp != pg) kill(-pgrp, sig);
+	}
+	closedir(d);
+}
+
 /* the game's ROM, as banana-ui gave it to the launcher (BANANA_ROM in its environment); "" if none */
 static void game_rom(pid_t game, char *out, size_t n)
 {
@@ -790,7 +829,7 @@ static int ra_command(const char *c)
 	return 1;
 }
 
-/* L2, R2, L3 or R3 pressed alone in a RetroArch game: its job's command (Settings > Other systems > Buttons > the system;
+/* L2, R2, L3 or R3 pressed alone in a RetroArch game: its job's command (Settings > Other systems > the system;
  * run-retroarch's /run/banana/ra-buttons, "<button> <command>" lines, there only while a game it applies to runs) */
 static void ra_button(const char *name)	/* (c: a command of up to 38, the newline and its end fit) */
 {
@@ -827,6 +866,200 @@ static int game_gone(pid_t game, double secs)
 	return kill(game, 0) != 0;
 }
 
+/* the game saved and asked to quit, as each emulator does it: SuperDrastic, BananaDS and BananaFront write their resume
+ * state (RetroArch its automatic one) and quit; the rest (PortMaster ports, PICO-8) get SIGTERM, with no state to come
+ * back to. Doesn't wait: *wait is how long the emulator may take (60 s, never cutting a save short; 10 for the rest).
+ * The emulator whose resume state it asked for, or NULL. (sleep_poweroff, and Parental controls' time up) */
+static const char *game_save_quit(pid_t game, pid_t pg, double *wait)
+{
+	const char *emu = NULL;
+	pid_t p, grp = pg > 0 ? -pg : game;
+	*wait = 60;	/* (the emulators' own limits are shorter: never cut a save short) */
+	if (pg > 0 && (p = pgrp_member(pg, "drastic"))) {
+		/* SuperDrastic: SIGUSR1 saves the resume state (DSFLIP_RESUME_FILE, which run-drastic always sets) and
+		 * quits; sent while stopped, it is the first thing the game does on SIGCONT */
+		emu = "superdrastic";
+		kill(p, SIGUSR1);
+		game_signal(game, pg, SIGCONT);
+	} else if (pg > 0 && (p = pgrp_member(pg, "bananads"))) {
+		/* BananaDS: SIGUSR1 quits with the resume state written whatever resume.on_quit says, then the save */
+		emu = "bananads";
+		kill(p, SIGUSR1);
+		game_signal(game, pg, SIGCONT);
+	} else if (pg > 0 && (p = pgrp_member(pg, "bananafront"))) {
+		/* BananaFront: SIGUSR1 quits with the automatic state written (RetroArch's .state.auto, the one Quick
+		 * resume loads) whatever the setting, then the save */
+		emu = "bananafront";
+		bf_resume_path();
+		kill(p, SIGUSR1);
+		game_signal(game, pg, SIGCONT);
+	} else if (pg > 0 && (p = pgrp_member(pg, "retroarch"))) {
+		/* RetroArch: a state in its automatic slot (-1: the slot down past 0, from wherever it is; the one
+		 * savestate_auto_load reads), then QUIT, which waits for the save task to finish. run-retroarch puts
+		 * the slot back after. No state in Hardcore: then it only quits (its SRAM is written on the way). */
+		emu = "retroarch";
+		game_signal(game, pg, SIGCONT);
+		usleep(500000);	/* (the pipe is read once a frame: running first) */
+		int slot = 0;
+		FILE *f = fopen("/data/retroarch/retroarch.cfg", "r");
+		if (f) {
+			char ln[256];
+			while (fgets(ln, sizeof ln, f)) sscanf(ln, "state_slot = \"%d\"", &slot);
+			fclose(f);
+		}
+		if (slot < 0) slot = 0;
+		if (slot > 997) slot = 997;
+		int ok = 1;
+		for (int i = 0; i < slot + 2 && ok; i++) { ok = ra_command("STATE_SLOT_MINUS\n"); usleep(100000); }	/* (one a frame or more: each is a press) */
+		if (ok) { ok = ra_command("SAVE_STATE\n"); usleep(500000); }
+		if (ok) ra_command("QUIT\n");
+		else {
+			/* no state asked for (RetroArch gone, or not reading its pipe): nothing of this save to come back to,
+			 * and a resume-boot would load an older automatic state once at the next boot as if it were this one */
+			sleep_log("RetroArch's command pipe closed: no resume state saved");
+			emu = NULL;
+		}
+	} else {
+		/* the rest (PortMaster ports, PICO-8): SIGTERM, as a shutdown; no resume state to come back to */
+		game_signal(game, pg, SIGCONT);
+		kill(grp, SIGTERM);
+		*wait = 10;
+	}
+	return emu;
+}
+
+/* ---- Parental controls' daily play time -------------------------------------------------------------------------------
+ * System > Parental controls > Daily play time (banana-ui's settings.conf: parental = on, a PIN in parental.conf, and
+ * parental_minutes). Counted while a game runs and the handheld is awake (mono() stands still asleep), and kept in
+ * /data/banana/playtime.txt ("<YYYY-MM-DD> <seconds>", today's; another day's counts as none), so a restart doesn't
+ * give the time back. 10 minutes and 1 minute before the end the menu's banner says so (/run/banana/playtime-notice,
+ * "left <minutes>", which banana-ui shows, over RetroArch's games too); at the end it says "up", and the game is saved
+ * and closed as a power-off from sleep does it (game_save_quit); banana-ui starts no other one until tomorrow. */
+static double pt_used, pt_tick, pt_saved_at, pt_close_at;
+static char pt_day[16];
+static int pt_warned, pt_dirty;
+static pid_t pt_game, pt_closing;
+
+static int pt_limit(void)	/* the minutes allowed today, 0 none */
+{
+	if (!pt_on || pt_minutes <= 0) return 0;
+	char pin[256];
+	FILE *f = fopen("/data/banana/parental.conf", "r");
+	int has = 0;
+	if (f) {
+		while (fgets(pin, sizeof pin, f)) if (!strncmp(pin, "pin", 3) && strchr(pin, '=')) has = 1;
+		fclose(f);
+	}
+	return has ? pt_minutes : 0;
+}
+
+static void pt_today(char *out, size_t n)
+{
+	time_t now = time(NULL);
+	struct tm tm;
+	localtime_r(&now, &tm);
+	strftime(out, n, "%Y-%m-%d", &tm);
+}
+
+static void pt_load(void)
+{
+	char day[16] = "";
+	double used = 0;
+	FILE *f = fopen("/data/banana/playtime.txt", "r");
+	if (f) {
+		if (fscanf(f, "%15s %lf", day, &used) != 2) used = 0;
+		fclose(f);
+	}
+	pt_today(pt_day, sizeof pt_day);
+	pt_used = !strcmp(day, pt_day) && used > 0 ? used : 0;
+}
+
+static void pt_save(void)
+{
+	FILE *f = fopen("/data/banana/playtime.txt.new", "w");
+	if (!f) return;
+	fprintf(f, "%s %.0f\n", pt_day, pt_used);
+	fflush(f);
+	fsync(fileno(f));
+	fclose(f);
+	rename("/data/banana/playtime.txt.new", "/data/banana/playtime.txt");
+	pt_dirty = 0;
+}
+
+static void pt_notice(const char *what)
+{
+	FILE *f = fopen("/run/banana/playtime-notice.new", "w");
+	if (!f) return;
+	fprintf(f, "%s %ld\n", what, (long)time(NULL));	/* (the time: the same words another day are news again) */
+	fclose(f);
+	rename("/run/banana/playtime-notice.new", "/run/banana/playtime-notice");
+	pid_t ui = ui_pid();
+	if (ui > 0) kill(ui, SIGUSR2);	/* (the menu looks at once, not at its next second) */
+	/* and in a RetroArch game, on its screen (its command pipe; nothing when another emulator runs) */
+	int m = 0;
+	char msg[128];
+	if (!strncmp(what, "up", 2)) snprintf(msg, sizeof msg, "SHOW_MSG Play time is up for today: the game is saved and closed\n");
+	else if (sscanf(what, "left %d", &m) == 1)
+		snprintf(msg, sizeof msg, "SHOW_MSG %d minute%s of play left, then the game is saved and closed\n", m, m == 1 ? "" : "s");
+	else return;
+	ra_command(msg);
+}
+
+/* once a loop: the time counted, the warnings, the end; the seconds until it needs looking at again (-1: not soon) */
+static double playtime_step(double now)
+{
+	char day[16];
+	pt_today(day, sizeof day);
+	if (!pt_day[0]) pt_load();
+	if (strcmp(day, pt_day)) { strcpy(pt_day, day); pt_used = 0; pt_warned = 0; pt_dirty = 1; }	/* midnight: a new day's time */
+	int limit = pt_limit();
+	pid_t game = pid_of("/run/banana/game.pid");
+	if (!game || limit <= 0) {
+		if (pt_dirty) pt_save();
+		pt_tick = 0; pt_game = 0; pt_close_at = 0; pt_closing = 0;
+		return -1;
+	}
+	if (game != pt_game) { pt_game = game; pt_warned = 0; }	/* a new game: told again how long it has */
+	if (pt_tick > 0) {
+		double d = now - pt_tick;
+		if (d > 0 && d < 120) { pt_used += d; pt_dirty = 1; }	/* (a longer gap: not time played) */
+	}
+	pt_tick = now;
+	if (pt_dirty && now - pt_saved_at >= 60) { pt_save(); pt_saved_at = now; }
+	double left = limit * 60.0 - pt_used;
+	if (left > 0) {
+		char w[32];
+		if (left <= 60 && !(pt_warned & 2)) { pt_warned |= 3; pt_notice("left 1"); }
+		else if (left <= 600 && !(pt_warned & 1)) {
+			pt_warned |= 1;
+			snprintf(w, sizeof w, "left %d", (int)((left + 59) / 60));
+			pt_notice(w);
+		}
+		double next = left > 600 ? left - 600 : left > 60 ? left - 60 : left;
+		return next < 60 ? next : 60;
+	}
+	pid_t pg = getpgid(game);
+	if (pt_closing != game) {
+		/* the end: saved and closed */
+		pt_save(); pt_saved_at = now;
+		pt_notice("up");
+		sleep_log("Parental controls: today's %d min played: the game saved and closed", limit);
+		double wait;
+		game_save_quit(game, pg, &wait);
+		pt_closing = game;
+		pt_close_at = now + wait;
+		return 1;
+	}
+	if (now >= pt_close_at) {
+		/* it didn't quit in time: as a shutdown would end it */
+		sleep_log("Parental controls: the game hasn't quit: stopped");
+		kill(pg > 0 ? -pg : game, SIGTERM);
+		pt_close_at = now + 5;
+		return 5;
+	}
+	return pt_close_at - now;
+}
+
 static void sleep_poweroff(pid_t game, pid_t pg, double asleep)
 {
 	sleep_log("asleep %.0f min: the game saved, then shutting down (poweroff_after_sleep_minutes)", asleep / 60);
@@ -845,68 +1078,17 @@ static void sleep_poweroff(pid_t game, pid_t pg, double asleep)
 		}
 		char rom[1024];
 		game_rom(game, rom, sizeof rom);
-		const char *emu = NULL;
-		pid_t p, grp = pg > 0 ? -pg : game;
-		double wait = 60;	/* (the emulators' own limits are shorter: never cut a save short) */
+		double wait;
 		struct timespec asked;	/* the resume state must be newer than this to count as this save's */
 		clock_gettime(CLOCK_REALTIME, &asked);
 		asked.tv_sec -= 1;	/* (a filesystem's timestamps may be coarser than the clock) */
-		if (pg > 0 && (p = pgrp_member(pg, "drastic"))) {
-			/* SuperDrastic: SIGUSR1 saves the resume state (DSFLIP_RESUME_FILE, which run-drastic always sets) and
-			 * quits; sent while stopped, it is the first thing the game does on SIGCONT */
-			emu = "superdrastic";
-			kill(p, SIGUSR1);
-			kill(grp, SIGCONT);
-		} else if (pg > 0 && (p = pgrp_member(pg, "bananads"))) {
-			/* BananaDS: SIGUSR1 quits with the resume state written whatever resume.on_quit says, then the save */
-			emu = "bananads";
-			kill(p, SIGUSR1);
-			kill(grp, SIGCONT);
-		} else if (pg > 0 && (p = pgrp_member(pg, "bananafront"))) {
-			/* BananaFront: SIGUSR1 quits with the automatic state written (RetroArch's .state.auto, the one Quick
-			 * resume loads) whatever the setting, then the save */
-			emu = "bananafront";
-			bf_resume_path();
-			kill(p, SIGUSR1);
-			kill(grp, SIGCONT);
-		} else if (pg > 0 && (p = pgrp_member(pg, "retroarch"))) {
-			/* RetroArch: a state in its automatic slot (-1: the slot down past 0, from wherever it is; the one
-			 * savestate_auto_load reads), then QUIT, which waits for the save task to finish. run-retroarch puts
-			 * the slot back after. No state in Hardcore: then it only quits (its SRAM is written on the way). */
-			emu = "retroarch";
-			kill(grp, SIGCONT);
-			usleep(500000);	/* (the pipe is read once a frame: running first) */
-			int slot = 0;
-			FILE *f = fopen("/data/retroarch/retroarch.cfg", "r");
-			if (f) {
-				char ln[256];
-				while (fgets(ln, sizeof ln, f)) sscanf(ln, "state_slot = \"%d\"", &slot);
-				fclose(f);
-			}
-			if (slot < 0) slot = 0;
-			if (slot > 997) slot = 997;
-			int ok = 1;
-			for (int i = 0; i < slot + 2 && ok; i++) { ok = ra_command("STATE_SLOT_MINUS\n"); usleep(100000); }	/* (one a frame or more: each is a press) */
-			if (ok) { ok = ra_command("SAVE_STATE\n"); usleep(500000); }
-			if (ok) ra_command("QUIT\n");
-			else {
-				/* no state asked for (RetroArch gone, or not reading its pipe): nothing of this save to come back to,
-				 * and a resume-boot would load an older automatic state once at the next boot as if it were this one */
-				sleep_log("RetroArch's command pipe closed: no resume state saved");
-				emu = NULL;
-			}
-		} else {
-			/* the rest (PortMaster ports, PICO-8): SIGTERM, as a shutdown; no resume state to come back to */
-			kill(grp, SIGCONT);
-			kill(grp, SIGTERM);
-			wait = 10;
-		}
+		const char *emu = game_save_quit(game, pg, &wait);
 		if (game_gone(game, wait)) {
 			int ds = emu && (!strcmp(emu, "superdrastic") || !strcmp(emu, "bananads"));
 			/* SuperDrastic quits after 5 s whether or not DraStic wrote the state, and BananaDS when it can't
 			 * write it: then an older resume state (or none) is all there is, and the next boot mustn't start the
 			 * game from it as if it were this one (review 0.4.3: resume-boot was written either way) */
-			char rs[1200];
+			char rs[1400];	/* (bf_resume's size and more) */
 			struct stat st;
 			if (emu && rom[0]) resume_state_path(emu, rom, rs, sizeof rs); else rs[0] = 0;
 			if (rs[0] && (stat(rs, &st) || st.st_mtim.tv_sec < asked.tv_sec)) {
@@ -948,12 +1130,12 @@ static void suspend_now(const char *why)
 	in_sleep = 1; away_update();	/* (#338: from here to the wake, no play time) */
 	pid_t game = pid_of("/run/banana/game.pid");
 	pid_t pg = game ? getpgid(game) : 0;
-	if (pg > 0) kill(-pg, SIGSTOP);	/* DraStic's dynarec mustn't run on while the clocks drop (ROCKNIX's finding) */
+	if (pg > 0) game_signal(game, pg, SIGSTOP);	/* DraStic's dynarec mustn't run on while the clocks drop (ROCKNIX's finding) */
 	hooks("pre", 0);
 	sync();
 	if (sleep_fallback > 1) sleep_fallback = 1;	/* deep again (devices one at a time), see sleep_fallback */
 	sleep_mode();
-	int cycles = 0, rtc_wakes = 0, failures = 0, dark = 0, dark_lid = 0;
+	int cycles = 0, rtc_wakes = 0, failures = 0, dark = 0, dark_active = 0, dark_lid = 0;
 	double asleep = 0, dark_from = 0, led_at = 0;
 	int dark_cap = -1;	/* the battery when the dark state began (a charger that can't keep up: it falls from there) */
 	const char *woke = "?";
@@ -971,6 +1153,7 @@ static void suspend_now(const char *why)
 		 * from a sleep), or the charger is pulled out (then a real sleep). Since 0.4.2 a power-button sleep too, not
 		 * only the lid's (#8: the light went out when the handheld was put to sleep on the charger). */
 		if (charger_online()) {
+			dark_active = 1;
 			/* (no Power off after sleeping here: nothing drains, the charging light would go out, and the handheld is
 			 * picked up charged; unplugged, the deadline starts at the real sleep) */
 			off_at = 0;
@@ -989,7 +1172,7 @@ static void suspend_now(const char *why)
 				if (cap >= 0 && cap <= cfg.sleep_poweroff_pct && dark_cap >= 0 && cap < dark_cap) {
 					sleep_log("dark on the charger, but the battery is down to %d%%: shutting down", cap);
 					inputs_grab(0);
-					if (pg > 0) kill(-pg, SIGCONT);	/* the game gets SIGTERM next, to write its saves */
+					if (pg > 0) game_signal(game, pg, SIGCONT);	/* the game gets SIGTERM next, to write its saves */
 					shutdown_now("battery empty while charging");
 					return;
 				}
@@ -1002,6 +1185,8 @@ static void suspend_now(const char *why)
 			if (!dark_lid && lid_closed) dark_lid = 1;	/* shut meanwhile: opening it wakes too */
 			continue;
 		}
+		/* unplugged after dark while charging: measure "ms to suspend" from unplug, not from dark entry */
+		if (dark_active) { dark_active = 0; t0 = mono(); }
 		/* the RTC alarm: the sooner of the battery check and the deadline (passed: woken for it, or anything else
 		 * after it with the lid shut, and the game is saved and the handheld shut down). One reading of the clock for
 		 * the check and the alarm: read again for the alarm, a second that ticked over in between gave an alarm of 0 s,
@@ -1031,8 +1216,11 @@ static void suspend_now(const char *why)
 		double t_in = mono();
 		struct timespec b0, b1;
 		clock_gettime(CLOCK_BOOTTIME, &b0);	/* BOOTTIME counts the time asleep, MONOTONIC doesn't */
-		if (cycles == 0) sleep_log("sleep (%s): %.0f ms to suspend%s", why, (t_in - t0) * 1000, game ? ", game paused" : "");
+		if (cycles == 0 && failures == 0) sleep_log("sleep (%s): %.0f ms to suspend%s", why, (t_in - t0) * 1000, game ? ", game paused" : "");
 		rec_flush();	/* (the recording on the card before the sleep) */
+		drain_inputs();	/* clear pre-suspend events so an earlier KEY_POWER is not misattributed on wake */
+		read_lid();
+		int lid_at_sleep = lid_closed;
 		int r = write_file("/sys/power/state", "mem");
 		int err = errno;
 		clock_gettime(CLOCK_BOOTTIME, &b1);
@@ -1041,7 +1229,6 @@ static void suspend_now(const char *why)
 		read_str("/sys/class/rtc/rtc0/wakealarm", pending, sizeof pending);
 		int rtc_fired = alarm && (!pending[0] || time(NULL) >= alarm);
 		rtc_alarm(0);
-		cycles++;
 		if (r) {
 			/* it didn't suspend: devices one at a time, then the lighter s2idle, then give up and blank the panels.
 			 * Already one at a time (an earlier sleep failed): that once more before s2idle */
@@ -1057,6 +1244,7 @@ static void suspend_now(const char *why)
 			if (lid_closed) lid_retry_off = 1;
 			break;
 		}
+		cycles++;	/* the suspends that happened: a failed one doesn't count as "slept again" */
 		asleep += (b1.tv_sec - b0.tv_sec) + (b1.tv_nsec - b0.tv_nsec) / 1e9;
 		failures = 0;	/* it slept: a sleep again (the battery check, the lid still shut) starts from deep */
 		if (sleep_fallback > 1) { sleep_fallback = 1; sleep_mode(); }
@@ -1066,7 +1254,7 @@ static void suspend_now(const char *why)
 			int pct = battery_discharging_pct();
 			if (pct >= 0 && pct <= cfg.sleep_poweroff_pct) {
 				sleep_log("battery check: %d%% after %.1f h asleep: shutting down", pct, asleep / 3600);
-				if (pg > 0) kill(-pg, SIGCONT);	/* the game gets SIGTERM next, to write its saves */
+				if (pg > 0) game_signal(game, pg, SIGCONT);	/* the game gets SIGTERM next, to write its saves */
 				shutdown_now("battery empty while asleep");
 				return;
 			}
@@ -1074,7 +1262,7 @@ static void suspend_now(const char *why)
 		}
 		read_lid();
 		if (lid_closed && cfg.lid_sleep) { woke = "lid shut"; continue; }	/* not meant: back to sleep */
-		woke = lid_closed ? "power button" : "lid opened";
+		woke = (lid_at_sleep && !lid_closed) ? "lid opened" : NULL;
 		break;
 	}
 	/* awake: the game and the menu first. From here on back to the loop (a TERM now: the recording written out there) */
@@ -1084,16 +1272,21 @@ static void suspend_now(const char *why)
 	 * power-button sleep (the lid-open event that would light them is drained below) */
 	if (dark) inputs_grab(0);	/* the buttons and touchscreens shared again */
 	if (dark || !lid_closed) backlights_power(!lid_closed);
-	if (pg > 0) kill(-pg, SIGCONT);
+	if (pg > 0) game_signal(game, pg, SIGCONT);
 	pid_t ui = ui_pid();
 	if (ui && !game) kill(ui, SIGUSR1);	/* draws both panels again (the clock and the battery moved on) */
 	double t_back = mono();
 	undim();
 	hooks("post", 1);
 	panel_off_again();
-	/* the press that woke us comes in now: it is not a new request. Draining also drops the lid-open event, so the
-	 * lid's state is read from the kernel instead */
-	drain_inputs();
+	/* drain evdev after wake so the wake press is not handled as a new sleep request. Draining also drops the
+	 * lid-open event, so the lid's state is read from the kernel above ("lid opened" takes precedence when the lid
+	 * was shut at sleep). Otherwise, "power button" means a KEY_POWER event was observed on /dev/input between the
+	 * pre-suspend drain and this post-wake drain — evidence of a press around the wake, not kernel IRQ proof of
+	 * wake causation (a press just before freeze, right after wake, or from an external HID keyboard also emits
+	 * KEY_POWER, while a hardware pwrkey wake that delivers no evdev KEY_POWER logs "other"). */
+	int woke_power = drain_inputs();
+	if (!woke) woke = woke_power ? "power button" : "other";
 	in_sleep = 0;	/* (read_lid ends the time away when the lid is open: #338) */
 	read_lid();
 	if (!lid_closed) lid_retry_off = 0;	/* (the lid's opening was drained above: what its event would have done) */
@@ -2198,7 +2391,7 @@ int main(int argc, char **argv)
 	load_drivers_present();
 	leds_update();
 	last_input = mono();
-	double next_battery = 0;
+	double next_battery = 0, pt_due = -1;	/* pt_due: when Parental controls' play time wants a look (playtime_step) */
 	int low_count = 0;
 	say("running: lid %s, auto-sleep %g min, %s", cfg.lid_sleep ? "sleeps" : "ignored", cfg.autosleep_min, cfg.mem_sleep);
 	/* the power and volume keys heard from here: rcS waits for this before the menu (and its boot animation) starts */
@@ -2242,6 +2435,7 @@ int main(int argc, char **argv)
 		if (sound_child > 0 && wait > 0.05) wait = 0.05;	/* the sound's setup running: its end looked for (the first second or so) */
 		if (lid_sleep_at > 0) { double d = lid_sleep_at - tnow; if (d < wait) wait = d > 0 ? d : 0; }
 		if (menu_sleep_at > 0) { double d = menu_sleep_at - tnow; if (d < wait) wait = d > 0 ? d : 0; }
+		if (pt_due >= 0 && pt_due < wait) wait = pt_due;	/* Parental controls: a game's time counted, its warnings, its end */
 		int timeout = wait <= 0 ? 20 : (int)(wait * 1000) + 20;
 		/* SIGHUP and SIGTERM are held back from the look at their flags until the wait itself has begun (ppoll lets
 		 * them in as it starts to wait). A SIGHUP that came while the loop was busy (alsactl storing the volume, the
@@ -2323,6 +2517,7 @@ int main(int argc, char **argv)
 		if (lid_closed && cfg.lid_sleep && !lid_retry_off && lid_sleep_at == 0 && now - last_input > 5 && !transfer_hold())
 			suspend_now(lid_held ? "lid closed, the download done" : "lid still closed");
 
+		pt_due = playtime_step(now);
 		if (now >= next_battery) {
 			next_battery = now + 60;
 			leds_update();	/* a capacity change has no uevent on every gauge */

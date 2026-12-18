@@ -473,7 +473,7 @@ namespace bsync
 		else cu.reset(h);
 		if (!h) { r.err = "libcurl"; return r; }
 		cu.setopt(h, O_URL, q.url.c_str());
-		cu.setopt(h, O_USERAGENT, "BananaOS banana-sync/1.0 (+https://github.com/JorreFog/BananaLinux)");
+		cu.setopt(h, O_USERAGENT, "BananaOS banana-sync/1.0 (+https://github.com/Bananalinux/BananaLinux)");
 		cu.setopt(h, O_NOSIGNAL, 1L);
 		cu.setopt(h, O_CONNECTTIMEOUT, connectTimeout);
 		if (q.timeout) cu.setopt(h, O_TIMEOUT, q.timeout);
@@ -833,8 +833,26 @@ namespace bsync
 	}
 	namespace
 	{
+	bool noSymlinkParents(const std::string& path)
+	{
+		if (path.empty() || path[0] != '/') return false;
+		std::string parent = dirOf(path), current;
+		for (size_t at = 1; at <= parent.size();)
+		{
+			size_t end = parent.find('/', at);
+			if (end == std::string::npos) end = parent.size();
+			if (end == at) { at = end + 1; continue; }
+			current += "/" + parent.substr(at, end - at);
+			struct stat st;
+			if (lstat(current.c_str(), &st) != 0 || !S_ISDIR(st.st_mode)) return false;
+			at = end + 1;
+		}
+		return true;
+	}
 	void walk(const std::string& dir, const std::string& rel, std::vector<std::string>& out, int depth = 0)
 	{
+		struct stat rootStat;
+		if (lstat(dir.c_str(), &rootStat) != 0 || !S_ISDIR(rootStat.st_mode)) return;
 		DIR* d = opendir(dir.c_str());
 		if (!d) return;
 		while (dirent* e = readdir(d))
@@ -843,7 +861,7 @@ namespace bsync
 			if (n[0] == '.') continue;
 			std::string p = dir + "/" + n, r = rel + "/" + n;
 			struct stat st;
-			if (stat(p.c_str(), &st) != 0) continue;
+			if (lstat(p.c_str(), &st) != 0) continue;
 			if (S_ISDIR(st.st_mode)) { if (depth < 4) walk(p, r, out, depth + 1); }
 			else if (S_ISREG(st.st_mode)) out.push_back(r);
 		}
@@ -1012,6 +1030,9 @@ namespace bsync
 	{
 		mkdirs(dirOf(dst));
 		std::string part = dst + ".part";
+		if (!noSymlinkParents(part)) { err = "unsafe download path: " + part; return false; }
+		struct stat partStat;
+		if (lstat(part.c_str(), &partStat) == 0 && (!S_ISREG(partStat.st_mode) || partStat.st_nlink != 1)) unlink(part.c_str());
 		long long have = fileSize(part);
 		if (have < 0 || (size >= 0 && have > size) || size < 0) { unlink(part.c_str()); have = 0; }
 		Req q; q.url = url; q.headers = headers; q.timeout = 0;
@@ -1023,8 +1044,9 @@ namespace bsync
 		Resp r;
 		if (!(size >= 0 && have == size))
 		{
-			f = fopen(part.c_str(), have > 0 ? "ab" : "wb");
-			if (!f) { err = "can't write " + part + ": " + strerror(errno); return false; }
+			int fd = open(part.c_str(), O_WRONLY | O_CREAT | O_CLOEXEC | O_NOFOLLOW | (have > 0 ? O_APPEND : O_TRUNC), 0644);
+			f = fd < 0 ? nullptr : fdopen(fd, have > 0 ? "ab" : "wb");
+			if (!f) { if (fd >= 0) close(fd); err = "can't write " + part + ": " + strerror(errno); return false; }
 			q.out = f;
 			r = http(q);
 			bool wok = fflush(f) == 0 && fsync(fileno(f)) == 0;

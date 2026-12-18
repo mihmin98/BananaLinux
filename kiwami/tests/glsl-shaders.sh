@@ -9,7 +9,8 @@
 #   - with it on, upstream's install and the fork's hook (kiwami/glsl-shaders.mk), which must pass it; every .glsl is
 #     then libretro's, but in the shaders the hook names, whose fragment stage defines COMPAT_PRECISION highp, whose
 #     vertex stage defined none, and whose vertex stage's "#define COMPAT_PRECISION mediump" lines alone say highp;
-#     and every other file is as off;
+#     and but the shaders whose fragment stage upstream's install raises over libretro's (Fast LCD, upstream's
+#     5819502), which are as upstream installs them; and every other file is as off;
 #   - the hook's script stops on a source with no shader, and on a shader upstream's install didn't install.
 #   kiwami/tests/glsl-shaders.sh --output <output dir>   the shaders a built output's target holds, the check alone
 # Run by kiwami/tests/ci.sh (the first way).
@@ -55,13 +56,27 @@ $SHIM SRC="$X/src" TARGET_DIR="$X/on" BR2_PACKAGE_KIWAMI_GLSL_SHADERS_PRECISION=
     { cat "$X/on.build" >&2; fail "upstream's install and the fork's hook failed"; }
 $CHECK "$X/on/$S" > "$X/on.log" 2>&1 || { grep -v '^known: ' "$X/on.log" | head -n 40 >&2; fail "the fork's shaders don't pass the check"; }
 
-# ... each .glsl libretro's, but the vertex stages the hook says it raised, and only their COMPAT_PRECISION lines
-named=$(sed -n 's/^glsl-shaders\.sh: .* the vertex stage at highp in [0-9]*: //p' "$X/on.build" | tr ' ' '\n' | sed '/^$/d' | sort)
+# ... each .glsl libretro's, but the vertex stages the hook says it raised, and only their COMPAT_PRECISION lines, and
+# the shaders it kept as upstream installs them
+named=$(sed -n 's/^glsl-shaders\.sh: .* the vertex stage at highp in [0-9]*:\([^;]*\);.*/\1/p' "$X/on.build" | tr ' ' '\n' | sed '/^$/d' | sort)
 [ -n "$named" ] || fail "the hook named no shader it raised: $(cat "$X/on.build")"
+kept=$(sed -n 's/^glsl-shaders\.sh: .*(its fragment stage raised) [0-9]*://p' "$X/on.build" | tr ' ' '\n' | sed '/^$/d' | sort)
+# (the shaders whose fragment stage upstream's install raises over libretro's, found here on their own)
+fraghi() {
+    awk '/defined\(VERTEX\)/ { s = "v" } /defined\(FRAGMENT\)/ { s = "f" }
+        s == "f" && /^[ \t]*#[ \t]*define[ \t]+COMPAT_PRECISION[ \t]+highp/ { n++ } END { print n + 0 }' "$1"
+}
+upraised=$(cd "$X/src" && find . -name '*.glsl' | sed 's|^\./||' | sort | while IFS= read -r f; do
+    [ "$(fraghi "$X/off/$S/$f")" -gt "$(fraghi "$f")" ] && echo "$f"; done || true)
+[ "$kept" = "$upraised" ] || fail "the shaders the hook kept as upstream's ($(echo $kept)) aren't those whose fragment stage upstream raised ($(echo $upraised))"
+for f in $kept; do
+    cmp -s "$X/off/$S/$f" "$X/on/$S/$f" || fail "$f kept, but not as upstream installs it"
+done
 changed=$(cd "$X/src" && find . -name '*.glsl' | sed 's|^\./||' | sort | while IFS= read -r f; do
     cmp -s "$f" "$X/on/$S/$f" || echo "$f"; done)
-[ "$changed" = "$named" ] || fail "the shaders that differ from libretro's ($(echo $changed)) aren't those the hook named ($(echo $named))"
-for f in $changed; do
+both=$(printf '%s\n' $named $kept | sort)
+[ "$changed" = "$both" ] || fail "the shaders that differ from libretro's ($(echo $changed)) aren't those the hook named ($(echo $named)) and kept ($(echo $kept))"
+for f in $named; do
     awk '/defined\(VERTEX\)/ { s = "v" } /defined\(FRAGMENT\)/ { s = "f" }
          /^[ \t]*#[ \t]*define[ \t]+COMPAT_PRECISION[ \t]+highp/ { if (s == "f") hi = 1; if (s == "v") vhi = 1 }
          END { exit !(hi && !vhi) }' "$X/src/$f" ||
@@ -84,4 +99,4 @@ rm "$X/miss/$S/stock.glsl"
 ! sh kiwami/glsl-shaders.sh "$X/src" "$X/miss/$S" 2> "$X/err" || fail "the hook's script took a shader that isn't installed"
 grep -q 'stock\.glsl' "$X/err" || fail "the hook's script doesn't name the shader that isn't installed: $(cat "$X/err")"
 
-echo "glsl-shaders: libretro's $V; upstream's install: $UP; the fork's: none ($(echo $named | wc -w) vertex stages raised: $(echo $named))"
+echo "glsl-shaders: libretro's $V; upstream's install: $UP; the fork's: none ($(echo $named | wc -w) vertex stages raised: $(echo $named); as upstream's: $(echo $kept))"

@@ -10,9 +10,11 @@
 namespace rnds
 {
 	std::string brandNote;
+	float statusFreeFrom = 240, statusFreeTo = 500;
 	Accent accent = { 0xf0b429, 0xffe68a, 0x8a5a00, 0xffcf5c, 0xc98f12 };
 	static const struct { const char* name; Accent a; } ACCENTS[] = {
 		{ "yellow", { 0xf0b429, 0xffe68a, 0x8a5a00, 0xffcf5c, 0xc98f12 } },
+		{ "orange", { 0xf0832c, 0xffd0a6, 0x7a360a, 0xf5a462, 0xc96616 } },
 		{ "blue",   { 0x4a9fe0, 0xb7e1ff, 0x0f3f66, 0x7cc0f2, 0x2f7fc0 } },
 		{ "red",    { 0xe8574d, 0xffb8b0, 0x7a1a14, 0xf58a80, 0xc23b32 } },
 		{ "green",  { 0x56bf6b, 0xbff0c8, 0x1d5a2b, 0x86d896, 0x3d9a52 } },
@@ -350,6 +352,7 @@ namespace rnds
 		int pressedSide = -1;
 		int pressedArrow = -1;		// the game list's arrow held: 0 the previous game, 1 the next
 		bool railDrag = false;		// the finger is on the game list's rail: the cursor follows it
+		bool swiped = false;		// this touch has stepped the shelf or the list
 
 		// per-render model
 		std::vector<SysInfo> sysCache;
@@ -1601,7 +1604,10 @@ namespace rnds
 					nx += bw + 8;
 				}
 				drawText(ver, ts(true, 18), nx, 22 + ry, INK);
+				nx += line(ver, ts(true, 18)).width;
+				statusFreeFrom = nx;
 			}
+			else statusFreeFrom = brandX + 148.23f;
 			if (!logo.empty())
 				drawSprite(still("logo", logo, true), brandX + 7, 22 + ry);
 
@@ -1609,6 +1615,7 @@ namespace rnds
 			float cw = line(clock, ts(true, 20)).width, dw = line(date, ts(false, 20)).width;
 			drawText(clock, ts(true, 20), 622 - cw, 20 + ry, INK);
 			drawText(date, ts(false, 20), 622 - cw - 8 - dw, 20 + ry, INK);
+			statusFreeTo = 622 - cw - 8 - dw;
 		}
 
 		// the game list's top screen, left: the box cover in a pixel frame, bobbing like the home screen's icon, its
@@ -2399,6 +2406,7 @@ namespace rnds
 		if (down)
 		{
 			d->pointerDown = true;
+			d->swiped = false;
 			d->downX = cx; d->downY = cy;
 			d->pressedAction = 0; d->pressedSide = -1; d->pressedArrow = -1; d->railDrag = false;	// a lift that never came
 			int slot, side;
@@ -2418,6 +2426,7 @@ namespace rnds
 			if (x >= 0 && y >= 0) d->railTo(cx);	// (-1, -1): lifted off the panel, where the last move left it
 			return true;
 		}
+		if (d->swiped) return true;	// touchMove has moved it: no tap, no further step
 		float dx = cx - d->downX, dy = cy - d->downY;
 		if (std::fabs(dx) > 56 && std::fabs(dx) > std::fabs(dy) * 1.2f)
 		{
@@ -2437,10 +2446,17 @@ namespace rnds
 		d->pressedAction = 0; d->pressedSide = -1; d->pressedArrow = -1;
 	}
 
-	bool UI::touchMove(int screen, float x, float)
+	bool UI::touchMove(int screen, float x, float y)
 	{
-		if (screen != 1 || !d->pointerDown || !d->railDrag) return false;	// taps and swipes act when the finger lifts
-		d->railTo(x / d->s);
+		if (screen != 1 || !d->pointerDown) return false;
+		float cx = x / d->s;
+		if (d->railDrag) { d->railTo(cx); return true; }
+		float dx = cx - d->downX, dy = y / d->s - d->downY;
+		if (std::fabs(dx) <= 56 || std::fabs(dx) <= std::fabs(dy) * 1.2f) return false;
+		d->nudge(dx < 0 ? 1 : -1);
+		d->swiped = true;
+		d->downX = cx; d->downY = y / d->s;	// the next step is another 56 on from here
+		d->pressedAction = 0; d->pressedSide = -1; d->pressedArrow = -1;
 		return true;
 	}
 

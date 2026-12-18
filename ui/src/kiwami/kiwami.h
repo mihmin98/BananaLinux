@@ -3,9 +3,10 @@
 // line in settings.h), so it reads the screen's state and draws with its own helpers (box, text, face...), and
 // settings.cpp calls it through one-line hooks marked "kiwami:". Its own rows' keys start with "kiwami."; its pages are
 // Settings' page KIWAMI, and its texts typed on upstream's keyboard come back as ENTRY_KIWAMI.
-//   Other systems > Emulators: the fork's second cores are choices in upstream's own core rows (a row per system with
-//   two cores installed): Mesen and Genesis Plus GX are in upstream's list already, SameBoy joins the Game Boy's and
-//   Game Boy Color's through kiwami::moreCores (its kiwami: line in coreChoices). (With Frontend on Auto, upstream's
+//   Other systems > Per system configurations > a system > Emulator: the fork's second cores are choices in upstream's
+//   own Emulator rows (and in a game page's, which copies its system's): Mesen and Genesis Plus GX are in upstream's
+//   list already, SameBoy joins the Game Boy's and Game Boy Color's through kiwami::moreCores (its kiwami: line in
+//   coreChoices). (With Frontend on Auto, upstream's
 //   BananaFront runs them, as it does upstream's cores for those systems.)
 //   Settings' order: upstream's build() sorts tiles and rows by its ORDER table; Kiwami::place (a kiwami: line in its
 //   place) gives the fork's tile and rows the place of the one each follows.

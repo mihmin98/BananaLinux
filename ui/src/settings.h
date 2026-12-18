@@ -1,5 +1,6 @@
 #pragma once
 #include "complink.h"
+#include "parental.h"
 // banana-ui: the settings screen (Start in the menu), drawn in ROCKNIXDS Pixel's look with the engine's own pieces
 // (its box styles painted by rnds::paintBox, Pixelify Sans, the theme's pixel icons). Bottom panel: the list, one
 // row per setting in the slots' style, ◀ value ▶ on the right, and the B / A chips; top panel: the setting's
@@ -53,11 +54,13 @@ namespace banana
 		void setLibraryPaths(const std::string& systems, const std::string& roms) { systemsConf = systems; romRoot = roms; }
 		void open();
 		void openPower();	// the Power list (Sleep, Restart, Shut down): Y on the groups
+		void toRow(const std::string& key);		// the cursor on that row, in its group's list (headless runs: row)
 		void openSection(const std::string& section);	// a list with no tile (Shown systems)
 		// the systems for Shown systems (id, name): settings.conf's shelf.<id>; a change there is SHELVES
 		void setSystems(const std::vector<std::pair<std::string, std::string>>& systems);
 		std::vector<std::pair<std::string, std::string>> shelfSystems;
 		void addShelfRows();
+		void addSystemRows();	// Other systems > Per system configurations: a row each system, by manufacturer then system
 		void close();
 		// the shelf's Files tile: the cards' folders and files, copied, moved, renamed and deleted (settings_files.cpp)
 		void openFiles();
@@ -194,7 +197,11 @@ namespace banana
 		std::function<std::string(const ScreenColors&)> setColors;	// "" when it took, else why not
 		bool colorsOpen() const { return mOpen && page == COLORS; }
 		std::string searchText;
-		std::function<int(const std::string&)> searchCount;	// the games the text typed so far finds (the host's library)
+		std::function<int(const std::string&)> searchCount;
+		// Parental controls: every game on the card, whatever the controls hide (the host's library), for Allowed games
+		std::function<std::vector<parental::GameRef>()> allGames;
+		// the menu with Parental controls on: Settings opens on the PIN's keypad, the rest only once it's right
+		void openLocked() { open(); openPin(PIN_UNLOCK); }	// the games the text typed so far finds (the host's library)
 		// wakes the host's loop from another thread (a Files job finished: update() takes it); unset, the pages look
 		// for it on their own wake instead
 		std::function<void()> wakeHost;
@@ -212,14 +219,18 @@ namespace banana
 		// run commands at once instead of in the background (the headless test)
 		void setSync(bool on) { sync = on; }
 
-		// a notice over the screen being drawn (between the backend's beginScreen and endScreen): the battery icon at
-		// percent, a title and a line or two, in the bubble style near the bottom of the panel
+		// a notification over the screen being drawn (between the backend's beginScreen and endScreen): a banner across
+		// the top as the toasts' (one look for all of them), its sign in the accent's square, a title and a line or
+		// two. notice: the battery at percent in the square; banner: sign 1 a tick, 2 a cross, 3 an exclamation mark
 		void notice(const std::string& title, const std::string& body, int percent);
-		// a notification's banner at the top (Bshare's): sign 1 a tick, 2 a cross, 3 "!", in the accent's square
 		void banner(const std::string& title, const std::string& body, int sign, uint32_t accent);
 		// the volume or brightness keys' level: a small bubble near the bottom of the panel, its label, the percent and
 		// a bar (drawn like notice)
 		void level(const std::string& label, int percent);
+		// Parental controls' play time left today (minutes, rounded up), as a pill centred on (cx, cy) on the top
+		// screen, over every theme's status bar: in the accent, red for the last 5 minutes; "20 min" and no "left" when
+		// it wouldn't fit in room
+		void timeLeftPill(long minutes, float cx, float cy, float room = 640);
 		// a pop-up along the top of the top panel in ROCKNIXDS's look (the RetroAchievements account check's result);
 		// the host draws it over the top panel while Settings is open
 		void drawToast(double nowMs);
@@ -233,6 +244,8 @@ namespace banana
 		{
 			std::string section, icon, label, help;
 			std::string mirror;						// a hotkeys page's L2 to R3 (INFO): the row whose value it shows
+			std::string inherit;					// a system's own (Other systems > the system): the general row's key,
+													// whose value its first choice, "Same as all", follows (no line kept)
 			std::string file, key;					// where it is kept ("" for the special ones)
 			std::vector<std::string> names, values;	// shown, stored
 			std::vector<std::string> hints;			// what each option does, a short line (optional; the top screen)
@@ -268,7 +281,7 @@ namespace banana
 		std::string about, wifiInfo, ip;
 
 		// the Wi-Fi pages: the networks around, and the keyboard for a password (settings-wifi.cpp)
-		enum Page { LIST, NETWORKS, KEYBOARD, UPDATES, SETUP, GAME, ARTPICK, COLORS, BLUETOOTH, THEMES, CREDITS, PICKGAMES, FILES, BSHARE, SERVERS, SPEAKEREQ, SAVES, HOMESRV, ACHIEVEMENTS, TEXT, KIWAMI } page = LIST;	// kiwami: KIWAMI, the fork's pages
+		enum Page { LIST, NETWORKS, KEYBOARD, UPDATES, SETUP, GAME, ARTPICK, COLORS, BLUETOOTH, THEMES, CREDITS, PICKGAMES, FILES, BSHARE, SERVERS, SPEAKEREQ, SAVES, HOMESRV, ACHIEVEMENTS, TEXT, PIN, KIDGAMES, KIWAMI } page = LIST;	// kiwami: KIWAMI, the fork's pages
 		// Home server > Choose games: the server's games (banana-sync games), a system at a time, ticked to sync
 		struct PickGame { std::string sys, key, title, failed; long long bytes = 0; bool on = false, there = false; };	// failed: why its download didn't come (Get games)
 		std::vector<PickGame> pickGames;
@@ -326,6 +339,29 @@ namespace banana
 		void savePickGames();
 		std::vector<int> pickList() const;		// the games of the system open (indices into pickGames)
 		void stopSync();
+		// System > Parental controls (settings_parental.cpp, parental.h): the PIN's keypad, to unlock Settings, or to
+		// choose a new PIN (typed twice); and the Allowed games, a system at a time, ticked
+		enum PinMode { PIN_UNLOCK, PIN_NEW, PIN_AGAIN } pinMode = PIN_UNLOCK;
+		std::string pinTyped, pinFirst, pinNote;	// pinNote: the line under the prompt (a wrong PIN, two that differ)
+		int pinSel = 0, pinFails = 0;
+		double pinWaitUntil = 0;					// after 5 wrong PINs: none taken until then (wall clock, s)
+		bool pinThenOn = false;						// the PIN chosen on the way to turning the controls on
+		void openPin(PinMode m);
+		Result pressPin(Key k);
+		Result touchPin(float cx, float cy);
+		Result pinKey(int key);						// 0-9 a digit, 10 delete, 11 OK
+		void renderPin();
+		struct KidGame { std::string sys, key, title; bool on = false; };
+		std::vector<KidGame> kidGames;
+		std::vector<std::string> kidSys;			// the systems, in the library's order
+		int kidLevel = 0, kidSysSel = 0, kidRow = 0, kidSysRow = 0, kidTop = 0;
+		bool kidDirty = false;
+		void openKidGames();
+		std::vector<int> kidList() const;
+		Result kidSet(bool on);						// Select all (true) or Deselect all: every game, or the system's
+		Result pressKidGames(Key k);
+		Result touchKidGames(float cx, float cy);
+		void renderKidGames();
 		// System > Credits: the people who made this version, from the image's /etc/banana/credits.txt ("[Section]",
 		// then "Name = Title" lines; BANANA_CREDITS another file, the host's tests). Never the card's: they belong to the
 		// build. No file, or nothing in it: no row
@@ -338,7 +374,7 @@ namespace banana
 		void renderCredits();
 		// the credits list's lines: a section's heading, then its names (index into credits; -1 - section for a heading)
 		std::vector<int> crLines;
-		// Display & sound > Theme, A: the themes as a gallery, each a picture of its home screen (the theme's own
+		// Look & sound > Theme, A: the themes as a gallery, each a picture of its home screen (the theme's own
 		// "preview", else drawn by banana-ui itself, headless, once per theme file, kept in banana/themes/.thumbs)
 		std::vector<std::string> thNames, thValues;
 		int thSel = 0, thTop = 0;
@@ -358,13 +394,18 @@ namespace banana
 		std::string pgTitle, pgRom;
 		int pgRow = 0, pgTop = 0, pgEmu = 0, pgShader = 0, pg3d = 0, pgMic = 0, pgRes = 0, pgTiming = 0, pgCpu = 0;	// (pg3d, pgMic, pgRes, pgTiming, pgCpu: 0 as in Settings)
 		bool pgNds = true;
-		enum PgRow { PG_EMU, PG_SHADER, PG_3D, PG_MIC, PG_NAME, PG_SORT, PG_ART, PG_DELETE, PG_RES, PG_TIMING, PG_CPU, PG_ACH, PG_GUIDE, PG_ART_TOP, PG_ART_BOTTOM, PG_GBA, PG_SYNC };
+		enum PgRow { PG_EMU, PG_SHADER, PG_3D, PG_MIC, PG_NAME, PG_SORT, PG_ART, PG_DELETE, PG_RES, PG_TIMING, PG_CPU, PG_ACH, PG_GUIDE, PG_ART_TOP, PG_ART_BOTTOM, PG_GBA, PG_SYNC, PG_RA = 32 };
 		int pgGba = 0;	// a Game Boy Advance game's own emulator (PG_GBA, with GBA DS on the card): 0 as the list, GBA_EMUS
 		// Save sync (paired with RomM): off keeps this game's saves on this handheld, its line "<system folder>/<ROM file
 		// name>" in banana/homesync-local.txt, which banana-sync reads
 		std::string pgLocalKey;
 		bool pgLocal = false;
 		bool setSaveLocal(const std::string& key, bool local);
+		// another system's game (X on it): its system page's rows for this game only (PG_RA + the index), each "Same as
+		// system" first: banana/ra-per-game-<name>.conf, "<system>/<ROM file name> = <value>" (run-retroarch's pg)
+		struct PgRa { std::string label, head, help, file; std::vector<std::string> names, values; int at = 0; };
+		std::vector<PgRa> pgRa;
+		std::string pgRaKey;
 		bool pgDelAll = false, pgDelArmed = false;	// Delete game: its saves, states and art too; A pressed once
 		std::string pgPath;	// the game's file (Box art: banana-scrape --match)
 		std::string pgScraped;	// the game's title without its own name (the page's name compares with it)
@@ -562,6 +603,12 @@ namespace banana
 		double dlStarted = 0, nextDl = 0;
 		int utop = 0;					// the page's first row shown
 		std::string updateTool, runDir, updatesDir;
+		std::string backlightDir, volumeTool;	// /sys/class/backlight and the volume script (the tests name their own)
+		double nextLevels = 0;		// when the open Volume and brightness rows look at their levels again (#362: the keys change them)
+		bool levelsShowing() const;
+	public:
+		std::string levelsLine() const;	// the Volume and brightness rows' steps, for the test script's "levels"
+	private:
 		void readOnline();
 		void pollDownload();
 		void startCheck();
@@ -953,6 +1000,10 @@ namespace banana
 		void hpBar(int hp, int maxHp, float x, float y, float w, uint32_t rgb = 0);
 		void sprite(const char* const* rows, int h, float x, float y, int k, const std::function<rnds::Color(char)>& colour);
 		void box(const std::string& kind, bool on, float x, float y, float w, float h);
+		bool glassBox(const std::string& kind, bool on, float x, float y, float w, float h);
+		// the screen being drawn (a Glass theme's panels show their screen's picture)
+		int scr = 0;
+		void beginScreen(int n) { scr = n; be->beginScreen(n); }
 		float text(const std::string& t, bool medium, float size, float x, float top, const rnds::Color& c, bool upper = false, float ls = 0, bool measureOnly = false);
 		void wrapped(const std::string& t, float size, float x, float top, float width, int maxLines, const rnds::Color& c);
 		// text in a box of `width`: as it is when it fits, else cut with "...", or scrolling while picked (a marquee);
@@ -975,8 +1026,14 @@ namespace banana
 		std::string helpOf(int item);
 		std::string gameHelpOf(int row);
 		void icon(const std::string& name, float x, float y, int scale);
+		bool pictureIcon(const std::string& name, float x, float y, int scale, bool centred);
 		void iconCentred(const std::string& name, float cx, float y, int scale);
 		void arrow(bool right, float x, float y, const rnds::Color& c);
+		// a theme's "switches": an off/on row's switch (its state 0 or 1; -1 not such a row), Brightness and Volume's slider
+		int switchOf(const Item& it) const;
+		void pill(float x, float y, float w, float h, const rnds::Color& c);
+		void drawSwitch(float x, float y, bool state, bool picked);
+		void drawSlider(float x, float y, float w, float frac, bool picked);
 		void face(const std::string& key, const std::string& label, float x, float w);
 		float faceWidth(const std::string& key, const std::string& label, float most = FACE_MAX);
 		// a page's buttons along the bottom panel: B and the page's others from the left, its main one (right) at the

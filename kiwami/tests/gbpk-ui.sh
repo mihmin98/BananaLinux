@@ -63,11 +63,11 @@ shown() {
 differ() { cmp -s "$OUT/$size-$name-$1-bot.png" "$OUT/$size-$name-$2-bot.png" && { echo "FAIL $size $name: $1 and $2 are the same"; fail=1; }; true; }
 
 for size in 640x480 1024x768; do
-    # the rows: Settings opens on its tiles, R is Other systems, A its list, Down four times Second screen, A its page;
+    # the rows: Settings open on Other systems' Second screen row (upstream's row verb), A its page;
     # Down six more is the first of the two rows (after Game panel theme, Status on the game panel and Pokémon
     # companion), A sets it On
     printf 'wifi = on\n' > "$CONF"
-    run $size rows "home 0; wait 2400; press start; press r; press a; press down; press down; press down; press down; press a; \
+    run $size rows "home 0; wait 2400; press start; row Other systems ra_second; press a; \
 press down; press down; press down; press down; press down; press down; wait 1; shot off; press a; wait 1; shot on"
     logged "banana-ui: kiwami: rows in Second screen: kiwami_pokemon_companion_gb kiwami_pokemon_companion_gbc kiwami_panel_status$"
     grep -qx 'kiwami_pokemon_companion_gb *= *"*on"*' "$CONF" || { echo "FAIL $size rows: no kiwami_pokemon_companion_gb = on: $(grep kiwami_pokemon "$CONF")"; fail=1; }

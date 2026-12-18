@@ -122,7 +122,7 @@ namespace banana
 
 		// ---- bottom: the games ----
 		rnds::Backend* be = st.be;
-		be->beginScreen(1);
+		st.beginScreen(1);
 		st.box("screen", false, 0, 0, 640, 480);
 		st.box("bubble", false, 18, 14, 604, 54);
 		st.text("Games on this card", true, 22, 38, 28, p.ink);

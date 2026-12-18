@@ -23,6 +23,24 @@ veto() {
 veto '*tailscaled.state' '\*tailscaled\.state'
 veto '*retroarch-keychain.*' '\*retroarch-keychain\.\*'
 
+# The same files over File sharing's SFTP (upstream's c5572cc): sftp-session covers each file of its list with an empty
+# read-only one, so the fork's are appended to that list (paths under the card, as upstream's are). Its "for f in
+# banana/accounts.conf" line and the "; do" ending the list within the next two lines are matched exactly: if they move
+# or change shape, the build stops here rather than serving the fork's secrets.
+F=$T/usr/libexec/banana/sftp-session
+[ "$(grep -c '^for f in banana/accounts\.conf ' "$F")" = 1 ] || { echo "kiwami/post-build.sh: no single 'for f in banana/accounts.conf' line in $F" >&2; exit 1; }
+A=$(grep -n '^for f in banana/accounts\.conf ' "$F" | cut -d: -f1)
+DO=$(awk -v a="$A" 'NR >= a && NR <= a + 2 && /; do$/ { print NR; exit }' "$F")
+[ -n "$DO" ] || { echo "kiwami/post-build.sh: the list after 'for f in banana/accounts.conf' doesn't end in '; do' in $F" >&2; exit 1; }
+# hide <path>: appended before the list's "; do" when the list doesn't have it yet, then looked for there
+hide() {
+    sed -n "${A},${DO}p" "$F" | grep -qF " $1" || sed -i "${DO}s|; do\$| $1; do|" "$F"
+    sed -n "${A},${DO}p" "$F" | grep -qF " $1" || { echo "kiwami/post-build.sh: $1 not hidden in $F" >&2; exit 1; }
+}
+hide banana/tailscale/tailscaled.state
+hide retroarch/retroarch-keychain.cfg
+hide retroarch/retroarch-keychain.key
+
 # The Game Boy Pokémon companion's credit: PokeDaisy's GPL-3.0 section 7(b) term asks for its line where the work shows
 # credits (kiwami/GB-POKEMON.md), which is Settings > System > Credits. Added at the end of upstream's [Thanks]
 # section, once; a credits.txt with no [Thanks] stops the build rather than leaving the line out. Written through a

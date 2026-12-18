@@ -65,7 +65,12 @@ curl -s -XPOST "$U/test/approve" -d "{\"user_code\": \"$UC\"}" >/dev/null
 wait $PP || bad "RomM pairing failed: $(cat "$OUT/romm-pair.log")"
 grep -q '"token": "rmm_' "$OUT/ra/banana/romsync.json" || bad "no RomM token on the card"
 [ "$(stat -c %a "$OUT/ra/banana/romsync.json")" = 600 ] || bad "romsync.json (the token) is readable by others"
+printf 'outside file must stay unchanged\n' > "$OUT/romm-part-target"
+ln -s "$OUT/romm-part-target" "$OUT/ra/roms/gba/Banana Run (USA).gba.part"
 bs ra sync > "$OUT/romm-sync1.log" 2>&1 || bad "RomM sync 1: $(tail -3 "$OUT/romm-sync1.log")"
+grep -q '^outside file must stay unchanged$' "$OUT/romm-part-target" || bad "download followed a .part symlink and overwrote a file outside the ROM folder"
+test ! -L "$OUT/ra/roms/gba/Banana Run (USA).gba.part" || bad "download left the .part symlink in place"
+	# (sync was run above with an attacker-controlled .part symlink in the card)
 has "ra/roms/nds/Peel Quest (USA).nds"; has "ra/roms/gba/Banana Run (USA).gba"; has "ra/roms/gba/media/box/Banana Run (USA).png"
 has "ra/roms/psx/Disc Game (USA).m3u"; has "ra/roms/psx/.discs/Disc Game (USA)/Disc Game (USA) (Disc 1).bin"
 cmp -s "$L/nds/Peel Quest (USA).nds" "$OUT/ra/roms/nds/Peel Quest (USA).nds" || bad "the NDS ROM isn't the server's"
@@ -310,7 +315,7 @@ grep -qx 'gba/Banana Run (USA).gba' "$OUT/rc/banana/homesync-get.txt" || bad "ge
 curl -s -XPOST "$U/test/fault" -d '{"clear": true}' >/dev/null
 GETALL=0 bs rc sync > "$OUT/pick-fail2.log" 2>&1
 has "rc/roms/gba/Banana Run (USA).gba"
-grep -q 'Banana Run' "$OUT/rc/banana/homesync-get-failed.txt" && bad "get: a game that came kept its failure: $(cat "$OUT/rc/banana/homesync-get-failed.txt")"
+grep -q 'Banana Run' "$OUT/rc/banana/homesync-get-failed.txt" 2>/dev/null && bad "get: a game that came kept its failure: $(cat "$OUT/rc/banana/homesync-get-failed.txt")"
 # (two failing, the first a GBA game, the second the disc set by a file other than the one it is listed by: each
 # game's line is its own, never the other's error)
 DK=$(bs rc games | awk -F'\t' '$1 == "psx" { print $2 }')
@@ -327,7 +332,7 @@ case $DL in *".$DX: "*) ;; *) bad "get: the disc set's failure doesn't name its 
 grep -q '^gba/Banana Run (USA).gba	.*mismatch' "$OUT/rc/banana/homesync-get-failed.txt" || bad "get: the GBA game's failure: $(cat "$OUT/rc/banana/homesync-get-failed.txt")"
 # (asked for again, by banana-sync get as by the page: that game's failure gone, the other's kept)
 bs rc get 'gba/Banana Run (USA).gba' >/dev/null
-grep -q 'Banana Run' "$OUT/rc/banana/homesync-get-failed.txt" && bad "get: a game asked for again kept its failure: $(cat "$OUT/rc/banana/homesync-get-failed.txt")"
+grep -q 'Banana Run' "$OUT/rc/banana/homesync-get-failed.txt" 2>/dev/null && bad "get: a game asked for again kept its failure: $(cat "$OUT/rc/banana/homesync-get-failed.txt")"
 grep -qF "$DK	" "$OUT/rc/banana/homesync-get-failed.txt" || bad "get: another game's failure went with it: $(cat "$OUT/rc/banana/homesync-get-failed.txt")"
 GETALL=0 bs rc sync > "$OUT/pick-fail4.log" 2>&1
 has "rc/roms/gba/Banana Run (USA).gba"
@@ -1131,7 +1136,12 @@ if [ -x "$HERE/banana-ui" ]; then
     grep -q 'pair' "$SL" && bad "RomM: paired past a login page in front of it: $(cat "$SL")"
     # a sync running (a banana-sync's pid in sync.pid): the pairing says so and isn't started, and B leaves that sync be
     # (a sleep named banana-sync, in a folder of its own: $BIN, the real one, is used again after)
-    mkdir -p "$OUT/busy-bin"; ln -sf "$(command -v sleep)" "$OUT/busy-bin/banana-sync"; "$OUT/busy-bin/banana-sync" 60 & BP=$!
+    # sleep is a shell builtin here; command -v would make a broken relative symlink.
+    SLEEP_BIN=; OLD_IFS=$IFS; IFS=:
+    for dir in $PATH; do [ -x "${dir:-.}/sleep" ] && { SLEEP_BIN="${dir:-.}/sleep"; break; }; done
+    IFS=$OLD_IFS
+    [ -n "$SLEEP_BIN" ] || { bad "no external sleep for the busy-sync fixture"; SLEEP_BIN=/bin/sleep; }
+    mkdir -p "$OUT/busy-bin"; ln -sf "$SLEEP_BIN" "$OUT/busy-bin/banana-sync"; "$OUT/busy-bin/banana-sync" 60 & BP=$!
     UR_SYNC_PID=$BP ur busy "press a; press a; type romm.example.com; press start; press start; sleep 400; wait 600; shot hs-busy; press b; wait 100"
     rlog busy "home server: pairing not started: a sync is running"
     grep -q 'pair --romm' "$SL" && bad "RomM: a pairing started under a running sync: $(cat "$SL")"

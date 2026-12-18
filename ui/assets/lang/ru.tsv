@@ -117,7 +117,7 @@ settings		New York, Toronto	Нью-Йорк, Торонто
 settings		Halifax	Галифакс
 settings		Santiago	Сантьяго
 settings		Buenos Aires, Sao Paulo	Буэнос-Айрес, Сан-Паулу
-settings		Display & sound	Экран и звук
+settings		Look & sound	Экран и звук
 settings		Theme	Тема
 settings		ROCKNIXDS Pixel's two palettes, dark or light for daylight; Carts (experimental): your games as cartridges on a shelf, in a clean typeface; or a theme of your own: a .json in banana/themes on the card (banana/themes/README.txt says how).	Две палитры ROCKNIXDS Pixel: тёмная или светлая (для дня); Картриджи (эксперим.): ваши игры в виде картриджей на полке с аккуратным шрифтом; или ваша тема: файл .json в banana/themes на карте (см. README.txt).
 settings		Dark	Тёмная
@@ -138,7 +138,7 @@ settings		The top screen's bob and shine. Off holds it still and saves a little 
 settings		On	Вкл
 settings		Off	Выкл
 settings		Volume	Громкость
-settings		The speakers or the headphones, whichever is playing. The volume keys change it anywhere.	Динамики или наушники, смотря через что сейчас идет звук. Кнопки громкости меняют её в любом месте.
+settings		The speakers or headphones. The volume keys change it anywhere.	Динамики или наушники, смотря через что сейчас идет звук. Кнопки громкости меняют её в любом месте.
 settings		Menu sounds	Звуки меню
 settings		The menu's clicks, and the cartridge going into the console.	Щелчки в меню и звук установки картриджа.
 settings		Battery	Батарея
@@ -244,7 +244,7 @@ settings		While a game plays on one screen, the other shows its RetroAchievement
 settings		Game panel	Игровая панель
 settings		Network	Сеть
 settings		Wi-Fi	Wi-Fi
-settings		The networks around: A on one joins it, with a password typed on the keyboard here (or by touch).	Доступные сети: нажмите A для подключения и введите пароль с помощью экранной клавиатуры (или сенсором).
+settings		Networks nearby. A on one joins it.	Доступные сети: нажмите A для подключения и введите пароль с помощью экранной клавиатуры (или сенсором).
 settings		File sharing	Общий доступ к файлам
 settings		System	Система
 settings		Time zone	Часовой пояс
@@ -254,7 +254,7 @@ settings		A new version of Banana, downloaded from GitHub over Wi-Fi or from a p
 settings		Box art	Обложки
 settings		Covers, title screens, genres and years for your games, from libretro's free collections (no account, Wi-Fi needed). It keeps going in the background; games that already have art are skipped, so running it again only fetches what is new.	Обложки, титульные экраны, жанры и годы выпуска игр из открытой базы libretro (без аккаунта, нужен Wi-Fi). Загрузка идёт в фоне; игры с готовыми обложками пропускаются, поэтому повторный запуск скачивает только новые.
 settings		Previous version	Предыдущая версия
-settings		Restarts into the other slot: the version that ran before the last update. Press A twice.	Перезагрузка во второй слот: версия, работавшая до последнего обновления. Нажмите A дважды.
+settings		Restarts into the version from before the last update. Press A twice.	Перезагрузка во второй слот: версия, работавшая до последнего обновления. Нажмите A дважды.
 settings		SSH	SSH
 settings		First-time setup	Начальная настройка
 settings		The steps from the first boot again: Wi-Fi, the time zone and the RetroAchievements account (ScreenScraper: not available yet).	Повтор начальной настройки: Wi-Fi, часовой пояс и аккаунт RetroAchievements (ScreenScraper пока недоступен).
@@ -279,7 +279,7 @@ settings		Choose a group	Выберите группу
 settings		Close	Закрыть
 settings		Open	Открыть
 settings		Wi-Fi: {status}. Network, below, joins one; networks can also be written in banana/wifi.conf on a computer (see banana/README.txt).	Wi-Fi: {status}. Раздел «Сеть» ниже служит для подключения; сети также можно прописать в banana/wifi.conf на компьютере (см. banana/README.txt).
-settings		For working on Banana itself: ssh root@{address}, with the public keys in banana/ssh/authorized_keys on the card (no passwords). Files: scp -O (dropbear has no SFTP), or File sharing.	Для работы с системой Banana: ssh root@{address}, открытые ключи в banana/ssh/authorized_keys на карте памяти (без пароля). Передача файлов: scp -O (в dropbear нет SFTP) или «Общий доступ к файлам».
+settings		For working on Banana itself: ssh root@{address}, with the public keys in banana/ssh/authorized_keys on the card (no passwords). Files: sftp and scp too, or File sharing.	Для работы с системой Banana: ssh root@{address}, открытые ключи в banana/ssh/authorized_keys на карте памяти (без пароля). Передача файлов: также sftp и scp или «Общий доступ к файлам».
 settings		The card on the network: \\{address}\banana in Windows' File Explorer, smb://{address}/banana on a Mac (Finder, Go, Connect to Server). {sharing}	Карта памяти в сети: {address}в проводнике Windows, smb://{address}/banana на Mac (Finder > Переход > Подключение к серверу). {sharing}
 settings		Fetching covers and title screens. The menu shows them as they come, and it carries on if you leave this screen.	Загрузка обложек и титульных экранов. Они сразу появляются в меню; процесс продолжится, даже если выйти из этого экрана.
 settings		Press A again	Нажмите A ещё раз
@@ -466,7 +466,7 @@ settings		Mic sensitivity	Чувствительность микрофона
 settings		How far above the room's noise a word or a blow must be to reach the game. Gate off lets the game hear everything the microphone picks up, its own sound from the speaker included.	Насколько звук голоса или дуновения должен превышать фоновый шум комнаты, чтобы дойти до игры. «Без фильтра» передаёт игре абсолютно всё, включая звук из динамиков.
 settings		Gate off	Без фильтра
 settings		Reset BananaDS	Сброс BananaDS
-settings		BananaDS's settings back to Banana's. Saves, save states and each game's clock stay. Press A twice.	Сброс настроек BananaDS к стандартным. Обычные и быстрые сохранения, а также часы игр сохраняются. Нажмите A дважды.
+settings		Restores BananaDS's settings. Saves, states and game clocks stay. Press A twice.	Сброс настроек BananaDS к стандартным. Обычные и быстрые сохранения, а также часы игр сохраняются. Нажмите A дважды.
 settings		Threaded 3D	Многопоточный 3D-рендеринг
 settings		On draws the DS's 3D beside the game, the faster way. Off draws it in step with the game: for a game whose 3D shows on the wrong screen or a frame late with it on (the Dragon Quest games).	«Вкл» отрисовывает 3D-графику параллельно игре (быстрее). «Выкл» отрисовывает синхронно с игрой: для игр, где при включении 3D отображается не на том экране или отстает на кадр (серия Dragon Quest).
 settings		Experimental. On: no frame queue: each frame goes to the panels at the next refresh it can make, and DraStic starts each frame as late as that allows, so a press shows about two refreshes sooner (the sound a little sooner too). Uneven frames (2x, heavy scenes) can show as small stutters the queue would hide.	Экспериментально. «Вкл»: без очереди кадров, каждый кадр выводится на дисплей при первой возможности, а DraStic начинает отрисовку как можно позже, снижая задержку ввода примерно на 2 кадра обновления (звук также опережает). При неравномерном фреймрейте (2x, тяжелые сцены) возможны микрорывки, которые очередь кадров скрыла бы.
@@ -545,7 +545,7 @@ settings		The buttons that do something everywhere, in the menu and in each emul
 settings		Volume keys	Кнопки громкости
 settings		Everywhere, in games too: the speakers, or the headphones while they are in.	Везде, включая игры: громкость динамиков (или наушников при их подключении).
 settings		F + volume	F + громкость
-settings		Everywhere, in games too: both screens' backlights together. Each screen's own: Settings > Display & sound.	Везде, включая игры: регулировка подсветки обоих экранов одновременно. Раздельно для каждого экрана: «Настройки > Экран и звук».
+settings		Everywhere, in games too: both screens' backlights together. Each screen's own: Settings > Look & sound.	Везде, включая игры: регулировка подсветки обоих экранов одновременно. Раздельно для каждого экрана: «Настройки > Экран и звук».
 settings		Power	Кнопка питания
 settings		Sleep	Сон
 settings		Everywhere: a press sleeps (a game is paused where it is), a press wakes. Closing the lid does the same.	Везде: нажатие переводит в сон (игра ставится на паузу), повторное нажатие пробуждает. Закрытие крышки делает то же самое.
@@ -616,9 +616,9 @@ settings		The two screens rarely show the same white. This corrects one of them 
 settings		no correction.	без коррекции.
 settings		the top screen corrected.	верхний экран скорректирован.
 settings		the bottom screen corrected.	нижний экран скорректирован.
-settings		What a computer asks for when it opens the share: name {name}, password {password}. A changes them (they are kept in banana/accounts.conf, which the share never shows).	Данные для входа с компьютера в сетевую папку: имя {name}, пароль {password}. Нажмите A для изменения (они хранятся в файле banana/accounts.conf, скрытом из общего доступа).
+settings		What a computer asks for when it opens the share, over SMB or SFTP: name {name}, password {password}. A changes them (they are kept in banana/accounts.conf, which the share never shows).	Данные для входа с компьютера в сетевую папку по SMB или SFTP: имя {name}, пароль {password}. Нажмите A для изменения (они хранятся в файле banana/accounts.conf, скрытом из общего доступа).
 settings		Anyone on the network can open it with no password (Sharing login): leave it off on networks you don't trust.	Любой в локальной сети может открыть файлы без пароля (см. «Авторизация общего доступа»): отключайте в ненадёжных сетях.
-settings		Name {name}, password {password} (Sharing name and password, below).	Имя {name}, пароль {password} (см. «Имя и пароль для общего доступа» ниже).
+settings		Name {name}, password {password} (Sharing name and password, below). The same login opens sftp://{address} in FileZilla or a phone's file manager.	Имя {name}, пароль {password} (см. «Имя и пароль для общего доступа» ниже). С этими же данными sftp://{address} открывается в FileZilla или файловом менеджере телефона.
 settings		Not set	Не задано
 settings		The pictures didn't come: no connection?	Изображения не загрузились: нет подключения?
 settings		Not fetched: {error}.	Не удалось загрузить: {error}.
@@ -713,6 +713,7 @@ settings		{shader} (not on the card)	{shader} (нет на карте)
 settings		Wi-Fi is off: switch it on in Settings > Network first.	Wi-Fi выключен: сначала включите его в «Настройки > Сеть».
 settings		Box art: the game's name in libretro's collection	Обложка: название игры в базе libretro
 settings		The game couldn't be deleted: the card may be read-only.	Не удалось удалить игру: возможно, карта памяти доступна только для чтения.
+settings		ROM file	Файл ROM
 settings		This game's name	Название этой игры
 settings		This game's sort title	Сортировочное имя игры
 settings		As in Settings ({setting})	Как в настройках ({setting})
@@ -794,7 +795,7 @@ settings		The emulator (RetroArch core) for this system's games: the first is Ba
 settings		Home server	Домашний сервер
 settings		Your games, their box art and your saves from a server at home: Romhost (Homeport's ROM library) or RomM. A opens its page: pairing, Sync now, and what syncs.	Ваши игры, обложки и сохранения с домашнего сервера: Romhost (библиотека ROM-файлов Homeport) или RomM. Кнопка A открывает страницу: сопряжение, «Синхронизировать сейчас» и параметры синхронизации.
 settings		Credits	Авторы
-settings		The people who made this version of BananaOS: development, translations, testing and thanks. A opens the list.	Люди, создавшие эту версию BananaOS: разработка, перевод, тестирование и благодарности. Кнопка A открывает список.
+settings		The people behind this version of BananaOS.	Люди, создавшие эту версию BananaOS: разработка, перевод, тестирование и благодарности. Кнопка A открывает список.
 settings		SuperDrastic: F + SELECT	SuperDrastic: F + SELECT
 settings		Swap the screens	Поменять экраны местами
 settings		DS games in SuperDrastic: the DS's top screen on the bottom panel and its bottom screen on the top one (touch follows it: the RG DS's top touchscreen; on the RG DS Plus no touch while swapped), and back. Kept for each game.	Игры DS в SuperDrastic: верхний экран DS на нижней панели, а нижний — на верхней (сенсор перемещается вместе с экраном: на верхний сенсорный экран RG DS; на RG DS Plus при смене экранов сенсор не работает) и обратно. Запоминается для каждой игры.
@@ -811,7 +812,7 @@ settings		Auto sync	Автосинхронизация
 settings		Leaving a game: its saves go to the server as you leave it (a few seconds, in the background). And on Wi-Fi: also games and saves whenever Wi-Fi connects. Never while a game runs.	«При выходе из игры»: сохранения отправляются на сервер при выходе из игры (за пару секунд, в фоне). «И по Wi-Fi»: также синхронизирует игры и сохранения при каждом подключении к Wi-Fi. Никогда не выполняется во время запущенной игры.
 settings		Leaving a game	При выходе из игры
 settings		And on Wi-Fi	И по Wi-Fi
-settings		Which systems sync on this handheld. A skipped system's games stay as they are on the card.	Какие системы синхронизировать на этой консоли. Игры пропущенных систем останутся на карте памяти без изменений.
+settings		Which systems sync here. Skipped systems stay as they are.	Какие системы синхронизировать на этой консоли. Игры пропущенных систем останутся на карте памяти без изменений.
 settings		Forget this server	Забыть этот сервер
 settings		Unpairs the handheld: nothing syncs until it is paired again. The games and saves stay on the card. Press A twice.	Отвязывает консоль: синхронизация прекратится до повторного сопряжения. Игры и сохранения останутся на карте памяти. Нажмите A дважды.
 settings		Home server systems	Системы домашнего сервера
@@ -1534,6 +1535,13 @@ settings		Looking... Open LocalSend on the other device.	Поиск… Откр�
 settings		An empty folder.	Пустая папка.
 settings		Games go into their system's folder, everything else into banana/received.	Игры попадают в папку своей системы, всё остальное — в banana/received.
 menu		Open Bshare to accept.	Откройте Bshare, чтобы принять.
+menu		Flight recorder on	Бортовой самописец включён
+menu		Hold Select for 2 seconds to mark a moment.	Удерживайте Select 2 секунды, чтобы отметить момент.
+menu		Wi-Fi connected	Wi-Fi подключён
+menu		Bluetooth headphones connected	Bluetooth-наушники подключены
+menu		The sound plays through them.	Звук идёт через них.
+menu		Bluetooth headphones disconnected	Bluetooth-наушники отключены
+menu		The sound is back on the speakers.	Звук снова идёт через динамики.
 menu		In banana/received.	В banana/received.
 menu		Games went into their system's folder.	Игры помещены в папки своих систем.
 menu		Nothing was sent.	Ничего не отправлено.
@@ -1541,6 +1549,68 @@ bananads		or press L3	или нажмите L3
 bananads		The game hears a blow past the red line (sensitivity: %s).	Игра слышит дуновение выше красной линии (чувствительность: %s).
 bananads		Edge marking	Контуры
 bananads		Fog	Туман
+# Other systems: each system's own page (my own translations; corrections welcome)
+settings		Same as all	Как для всех
+settings		As set for all systems, in brackets.	Как задано для всех систем (в скобках).
+settings		Which screen this system's games play on.	На каком экране идут игры этой системы.
+settings		Its games play on the top screen.	Игры идут на верхнем экране.
+settings		Its games play on the bottom screen.	Игры идут на нижнем экране.
+settings		What the other screen shows while this system's games play.	Что показывает другой экран во время игр этой системы.
+settings		A look for this system's games.	Вид игр этой системы.
+settings		What fills the space around this system's picture.	Чем заполнено место вокруг изображения этой системы.
+settings		This system's own settings: its emulator, screen, look and buttons.	Собственные настройки системы: эмулятор, экран, вид и кнопки.
+settings		Swap A/B and X/Y	Поменять A/B и X/Y
+settings		Per system configurations	Настройки систем
+settings		Each system's own settings: its emulator, screen, look and buttons.	Собственные настройки каждой системы: эмулятор, экран, вид и кнопки.
+settings		This system's own settings: its emulator, screen, look and buttons. No games on the card yet.	Собственные настройки системы: эмулятор, экран, вид и кнопки. Игр на карте пока нет.
+settings		Picture size	Размер изображения
+settings		How big other systems' games are drawn.	Насколько крупно показываются игры других систем.
+settings		How big this system's games are drawn.	Насколько крупно показываются игры этой системы.
+settings		Default	По умолчанию
+settings		Fit	Вписать
+settings		Pixel perfect	Чёткие пиксели
+settings		Full screen	Весь экран
+settings		As RetroArch has it.	Как настроено в RetroArch.
+settings		The game's shape, as large as fits.	Пропорции игры, как можно крупнее.
+settings		Sharp, even pixels at a whole-number size, with a black margin.	Чёткие ровные пиксели в целое число раз, с чёрными полями.
+settings		The whole screen. Some games look stretched.	Весь экран. Некоторые игры выглядят растянутыми.
+settings		Colour correction	Коррекция цвета
+settings		Colours as the handheld's own screen showed them.	Цвета, как их показывал экран самой консоли.
+settings		Emulator's own	Как в эмуляторе
+settings		As the emulator has it.	Как настроено в эмуляторе.
+settings		Softer colours, as on the real screen the games were made for.	Мягкие цвета, как на настоящем экране, для которого делались игры.
+settings		The colours as the game stores them: brighter and stronger.	Цвета, как они записаны в игре: ярче и насыщеннее.
+settings		Game Boy palette	Палитра Game Boy
+settings		The colours of Game Boy games.	Цвета игр Game Boy.
+settings		Grey	Серая
+settings		Pocket	Pocket
+settings		Super Game Boy	Super Game Boy
+settings		Shades of grey.	Оттенки серого.
+settings		The original Game Boy's green.	Зелёный, как у первого Game Boy.
+settings		The Game Boy Pocket's paler screen.	Более светлый экран Game Boy Pocket.
+settings		The colours a Game Boy Color gave the game. Gambatte and mGBA only.	Цвета, которые игре давал Game Boy Color. Только Gambatte и mGBA.
+settings		The colours a Super Game Boy gave the game. Gambatte and mGBA only.	Цвета, которые игре давал Super Game Boy. Только Gambatte и mGBA.
+settings		Emulator configurations	Настройки эмуляторов
+settings		Each DS emulator's own settings: picture, speed, sound and hotkeys.	Собственные настройки каждого эмулятора DS: изображение, скорость, звук и горячие клавиши.
+settings		DraStic's settings: picture, speed, sound and hotkeys.	Настройки DraStic: изображение, скорость, звук и горячие клавиши.
+settings		BananaDS's settings: picture, speed, sound and hotkeys.	Настройки BananaDS: изображение, скорость, звук и горячие клавиши.
+settings		DraStic: the fastest. Its own settings are in Emulator configurations.	DraStic: самый быстрый. Его настройки — в «Настройках эмуляторов».
+settings		Banana's own, built on melonDS: the most accurate. Its own settings are in Emulator configurations.	Собственный эмулятор Banana на основе melonDS: самый точный. Его настройки — в «Настройках эмуляторов».
+settings		Same as system	Как для системы
+settings		This game's screen	Экран этой игры
+settings		This game's second screen	Второй экран этой игры
+settings		This game's screen border	Рамка этой игры
+settings		This game's picture size	Размер изображения этой игры
+settings		This game's colours	Цвета этой игры
+settings		This game's palette	Палитра этой игры
+settings		The emulator for this game.	Эмулятор для этой игры.
+settings		Which screen this game plays on.	На каком экране идёт эта игра.
+settings		What the other screen shows while this game plays.	Что показывает другой экран во время этой игры.
+settings		A look for this game.	Вид этой игры.
+settings		What fills the space around this game's picture.	Чем заполнено место вокруг изображения этой игры.
+settings		How big this game is drawn.	Насколько крупно показывается эта игра.
+settings		The colours of this Game Boy game.	Цвета этой игры Game Boy.
+settings		Same as system: as on its page in Other systems > Per system configurations.	«Как для системы»: как на странице системы в «Другие системы > Настройки систем».
 # (the save sync's rows below, the wait before a game and Settings > Network > Home server > Saves, are a machine-translated
 # draft, not Vladislav's and Ruslan's: for them to check in the next round)
 menu		Waiting for Wi-Fi...	Ожидание Wi-Fi…
@@ -1861,3 +1931,8 @@ settings		Counted	Учитываются
 settings		Not counted	Не учитываются
 settings		Apps count as play time, as games do.	Приложения учитываются как время игры, как и игры.
 settings		Only games count. Time already counted stays.	Учитываются только игры. Уже учтённое время остаётся.
+# (the durations' lines below (#364) take their units from this file's "%ldh %02ldm", "%lld min ago" and "After 10 s" rows: to check)
+menu		%ldm	%ldм
+settings		%d s	%d с
+settings		%d min	%d мин
+settings		%d h %d min	%d ч %d мин

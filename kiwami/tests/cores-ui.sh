@@ -1,9 +1,10 @@
 #!/bin/sh
 # The fork's cores in banana-ui's Settings, headless at both panel sizes, against stand-in libretro folders
 # (KIWAMI_LIBRETRO, empty files named as the cores: upstream's image's cores, with or without the fork's): upstream's
-# own core rows in Other systems > Emulators (a row per system with two cores installed) offer Mesen for the NES, Genesis Plus GX
-# for the Mega Drive and SameBoy (kiwami::moreCores, its kiwami: line) for the Game Boy and Game Boy Color; browsing
-# writes nothing, Right writes each core, a missing core's setting is kept. Needs ui/banana-ui (make ui) and
+# own Emulator rows, one on each system's page in Other systems > Per system configurations (since 0.7.0), offer Mesen
+# for the NES, Genesis Plus GX for the Mega Drive and SameBoy (kiwami::moreCores, its kiwami: line) for the Game Boy
+# and Game Boy Color; browsing writes nothing, Right writes each core, a missing core's setting is kept. (The game
+# page's Emulator row copies the system's choices.) Needs ui/banana-ui (make ui) and
 # ImageMagick (the test library's art).
 # Run by kiwami/tests/ci.sh when banana-ui is built, or by hand:
 #   kiwami/tests/cores-ui.sh        (the shots in $OUT, /tmp/kiwami-cores by default)
@@ -22,10 +23,9 @@ done
 : > "$OUT/sameboy/sameboy_libretro.so"
 CONF=$FX/data/settings.conf
 fail=0
-# Settings opens on its groups: R once is Other systems, A its list (on Buttons), Down five times its Emulators row,
-# A that page: the core rows in upstream's order, from the first (GBA, Game Boy Color, Game Boy, NES, Super Nintendo,
-# then Mega Drive only with Genesis Plus GX; PlayStation and N64 have one core here, so no row)
-OTHER="home 0; press start; press r; press a; press down; press down; press down; press down; press down; press a"
+# Settings open on a system page's Emulator row with upstream's row verb: em <system's page> <id>
+em() { printf 'row %s core.%s' "$1" "$2"; }
+OTHER="home 0; press start"
 
 # a fresh card: the fixture, and the settings.conf banana-ui writes at its first start
 card() {
@@ -62,9 +62,10 @@ shown() {
 differ() { cmp -s "$OUT/$size-$1-top.png" "$OUT/$size-$2-top.png" && { echo "FAIL $size $name: $1 and $2 are the same"; fail=1; }; true; }
 
 for size in 640x480 1024x768; do
-    # the six core rows with the fork's cores, a shot of each (each its own name and choice); browsing writes nothing
+    # the six systems' Emulator rows with the fork's cores, a shot of each (each its own page and choice); browsing
+    # writes nothing
     card
-    run $size rows all "$OTHER; wait 400; shot gba; press down; wait 400; shot gbc; press down; wait 400; shot gb; press down; wait 400; shot nes; press down; wait 400; shot snes; press down; wait 400; shot md"
+    run $size rows all "$OTHER; $(em 'Game Boy Advance' gba); wait 400; shot gba; $(em 'Game Boy Color' gbc); wait 400; shot gbc; $(em 'Game Boy' gb); wait 400; shot gb; $(em NES nes); wait 400; shot nes; $(em 'Super Nintendo' snes); wait 400; shot snes; $(em 'Mega Drive' megadrive); wait 400; shot md"
     shown gba gbc gb nes snes md
     differ gba gbc; differ gbc gb; differ gb nes; differ nes snes; differ snes md
     cmp -s "$OUT/before.conf" "$CONF" || { echo "FAIL $size rows: browsing changed settings.conf: $(diff "$OUT/before.conf" "$CONF" | tr '\n' ' ')"; fail=1; }
@@ -72,20 +73,20 @@ for size in 640x480 1024x768; do
     # Right on each: the fork's core, after upstream's (Game Boy and Game Boy Color: Gambatte, mGBA, then SameBoy; NES:
     # FCEUmm, BananaNES, then Mesen; Mega Drive: PicoDrive, then Genesis Plus GX)
     card
-    run $size set all "$OTHER; press down; press right; press right; press down; press right; press right; press down; press right; press right; press down; press down; press right"
+    run $size set all "$OTHER; $(em 'Game Boy Color' gbc); press right; press right; $(em 'Game Boy' gb); press right; press right; $(em NES nes); press right; press right; $(em 'Mega Drive' megadrive); press right"
     has "core.megadrive = genesis_plus_gx" "core.nes = mesen" "core.gb = sameboy" "core.gbc = sameboy" "core.gba = gpsp"
     changed "core.gbc = sameboy core.gb = sameboy core.nes = mesen core.megadrive = genesis_plus_gx "
 
-    # SameBoy alone: the Game Boy rows offer it; the Mega Drive has no row (Down from the Super Nintendo goes round to
-    # the GBA, whose Right is mGBA: its line is the template's, so it changes in place, first)
+    # SameBoy alone: the Game Boy rows offer it (and the GBA's Right is mGBA: its line is the template's, so it changes
+    # in place, first)
     card
-    run $size sameboy sameboy "$OTHER; press down; press right; press right; press down; press right; press right; press down; press down; press down; press right"
+    run $size sameboy sameboy "$OTHER; $(em 'Game Boy Color' gbc); press right; press right; $(em 'Game Boy' gb); press right; press right; $(em 'Game Boy Advance' gba); press right"
     changed "core.gba = mgba core.gbc = sameboy core.gb = sameboy "
 
     # none of the fork's: upstream's rows alone, two choices each for the Game Boys (Right twice goes round), and a
     # card's core naming a missing one kept
     card "core.nes = mesen"
-    run $size upstream upstream "$OTHER; press down; press right; press right; press down; press right"
+    run $size upstream upstream "$OTHER; $(em 'Game Boy Color' gbc); press right; press right; $(em 'Game Boy' gb); press right"
     has "core.gb = mgba" "core.gbc = gambatte" "core.nes = mesen"
     changed "core.gbc = gambatte core.gb = mgba "
 done

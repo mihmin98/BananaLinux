@@ -970,7 +970,7 @@ namespace banana
 			if (rows.size() > (nearList.empty() ? 2u : 1u)) rows.resize(nearList.empty() ? 2 : 1);
 			for (auto& r : rows) raw->wantBadge(raw, r.badge);
 		}
-		be->beginScreen(gScreen);
+		beginScreen(gScreen);
 		box("screen", false, 0, 0, 640, 480);
 		if (gKeysOpen) { gameKeysFrame(p); be->endScreen(); return; }	// (the panel is the keyboard while it is open)
 		if (gAchOpen) { gameAchFrame(p); be->endScreen(); return; }	// (and the achievements list while it is)
@@ -1114,7 +1114,7 @@ namespace banana
 			float x = 18 + i * tstep, y = 300;
 			bool on = gFlash == i;
 			box(on ? "pick" : "slot", on, x, y, tw, 120);
-			Color fg = on ? p.onPick : (i == 4 ? Color::hex(0xff8a96) : p.ink);
+			Color fg = on ? p.onPick : (i == 4 ? Color::hex(light ? 0xc8303c : 0xff8a96) : p.ink);	// (Quit: a red that reads on either)
 			int k = std::max(1, (int)std::lround(3 * s));
 			float ix = std::round(X(x + tw / 2) - 6 * k), iy = std::round(X(y + 16));
 			for (int r = 0; r < 12; r++)
@@ -1552,7 +1552,15 @@ namespace banana
 		if (live && !sn.seen)
 		{
 			box("bubble", false, 18, 76, 604, 336);
-			std::string why = !sn.error.empty() ? "RetroArch can't read the game's memory with this emulator: " + sn.error : "Waiting for the game...";
+			// one sentence with its placeholder, looked up as that (a line joined with the error has no line of its own)
+			std::string why = "Waiting for the game...";
+			if (!sn.error.empty())
+			{
+				why = lang::tr("RetroArch can't read the game's memory with this emulator: %s");
+				size_t at = why.find("%s");
+				if (at != std::string::npos) why.replace(at, 2, sn.error);
+				else why += sn.error;
+			}
 			wrapped(why, 18, 40, 96, 560, 4, p.muted);
 			return;
 		}
@@ -1601,7 +1609,7 @@ namespace banana
 		for (int i = 0; i < gcomp::NUM_PAGES; i++)
 		{
 			gcView = i; gcScreen = 0; gcList = gcRow = -1;
-			be->beginScreen(gScreen);
+			beginScreen(gScreen);
 			gcRender(p);
 			gcTabs(p);
 			be->endScreen();

@@ -365,9 +365,16 @@ card() {
 }
 card dsv
 cp -p "$D/saves/nds/Game.sav" "$D/saves/nds/Game.sav.bak"
-( trap "" XFSZ; ulimit -f 4; BANANA_ROOT=$D sh "$L/nds-saves" "/roms/nds/Game.nds" > "$T/log" 2>&1 )
+( trap "" XFSZ; ulimit -f 4; BANANA_ROOT=$D sh "$L/nds-saves" "/roms/nds/Game.nds" ) > "$T/log" 2>&1; rc=$?
+check "$rc" "6" "nds-saves: a temporary-copy write failure is not reported as an unreadable save"
 check "$(held)" "8192d 8192s " "nds-saves, DraStic's newer: BananaDS's .sav kept whole on a full card"
 check "$(wc -c < "$D/saves/nds/Game.sav.bak" | tr -d ' ')" "8192" "...and its .bak too"
+card dsv
+mkdir -p "$D/banana/nds-saves"; echo prior > "$D/banana/nds-saves/Game.played"
+cp "$D/banana/nds-saves/Game.played" "$D/played.before"
+( trap "" XFSZ; ulimit -f 4; BANANA_ROOT=$D sh "$L/nds-saves" "/roms/nds/Game.nds" --played ) > "$T/log" 2>&1; rc=$?
+check "$rc" "6" "nds-saves --played: a temporary-copy write failure is reported"
+check "$(cmp -s "$D/banana/nds-saves/Game.played" "$D/played.before" && echo same)" "same" "nds-saves --played: the prior played record survives a failed copy"
 card sav
 cp -p "$D/drastic/backup/Game.dsv" "$D/drastic/backup/Game.dsv.bak"
 ( trap "" XFSZ; ulimit -f 4; BANANA_ROOT=$D sh "$L/nds-saves" "/roms/nds/Game.nds" > "$T/log" 2>&1 )
@@ -474,6 +481,16 @@ check "$rc $(cmp -s "$D/drastic/backup/Game.dsv" "$D/saves/nds/Game.sav" && echo
 # File sharing keeps the Home server's pairing off the network: romsync.json holds the server's token, and the copy
 # written beside it while it is replaced (romsync.json.new) holds it too
 check "$(grep -c '^[[:space:]]*veto files = .*/\*romsync\.json\*/' "$L/share")" "1" "the share vetoes romsync.json and the copy beside it"
+# ...and so does the share's SFTP (sftp-session masks them by name): romsync.json was shown there (the token, which
+# may write saves on the server) while SMB hid it. Each secret the share vetoes is masked there too (the SSH host key
+# with the whole ssh folder; ksmbd.subauth is ksmbd's own, never on the card)
+missing=
+for f in $(sed -n 's|^[[:space:]]*veto files = ||p' "$L/share" | tr '/' '\n' | sed 's/^\*//; s/\*$//'); do
+    case $f in ''|host_key_ed25519|ksmbd.subauth) continue ;; esac
+    grep -q "banana/${f}[[:space:];]" "$L/sftp-session" || missing="$missing $f"
+done
+check "${missing:-none}" "none" "the share's SFTP masks each secret the share vetoes"
+check "$(grep -c 'banana/romsync\.json\.new' "$L/sftp-session")" "1" "...the copy beside romsync.json too"
 # gw-meta on a full card (as above): the Game & Watch folder's gamelist.xml, with the scraper's entries, stays whole
 echo "a full card: gw-meta leaves gamelist.xml whole"
 GW=$T/gw; mkdir -p "$GW/run" "$GW/data" "$GW/roms"
@@ -547,6 +564,29 @@ check "$(un)" "0 4096 Game.nds " "unpacked whole: the game, the one unpacked bef
 check "$(UNZIP_FAIL=1 un)" "2  " "unzip failed (a full card, a damaged zip): no cut-short game kept, 2"
 check "$(UNZIP_NOGAME=1 un)" "1  " "a zip with no game in it: 1"
 check "$(un)" "0 4096 Game.nds " "...and unpacked again once there is room"
+# non-UTF-8 entry name (e.g. CP949 Korean zip from Windows) rejected by exFAT: unzip fails, fallback streams the ROM (#428)
+python3 - "$T/unz/Korean.zip" "$T/unz/NoGame.zip" <<'PY'
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1], "w") as z:
+    z.writestr("TESTKO.nds", b"K" * 512)
+raw = open(sys.argv[1], "rb").read().replace(b"TESTKO.nds", b"\xc5\xd7\xbd\xba\xc6\xae.nds")
+open(sys.argv[1], "wb").write(raw)
+with zipfile.ZipFile(sys.argv[2], "w") as z:
+    z.writestr("TESTKO.txt", b"readme")
+raw2 = open(sys.argv[2], "rb").read().replace(b"TESTKO.txt", b"\xc5\xd7\xbd\xba\xc6\xae.txt")
+open(sys.argv[2], "wb").write(raw2)
+PY
+unk() { (PATH=$T/bin:$PATH UNZIP_FAIL=1 unpack "$1" "$T/unz/cache" "$T/unz/cache/Korean.nds" 2>/dev/null; echo "$? $(wc -c 2>/dev/null < "$T/unz/cache/Korean.nds" | tr -d ' ') $(ls -A "$T/unz/cache" | tr '\n' ' ')"); }
+check "$(unk "$T/unz/Korean.zip")" "0 512 Korean.nds " "non-UTF-8 zip entry unpacked when unzip fails on exFAT (#428)"
+check "$(unk "$T/unz/NoGame.zip")" "1  " "non-UTF-8 zip with no game returns 1 and leaves nothing (#428)"
+python3 - "$T/unz/Korean.zip" "$T/unz/BadCrc.zip" <<'PY'
+import sys
+b = bytearray(open(sys.argv[1], "rb").read())
+i = b.index(b"KKKKKKKK")
+b[i] ^= 0xff
+open(sys.argv[2], "wb").write(b)
+PY
+check "$(unk "$T/unz/BadCrc.zip")" "2  " "corrupt non-UTF-8 zip fails CRC check with 2 and leaves nothing (#428)"
 
 echo "gba-seed: a GBA save left in saves/ (the Save Mover's, a copy by hand) is the game's when no other system has a game of that name"
 fn "$L/gba-seed" flat_gba_save
@@ -627,27 +667,159 @@ for i in zipfile.ZipFile(sys.argv[1]).infolist(): print(i.filename, "SD"[i.compr
     ln -s ../elsewhere "$ZL/assets/dirlink"; ln -s .. "$ZL/assets/real/up"; mkfifo "$ZL/assets/pipe"
     (cd "$ZL" && timeout 20 python3 "$Z" -q -r -0 ./game.port ./assets/ 2>/dev/null); check "$?" "0" "a tree with a linked folder, a link back up and a FIFO: packed, not waited on for ever"
     check "$(names "$ZL/game.port" | tr ';' '\n' | grep -c -e '^assets/dirlink/f.txt S 3$' -e '^assets/real/r.txt S 2$'):$(names "$ZL/game.port" | grep -c -e pipe -e 'up/assets')" "2:0" "...the linked folder's file is in, the FIFO and the way back up aren't"
-    # a quit while it writes (the port quit at its first start): the old archive whole, no temporary file left beside it
+    # Signal the Python process directly: this shell's background compound command has a wrapper PID.
     ZT=$T/zipterm; mkdir -p "$ZT/assets"; truncate -s 1500M "$ZT/assets/big"; echo old > "$ZT/keep.txt"
     (cd "$ZT" && python3 "$Z" -q game.port keep.txt)
-    (cd "$ZT" && exec python3 "$Z" -q -r -6 ./game.port ./assets/) & zp=$!
-    for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30; do ls -A "$ZT" | grep -q '^\.zip-' && break; sleep 0.1; done
-    during=$(ls -A "$ZT" | grep -c '^\.zip-'); kill -TERM $zp; wait $zp; zrc=$?
-    check "$during:$zrc:$(ls -A "$ZT" | grep -c '^\.zip-'):$(names "$ZT/game.port")" "1:143:0:keep.txt D 4;" "a TERM while it writes: exit 143, its temporary file gone, the archive as it was"
+    python3 - "$Z" "$ZT" <<'PY'
+import os
+import signal
+import subprocess
+import sys
+import time
+import zipfile
+
+script, folder = sys.argv[1:]
+proc = subprocess.Popen([sys.executable, script, "-q", "-r", "-6", "./game.port", "./assets/"], cwd=folder)
+for _ in range(300):
+    if any(name.startswith(".zip-") for name in os.listdir(folder)):
+        break
+    time.sleep(0.1)
+else:
+    raise AssertionError("temporary archive was not created")
+proc.send_signal(signal.SIGTERM)
+assert proc.wait() == 128 + signal.SIGTERM
+assert not [name for name in os.listdir(folder) if name.startswith(".zip-")]
+with zipfile.ZipFile(os.path.join(folder, "game.port")) as archive:
+    assert [(item.filename, item.file_size) for item in archive.infolist()] == [("keep.txt", 4)]
+PY
+    check "$?" "0" "a TERM while it writes leaves no temporary archive and keeps the old one"
+    # Deliver TERM after mkstemp creates the file but before it returns the name.
+    ZTC=$T/zipterm-create; mkdir "$ZTC"; cp "$ZT/game.port" "$ZTC/game.port"; cp "$ZT/keep.txt" "$ZTC/keep.txt"
+    python3 - "$Z" "$ZTC" <<'PY'
+import os
+import runpy
+import signal
+import sys
+import tempfile
+import zipfile
+
+script, folder = sys.argv[1:]
+os.chdir(folder)
+sys.argv = [script, "-q", "game.port", "keep.txt"]
+mkstemp = tempfile.mkstemp
+
+def term_after_create(*args, **kwargs):
+    result = mkstemp(*args, **kwargs)
+    os.kill(os.getpid(), signal.SIGTERM)
+    return result
+
+tempfile.mkstemp = term_after_create
+try:
+    runpy.run_path(script, run_name="__main__")
+except SystemExit as exc:
+    assert exc.code == 128 + signal.SIGTERM
+else:
+    raise AssertionError("TERM did not exit")
+assert not [name for name in os.listdir(".") if name.startswith(".zip-")]
+with zipfile.ZipFile("game.port") as archive:
+    assert [(item.filename, item.file_size) for item in archive.infolist()] == [("keep.txt", 4)]
+PY
+    check "$?" "0" "TERM during temporary-file creation leaves no temporary archive"
+    python3 - "$Z" "$ZTC" <<'PY'
+import contextlib
+import io
+import os
+import runpy
+import signal
+import sys
+import tempfile
+
+script, folder = sys.argv[1:]
+os.chdir(folder)
+sys.argv = [script, "-q", "game.port", "keep.txt"]
+mkstemp = tempfile.mkstemp
+pthread_sigmask = signal.pthread_sigmask
+
+def run_case(inject, expected):
+    tempfile.mkstemp = mkstemp
+    signal.pthread_sigmask = pthread_sigmask
+    inject()
+    stderr = io.StringIO()
+    try:
+        with contextlib.redirect_stderr(stderr):
+            try:
+                runpy.run_path(script, run_name="__main__")
+            except SystemExit as exc:
+                assert exc.code == expected
+            else:
+                raise AssertionError("injected failure did not exit")
+    finally:
+        tempfile.mkstemp = mkstemp
+        signal.pthread_sigmask = pthread_sigmask
+    assert "Traceback" not in stderr.getvalue()
+    assert not [name for name in os.listdir(".") if name.startswith(".zip-")]
+
+def fail_mkstemp():
+    tempfile.mkstemp = lambda **kwargs: (_ for _ in ()).throw(OSError("injected"))
+
+def term_before_mask():
+    def send_term(*args):
+        os.kill(os.getpid(), signal.SIGTERM)
+        return pthread_sigmask(*args)
+    signal.pthread_sigmask = send_term
+
+run_case(fail_mkstemp, 15)
+run_case(term_before_mask, 128 + signal.SIGTERM)
+PY
+    check "$?" "0" "mkstemp failure and TERM before masking keep their exit codes without tracebacks"
 else
     echo "  skipped: the zip stand-in (no python3)"
 fi
 
-echo "run-retroarch: the C64's reSID sampling set to fast once per card; a change after that is kept"
-fn "$L/run-retroarch" c64_resid_fast
-O="$T/c64/VICE x64sc/VICE x64sc.opt"; M=$T/c64/marker
+echo "run-retroarch: C64 VICE defaults seeded only when missing and preserved on repeat runs"
+fn "$L/run-retroarch" c64_resid_fast c64_vice_defaults
+O="$T/c64/VICE x64sc/VICE x64sc.opt"; M=$T/c64/marker; V=$T/c64/vice-marker
+mkdir -p "$T/c64/VICE x64sc"
+printf 'vice_resid_sampling = "interpolation"\nvice_drive_true_emulation = "enabled"\n' > "$O"; rm -f "$M"
 c64_resid_fast "$O" "$M"
-check "$(cat "$O")" 'vice_resid_sampling = "fast"' "a card with no VICE options: the line written"
-printf 'vice_drive_true_emulation = "enabled"\nvice_resid_sampling = "resampling"\n' > "$O"; rm -f "$M"
-c64_resid_fast "$O" "$M"
-check "$(tr '\n' '|' < "$O")" 'vice_drive_true_emulation = "enabled"|vice_resid_sampling = "fast"|' "RetroArch's full .opt with the old default: replaced, the rest kept"
+check "$(tr '\n' '|' < "$O")" 'vice_drive_true_emulation = "enabled"|vice_resid_sampling = "fast"|' "reSID fast migration replaces old sampling while retaining other options"
+rm -f "$O" "$M"; c64_resid_fast "$O" "$M"; c64_vice_defaults "$O" "$V"
+check "$(tr '\n' '|' < "$O")" 'vice_resid_sampling = "fast"|vice_drive_sound_emulation = "disabled"|vice_autoloadwarp = "enabled"|' "a card with no VICE options gets fast SID, quiet drive and automatic loading warp"
+printf 'vice_drive_true_emulation = "enabled"\nvice_drive_sound_emulation = "20%%"\nvice_autoloadwarp = "disabled"\n' > "$O"; rm -f "$V"
+c64_vice_defaults "$O" "$V"
+check "$(tr '\n' '|' < "$O")" 'vice_drive_true_emulation = "enabled"|vice_drive_sound_emulation = "20%"|vice_autoloadwarp = "disabled"|' "existing stock-valued options remain untouched"
+printf 'vice_drive_sound_emulation = "20%%"\n' > "$O"; rm -f "$V"
+c64_vice_defaults "$O" "$V"
+check "$(tr '\n' '|' < "$O")" 'vice_drive_sound_emulation = "20%"|vice_autoloadwarp = "enabled"|' "a missing option is seeded without changing a present stock-valued option"
+printf 'vice_drive_sound_emulation = "50%%"\nvice_autoloadwarp = "disk_mute"\nvice_resid_sampling = "fast"\n' > "$O"; rm -f "$V"
+c64_vice_defaults "$O" "$V"
+check "$(tr '\n' '|' < "$O")" 'vice_drive_sound_emulation = "50%"|vice_autoloadwarp = "disk_mute"|vice_resid_sampling = "fast"|' "custom VICE options remain intact"
 sed -i 's/"fast"/"interpolation"/' "$O"; c64_resid_fast "$O" "$M"
-check "$(grep resid "$O")" 'vice_resid_sampling = "interpolation"' "the user's choice afterwards kept (the marker there)"
+check "$(grep resid "$O")" 'vice_resid_sampling = "interpolation"' "a later reSID choice is kept once seeded"
+printf 'vice_drive_sound_emulation = "100%%"\nvice_autoloadwarp = "tape"\n' > "$O"
+c64_vice_defaults "$O" "$V"
+check "$(tr '\n' '|' < "$O")" 'vice_drive_sound_emulation = "100%"|vice_autoloadwarp = "tape"|' "repeat migration leaves later option changes alone"
+test -f "$V" || fail "C64 VICE defaults marker written"
+echo "run-ps1: three swapchain images for PCSX-ReARMed (R111); the two the other systems get stay"
+# run-ps1 with its paths in a made-up root; run-retroarch is a stand-in that says it was handed over to
+P1="$T/ps1"; mkdir -p "$P1/lib" "$P1/bin" "$P1/root/config/PCSX-ReARMed" "$P1/root/config/Snes9x"
+: > "$P1/lib/pcsx_rearmed_libretro.so"
+printf '#!/bin/sh\necho "run-retroarch $*"\n' > "$P1/bin/run-retroarch"; chmod +x "$P1/bin/run-retroarch"
+printf 'video_max_swapchain_images = "2"\n' > "$P1/root/config/Snes9x/Snes9x.cfg"
+sed -e "s|/usr/lib/libretro/|$P1/lib/|g" -e "s|/data/retroarch|$P1/root|g" -e "s|/usr/libexec/banana/|$P1/bin/|g" "$L/run-ps1" > "$P1/run-ps1"
+PCfg="$P1/root/config/PCSX-ReARMed/PCSX-ReARMed.cfg"
+psxrun() { sh "$P1/run-ps1" "$P1/game.chd" 2>/dev/null; }
+check "$(psxrun)" "run-retroarch pcsx_rearmed $P1/game.chd" "run-ps1 still hands the game to run-retroarch"
+check "$(sed -n 's/^video_max_swapchain_images = //p' "$PCfg")" '"3"' "the PS1 core's override: three images"
+check "$(grep -c '^video_max_swapchain_images = ' "$PCfg")" "1" "...once, not again at a second start"
+rm -f "$P1/root/.banana-psx-swapchain-1"; sed -i '/^ *video_max_swapchain_images *=/d' "$PCfg"
+psxrun >/dev/null
+check "$(sed -n 's/^video_max_swapchain_images = //p' "$PCfg")" '"3"' "a card from before this: three, its PS1 defaults already written"
+check "$(sed -n 's/^video_max_swapchain_images = //p' "$P1/root/config/Snes9x/Snes9x.cfg")" '"2"' "a non-PS1 core's override: still two"
+check "$(sed -n 's/^video_max_swapchain_images = //p' "$R/system/rootfs/etc/banana/retroarch.cfg")" '"2"' "retroarch.cfg, every other system's: still two"
+sed -i 's/^video_max_swapchain_images = "3"/video_max_swapchain_images = "2"/' "$PCfg"
+psxrun >/dev/null
+check "$(sed -n 's/^video_max_swapchain_images = //p' "$PCfg")" '"2"' "a value saved from RetroArch's menu afterwards is kept"
 echo "run-bananafront: the panel at the game's rate for the C64 on the RG DS Plus only"
 fn "$L/run-bananafront" match_rate
 printf 'Anbernic RG DS Plus\0' > "$T/model-plus"; printf 'Anbernic RG DS\0' > "$T/model-rgds"
@@ -687,19 +859,30 @@ echo "run-3ds: a kit's game starts even when BananaOS's program or the launcher'
 P3=$T/3ds; K3="$P3/roms/Pocket Native"; ID3=0004000000055D00
 mkdir -p "$P3/builtin" "$K3/pocket-native/games/$ID3" "$P3/data/cache"
 : > "$K3/pocket-native/games/$ID3/title.so"
-printf '#!/bin/sh\necho builtin >> "%s/ran"; exit ${BUILTIN_EXIT:-0}\n' "$P3" > "$P3/builtin/pocket-native"
+printf '#!/bin/sh\necho builtin >> "%s/ran"\n[ -n "$BUILTIN_OLD" ] && { echo "could not load title.so, it was built for version 8 of the interface, this is 7, interpreting everything"; exec sleep 30; }\nexit ${BUILTIN_EXIT:-0}\n' "$P3" > "$P3/builtin/pocket-native"
 printf '#!/bin/sh\necho kit >> "%s/ran"; exit 0\n' "$P3" > "$K3/pocket-native/pocket-native"
 chmod +x "$P3/builtin/pocket-native" "$K3/pocket-native/pocket-native"
-sed -e "s|/data/store/apps/pocketnative|$P3/store|" -e "s|/usr/share/pocket-native|$P3/builtin|" -e "s|/data/cache/|$P3/data/cache/|g" \
-    -e "s|/data/home|$P3|" "$L/run-3ds" > "$P3/run-3ds"
-check "$(grep -c "$P3" "$P3/run-3ds")" "6" "(the test's copy of run-3ds has the made-up card's paths)"
+sed -e "s|/data/store/apps/pocketnative|$P3/store|g" -e "s|/usr/share/pocket-native|$P3/builtin|g" -e "s|/data/cache/|$P3/data/cache/|g" \
+    -e "s|/data/home|$P3|g" "$L/run-3ds" > "$P3/run-3ds"
+check "$(grep -c "$P3" "$P3/run-3ds")" "9" "(the test's copy of run-3ds has the made-up card's paths)"
 r3() { rm -f "$P3/ran"; sh "$P3/run-3ds" "$1" >/dev/null 2>&1; echo "$?:$(tr '\n' ' ' < "$P3/ran" 2>/dev/null)"; }
 printf '#!/bin/sh\nexec "$(dirname "$0")/pocket-native/run.sh" %s\n' "$ID3" > "$K3/Game.sh"
 check "$(r3 "$K3/Game.sh")" "0:builtin " "the kit's launcher: BananaOS's program, as before"
+# upstream Store binary (no titles/ or power.sh in store dir): falls back to kit's titles/ and built-in power.sh
+mkdir -p "$P3/store" "$K3/pocket-native/titles"
+printf '#!/bin/sh\necho "store|$POCKET_NATIVE_TITLES|$POCKET_NATIVE_POWER" >> "%s/ran"; exit 0\n' "$P3" > "$P3/store/pocket-native"
+printf '#!/bin/sh\necho "power:$1" >> "%s/ran"\n' "$P3" > "$P3/builtin/power.sh"
+chmod +x "$P3/store/pocket-native" "$P3/builtin/power.sh"
+check "$(r3 "$K3/Game.sh")" "0:store|$K3/pocket-native/titles|$P3/builtin/power.sh power:normal " "upstream Store binary falls back to kit titles/ and built-in power.sh"
+rm -rf "$P3/store" "$P3/builtin/power.sh" "$K3/pocket-native/titles"
 mv "$P3/builtin" "$P3/builtin.away"
 check "$(r3 "$K3/Game.sh")" "0:kit " "no program in BananaOS (the RG DS before 0.6.0): the kit's own, from a folder with a space in its name"
 mv "$P3/builtin.away" "$P3/builtin"
 check "$(BUILTIN_EXIT=1 r3 "$K3/Game.sh")" "0:builtin kit " "BananaOS's program stops at the start: the kit's own program runs the game"
+T3=$(date +%s)
+check "$(BUILTIN_OLD=1 r3 "$K3/Game.sh")" "0:builtin kit " "BananaOS's program older than the kit's game goes on interpreting (#386): stopped, the kit's own runs it"
+check "$(( $(date +%s) - T3 < 10 ))" "1" "... within the first seconds, not when the game ends"
+check "$(grep -c 'of the interface' "$K3/pocket-native/games/$ID3/data/log-builtin.txt")" "1" "... BananaOS's program's log kept (log-builtin.txt)"
 printf '#!/bin/sh\necho launcher >> "%s/ran"\n' "$P3" > "$K3/Other.sh"
 check "$(r3 "$K3/Other.sh")" "0:launcher " "a launcher run-3ds doesn't read: run as the kit wrote it, as the ports folder does"
 printf '#!/bin/sh\necho launcher >> "%s/ran"\nexec "$(dirname "$0")/pocket-native/run.sh" 0004000000099900\n' "$P3" > "$K3/Gone.sh"
@@ -717,6 +900,24 @@ mkdir -p "$SA/mod/panfrost"
 check "$(sa 'exit 0')" "|panfrost " "an app that leaves Panfrost alone: nothing done"
 check "$(sa "rmdir '$SA/mod/panfrost'; mkdir '$SA/mod/mali_kbase'")" "rmmod mali_kbase modprobe panfrost |panfrost " "an app gone with Mali's driver loaded: Panfrost back"
 check "$(sa "rmdir '$SA/mod/panfrost'; mkdir '$SA/mod/mali_kbase'; rmdir '$SA/mod/mali_kbase'; mkdir '$SA/mod/panfrost'")" "|panfrost " "an app that swapped back itself: nothing done"
+
+echo "shader-look: Shader's look per system, Display appropriate by the system's display in systems.conf (#273)"
+SL=$T/sl; mkdir -p "$SL/data/banana" "$SL/run"
+# look <ra_shader> <system> [merged list]: the look shader-look gives, against the image's own systems.conf and
+# settings.conf (BANANA_ETC) and a made-up card
+look() { printf 'ra_shader = %s\n' "$1" > "$SL/data/banana/settings.conf"
+    BANANA_ROOT=$SL/data BANANA_ETC=$R/system/rootfs/etc/banana BANANA_SYSTEMS=${3:-$SL/run/none} sh "$L/shader-look" "$2"; }
+check "$(look lcd snes) $(look crt gba) $(look sharp nes) $(look off gb)" "lcd crt sharp off" "one look for every system, as before"
+check "$(look auto gba) $(look auto gbc) $(look auto gb)" "lcd lcd lcd" "Display appropriate: the Game Boys get the LCD"
+check "$(look auto nes) $(look auto snes) $(look auto megadrive) $(look auto psx) $(look auto n64)" "crt crt crt crt crt" "... the consoles the CRT"
+check "$(look auto pico-8) $(look auto nosuch) $(look auto '')" "off off off" "... a system with no display (or none) nothing"
+check "$(look bogus snes)" "off" "a value Settings doesn't have: off"
+: > "$SL/data/banana/settings.conf"
+check "$(BANANA_ROOT=$SL/data BANANA_ETC=$R/system/rootfs/etc/banana BANANA_SYSTEMS=$SL/run/none sh "$L/shader-look" gba)" "off" "no line on the card: the template's off"
+# the merged list the menu writes, with a card's [system] changes: its display wins, read as banana-ui reads it
+printf '[gba]\ndisplay = handheld\n\n[ PCEngine ]\n  DISPLAY =  Console \n\n[snes]\ndisplay = console\ndisplay = handheld\n' > "$SL/run/systems.conf"
+check "$(look auto pcengine "$SL/run/systems.conf") $(look auto snes "$SL/run/systems.conf")" "crt lcd" "a card's own system and display (any case, spaces, the later line)"
+check "$(look auto megadrive "$SL/run/systems.conf")" "off" "the merged list is the one read: a system it leaves without display gets none"
 
 echo "launchers-test: $passed passed, $failed failed"
 [ $failed = 0 ]

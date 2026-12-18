@@ -37,7 +37,7 @@ D=$FX/data
 mkdir -p "$FX/retroarch" "$FX/superdrastic" "$FX/bananads"
 printf 'if grep -q "^ra_password=" "%s/accounts.conf"; then echo keys; else echo none; fi >> "%s/scrubbed"\n' "$D" "$OUT" > "$OUT/scrub.sh"
 export KIWAMI_RA_SCRUB="sh $OUT/scrub.sh"
-# Settings opens on its groups (Nintendo DS, Other systems, Display & sound / Network, Sleep & power, System /
+# Settings opens on its groups (Nintendo DS, Other systems, Look & sound / Network, Sleep & power, System /
 # RetroAchievements): R five times is System, four Sleep & power. (A shot draws, and the grid's rows shown follow the
 # selection when it is drawn or tapped. The pick slides to the selection over the frames after a move, and a shot is
 # one frame: shots compared are each the first of their run, or of the run's group's list.)
@@ -106,12 +106,12 @@ for size in 640x480 1024x768; do
     differ g0 g7 bot; differ g0 g7 top; differ g7 g4 bot
     # the tile is RetroAchievements' logo: the blue of its R's inner line is on no other tile
     painted g7 bot 1F3D6E; unpainted g0 bot 1F3D6E
-    # with six groups, upstream's grid: RIGHT on System is Display & sound, the rows never move
+    # with six groups, upstream's grid: RIGHT on System is Look & sound, the rows never move
     KIWAMI_RA_GROUP=0 run $size scroll-six "$SET; press r; press r; press r; press r; press r; press right; shot six"
     unlogged "groups from row"
     same g0 six bot
 
-    # DOWN on Network reaches RetroAchievements; DOWN there wraps to Display & sound, showing rows 1 and 2; A opens the
+    # DOWN on Network reaches RetroAchievements; DOWN there wraps to Look & sound, showing rows 1 and 2; A opens the
     # group's list, Account first
     run $size down "$SET; $R4; press down; shot g7d; press down; shot wrap"
     lines "groups from row" "banana-ui: kiwami: groups from row 1|banana-ui: kiwami: groups from row 0|"
@@ -136,17 +136,18 @@ for size in 640x480 1024x768; do
     same g7 t7 bot
 
     # Mode (the group's fourth row): RIGHT on it is Hardcore, and Other systems > RetroAchievements (B to the groups,
-    # LEFT five times to Other systems, A, UP twice: its last rows are RetroAchievements and Reset RetroArch, whatever
-    # comes before, its Emulators row only with two cores installed; L and R in a list go a page) says the same; the
-    # other way round too. (Upstream's rows write /data/retroarch/retroarch.cfg, which the test machine hasn't got: their values
-    # are checked on screen, the file on the device, M1.)
-    OTHER_RA="press b; press left; press left; press left; press left; press left; press a; press up; press up; wait 1"
+    # LEFT five times to Other systems, A, UP three times: its last rows are RetroAchievements, Per system configurations
+    # and Reset RetroArch since 0.7.0's reorganised Settings; L and R in a list go a page) says the same; the other way
+    # round too. (Upstream's row verb can't reach it: the fork's Mode row has the same key, cheevos_hardcore_mode_enable.
+    # Upstream's rows write /data/retroarch/retroarch.cfg, which the test machine hasn't got: their values are checked on
+    # screen, the file on the device, M1.)
+    OTHER_RA="press b; press left; press left; press left; press left; press left; press a; press up; press up; press up; wait 1"
     run $size mode-before "$SET; $R4; press down; press a; press down; press down; press down; shot mode0; $OTHER_RA; shot ora0"
     unlogged "in both rows"
     run $size mode "$SET; $R4; press down; press a; press down; press down; press down; press right; wait 1; shot mode1; $OTHER_RA; shot ora1"
     logged "banana-ui: kiwami: Mode Hardcore in both rows"
     differ mode0 mode1 bot; differ ora0 ora1 bot
-    run $size mode-back "$SET; press r; press a; press up; press up; press right; wait 1; press left; wait 1; shot ora2; press b; press right; press right; press right; press right; press right; press a; press down; press down; press down; wait 1; shot mode2"
+    run $size mode-back "$SET; press r; press a; press up; press up; press up; press right; wait 1; press left; wait 1; shot ora2; press b; press right; press right; press right; press right; press right; press a; press down; press down; press down; wait 1; shot mode2"
     lines "in both rows" "banana-ui: kiwami: Mode Hardcore in both rows|banana-ui: kiwami: Mode Softcore in both rows|"
     same ora0 ora2 bot; same mode0 mode2 bot
 

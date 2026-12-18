@@ -237,7 +237,7 @@ namespace banana
 	void Settings::Kiwami::renderTop(const std::string& title, const std::string& accent, const std::string& state, const std::string& help)
 	{
 		Colours p = colours(st.light);
-		st.be->beginScreen(0);
+		st.beginScreen(0);
 		st.box("screen", false, 0, 0, 640, 480);
 		st.box("hero", false, 18, 20, 604, 436);
 		st.icon("phone", 50, 56, 3);
@@ -283,7 +283,7 @@ namespace banana
 	{
 		Colours p = colours(st.light);
 		rnds::Backend* be = st.be;
-		be->beginScreen(0);
+		st.beginScreen(0);
 		st.box("screen", false, 0, 0, 640, 480);
 		st.box("hero", false, 18, 20, 604, 436);
 		int side = qrTex->w, k = std::max(1, (int)std::floor(st.X(330) / side));
@@ -402,7 +402,7 @@ namespace banana
 
 		// ---- bottom: the rows ----
 		rnds::Backend* be = st.be;
-		be->beginScreen(1);
+		st.beginScreen(1);
 		st.box("screen", false, 0, 0, 640, 480);
 		st.box("bubble", false, 18, 14, 604, 54);
 		st.text("Tailscale", true, 22, 38, 28, p.ink);
@@ -471,7 +471,7 @@ namespace banana
 
 		// ---- bottom: the list ----
 		rnds::Backend* be = st.be;
-		be->beginScreen(1);
+		st.beginScreen(1);
 		st.box("screen", false, 0, 0, 640, 480);
 		st.box("bubble", false, 18, 14, 604, 54);
 		st.text("Devices", true, 22, 38, 28, p.ink);

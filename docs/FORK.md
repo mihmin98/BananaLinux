@@ -227,7 +227,7 @@ runs as `git merge --no-ff --no-commit main`, so the resolutions, the fork's ada
    changes are read by hand:
    ```sh
    git diff $OLD main -- system/rootfs/etc/banana/systems.conf buildroot/configs/ ui/src/menu.h \
-       system/rootfs/usr/libexec/banana/share buildroot/package/retroarch/cores.in \
+       system/rootfs/usr/libexec/banana/share system/rootfs/usr/libexec/banana/sftp-session buildroot/package/retroarch/cores.in \
        system/rootfs/usr/libexec/banana/run-retroarch system/rootfs/usr/libexec/banana/run-bananafront \
        system/rootfs/etc/banana/retroarch.cfg \
        system/rootfs/usr/libexec/banana/ra-secrets buildroot/package/retroarch/retroarch.mk \
@@ -239,14 +239,18 @@ runs as `git merge --no-ff --no-commit main`, so the resolutions, the fork's ada
    stopped adding `7z` to N64's `ext` line once upstream listed it there with the DS's in 0.6.0, the defconfigs the
    fork adds to, the share script
    whose `veto files` `kiwami/post-build.sh` adds tailscaled's state and RetroArch master's credentials files
-   (`*retroarch-keychain.*`) to (the build stops if the line changes shape; a new place where upstream shares the card
-   wants the same veto), `banana::Menu`, the interface the fork's theme
+   (`*retroarch-keychain.*`) to, and the SFTP session (`sftp-session`, upstream's since 0.7.0) whose list of files it
+   covers with an empty read-only one gets the same three (`banana/tailscale/tailscaled.state`,
+   `retroarch/retroarch-keychain.cfg` and `.key`) before its `; do` (the build stops if either line changes shape; a new
+   place where upstream shares the card wants the same), `banana::Menu`, the interface the fork's theme
    implements: when it changes, `git diff $OLD main -- ui/src/carts.cpp` shows how upstream changed its own theme to
    match, and upstream's cores and the launcher that picks one: a core upstream adds that the fork already has
    (Mesen, SameBoy, Genesis Plus GX) means the fork drops its package, and the fork's cores are choices in upstream's
-   own core rows in Settings > Other systems > Emulators (`RA_SYSTEMS` in `ui/src/settings.cpp`, which names Mesen and Genesis Plus
-   GX; SameBoy joins the Game Boy's through the fork's `kiwami::moreCores` hook at the end of `coreChoices`), so a
-   change to that table or to how `run-retroarch` reads `core.<system>` has to be followed; the fork's `core-overrides` hook sits after
+   own Emulator rows, one on each system's page in Settings > Other systems > Per system configurations since 0.7.0
+   (`RA_SYSTEMS` in `ui/src/settings.cpp`, which names Mesen and Genesis Plus GX; SameBoy joins the Game Boy's through
+   the fork's `kiwami::moreCores` hook at the end of `coreChoices`; a game page's Emulator row copies its system's
+   choices, `run-retroarch`'s `pg core`), so a change to that table or to how `run-retroarch` reads `core.<system>`
+   has to be followed; the fork's `core-overrides` hook sits after
    `run-retroarch`'s core log line and gives Mesen and SameBoy threaded video, so RetroArch's settings matter too:
    if upstream's `retroarch.cfg` turns `video_threaded` on for every core, the fork's overrides are no longer
    needed, and a moved `rgui_config_directory` moves where they are written. They apply only when RetroArch runs the
@@ -265,8 +269,11 @@ runs as `git merge --no-ff --no-commit main`, so the resolutions, the fork's ada
    `BR2_PACKAGE_KIWAMI_GLSL_SHADERS_PRECISION` on, `kiwami/glsl-shaders.mk` (included by `kiwami/external.mk`) adds a
    post-install hook to upstream's `retroarch-glsl-shaders`, and `kiwami/glsl-shaders.sh` copies libretro's `.glsl`
    files back over upstream's rewrite of every vertex stage to highp, raising only the vertex stages whose fragment
-   stage is highp and which have none of their own. No line of upstream's changes, so a change to its `.mk` (its
-   install, its `RETROARCH_GLSL_SHADERS_VERTEX_HIGHP`, its pin) is read here. `kiwami/tests/glsl-shaders.sh` runs
+   stage is highp and which have none of their own. A shader whose fragment stage upstream's install raises over
+   libretro's is left as upstream installs it: Fast LCD (`zfast_lcd`), highp in both stages since upstream's `5819502`
+   (mediump bands its grid's borders at integer scale), which the test finds and compares on its own. No line of
+   upstream's changes, so a change to its `.mk` (its install, its `RETROARCH_GLSL_SHADERS_FIX_PRECISION`, its pin) is
+   read here. `kiwami/tests/glsl-shaders.sh` runs
    upstream's real install on the pinned shaders in CI, with and without the hook: it stops when upstream's install
    copies a shader somewhere else, when the fork's shaders fail `kiwami/tests/glsl-precision.py`, and when upstream's
    alone pass it ("upstream's shaders pass the check"). That last one means upstream fixed its rewrite: check that its
@@ -289,19 +296,23 @@ runs as `git merge --no-ff --no-commit main`, so the resolutions, the fork's ada
    a new command of upstream's that fetches from its releases wants the same). And Settings' order: `build()` sorts the
    tiles and each page's rows by its `ORDER` table, and the fork's `kiwami:` line in its `place` gives each of the
    fork's entries the place of the one it follows (`Kiwami::place`, `ui/src/kiwami/kiwami.cpp`: the RetroAchievements
-   tile after System, Network's Tailscale after Bluetooth); a name upstream drops from `ORDER` sends the fork's entry
-   to upstream's own placing (a tile after the tileless sections, out of reach), which `ra-ui.sh` and
-   `tailscale-ui.sh` catch. Upstream's own tests reach Network's rows from both ends (two Downs to Bluetooth, Up to
-   File sharing, two Ups to Home server), which is why Tailscale sits between Bluetooth and Home server. Home server's
-   Show sync times is placed by its hook's position, the line after the Forget this server row's `add`, because Home
-   server isn't in `ORDER`: after Forget, for RomM and Romhost alike, and the fork's other rows after it (a paired
-   RomM 5.4's Installs from RomM, `kiwami.cpp`'s `installsUpdate()`, then a paired RomM's BIOS,
+   tile after System, Network's Tailscale after Bluetooth, Other systems' Power scaling after Frontend); a name
+   upstream drops from `ORDER` sends the fork's entry to upstream's own placing (a tile after the tileless sections,
+   out of reach), which `ra-ui.sh`, `tailscale-ui.sh` and `power-scaling-ui.sh` catch. Since 0.7.0 upstream's tests
+   reach most rows by key (the headless `row <section> <key>`, which the fork's tests use too where only getting there
+   matters), and Network's from its end (two Ups to Home server); Network is Wi-Fi, Bluetooth, Tailscale, File sharing,
+   Home server, Network. Home server's Show sync times is placed by its hook's position, because Home server isn't in
+   `ORDER`: the line after the page's last `add`, guarded `if (!hsRowsFor.empty())` (a paired page). Upstream's 0.7.0
+   adds a second set of rows (Save states to Forget this server, its 0.6.0 rows kept beside the rework's) after the
+   paired page's own Forget, on every page; the hook follows that set, so the fork's rows stay the page's last. When
+   upstream removes it, the hook goes back to the line after the paired Forget's `add`. The fork's other rows follow
+   Show sync times (a paired RomM 5.4's Installs from RomM, `kiwami.cpp`'s `installsUpdate()`, then a paired RomM's BIOS,
    `ui/src/kiwami/romm-bios.cpp`, the page's last). Installs from RomM is a row of upstream's kind, which upstream's
    `change()` and `save()` write to `settings.conf`; the fork's `update()` sees its value change and runs `banana-sync
    kiwami installs on|off`, with no hook of its own. Not after Sync now, where it was before
    the Home server rework: the rework's `ui/tests/sync.sh` reaches Get games, Manage saves, Save slot and Device name
    by counting Downs from Server, and no upstream test reaches the page's end (none goes Up in it). A row upstream adds
-   after Forget, or a test of its that goes Up from Server, needs the hook moved; `sync-times-ui.sh`'s and
+   at the page's end, or a test of its that goes Up from Server, needs the hook moved; `sync-times-ui.sh`'s and
    `romm-bios-ui.sh`'s and `romm-installs-ui.sh`'s row checks (Up from Server) and `make test` catch it. If upstream adds the page to `ORDER`, the row needs a place in
    `Kiwami::place`'s `FOLLOWS`. And RomM's
    game list in banana-sync: `ui/src/sync_romm.cpp`'s `Romm::list()` asks for 200 games a page, keeps each as

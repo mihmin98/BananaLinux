@@ -280,7 +280,7 @@ namespace banana
 		};
 
 		// ---- top: the selected file, the last download's result ----
-		st.be->beginScreen(0);
+		st.beginScreen(0);
 		st.box("screen", false, 0, 0, 640, 480);
 		st.box("hero", false, 18, 20, 604, 436);
 		st.icon("phone", 50, 56, 3);
@@ -314,7 +314,7 @@ namespace banana
 
 		// ---- bottom: the files under their systems ----
 		rnds::Backend* be = st.be;
-		be->beginScreen(1);
+		st.beginScreen(1);
 		st.box("screen", false, 0, 0, 640, 480);
 		st.box("bubble", false, 18, 14, 604, 54);
 		st.text("BIOS", true, 22, 38, 28, p.ink);

@@ -276,7 +276,7 @@ namespace banana
 			help = !sel->unlocked ? "Locked." : sel->hardcore ? "Unlocked in Hardcore (H)." : "Unlocked in Softcore (S).";
 		}
 		else state = busy ? doing : ra->gameState;
-		st.be->beginScreen(0);
+		st.beginScreen(0);
 		st.box("screen", false, 0, 0, 640, 480);
 		st.box("hero", false, 18, 20, 604, 436);
 		raBadge(sel ? sel->a.badge : "", 50, 56, 96, sel && !sel->unlocked);
@@ -290,7 +290,7 @@ namespace banana
 
 		// ---- bottom: the achievements ----
 		rnds::Backend* be = st.be;
-		be->beginScreen(1);
+		st.beginScreen(1);
 		st.box("screen", false, 0, 0, 640, 480);
 		st.box("bubble", false, 18, 14, 604, 54);
 		st.text("Achievements", true, 22, 38, 28, p.ink);

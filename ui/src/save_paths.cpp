@@ -105,6 +105,8 @@ namespace bsync
 
 	void walkRoms(const std::string& dir, const std::string& rel, std::map<std::string, std::string>& out, int depth)
 	{
+		struct stat rootStat;
+		if (lstat(dir.c_str(), &rootStat) != 0 || !S_ISDIR(rootStat.st_mode)) return;
 		DIR* d = opendir(dir.c_str());
 		if (!d) return;
 		std::vector<std::string> names;
@@ -116,7 +118,7 @@ namespace bsync
 			if (n[0] == '.' || (depth == 0 && n == "media")) continue;
 			std::string p = dir + "/" + n, r = rel + "/" + n;
 			struct stat st;
-			if (stat(p.c_str(), &st) != 0) continue;
+			if (lstat(p.c_str(), &st) != 0) continue;
 			if (S_ISDIR(st.st_mode)) { if (depth < 3) walkRoms(p, r, out, depth + 1); }
 			else if (S_ISREG(st.st_mode)) out.emplace(n, r);
 		}

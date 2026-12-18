@@ -317,11 +317,12 @@ if [ -x ui/banana-ui ]; then kiwami/tests/power-scaling-ui.sh; else echo "power-
 # keyboard and the companion's pages as with it off
 if [ -x ui/banana-ui ]; then kiwami/tests/panel-status-ui.sh; else echo "panel-status-ui: skipped, no ui/banana-ui (make ui)"; fi
 
-# post-build.sh vetoes tailscaled's state and RetroArch master's credentials file in upstream's share script, each
-# once and the same on a second run, and stops the build when the line isn't there
+# post-build.sh vetoes tailscaled's state and RetroArch master's credentials file in upstream's share script, and
+# hides them in its SFTP session's list (sftp-session), each once and the same on a second run, and stops the build
+# when either line isn't there
 T=$(mktemp -d)
 mkdir -p "$T/usr/libexec/banana" "$T/etc/banana"
-cp system/rootfs/usr/libexec/banana/share "$T/usr/libexec/banana/"
+cp system/rootfs/usr/libexec/banana/share system/rootfs/usr/libexec/banana/sftp-session "$T/usr/libexec/banana/"
 cp system/rootfs/etc/banana/systems.conf system/rootfs/etc/banana/credits.txt "$T/etc/banana/"
 sh kiwami/post-build.sh "$T" rgds
 SH=$T/usr/libexec/banana/share
@@ -329,13 +330,23 @@ for v in '\*tailscaled\.state' '\*retroarch-keychain\.\*'; do
     grep -q "^	veto files = /.*/$v/" "$SH" || { echo "post-build: no veto for $v" >&2; exit 1; }
     [ "$(grep '^	veto files = ' "$SH" | grep -o "$v/" | wc -l)" = 1 ] || { echo "post-build: $v vetoed more than once" >&2; exit 1; }
 done
+SF=$T/usr/libexec/banana/sftp-session
+for v in banana/tailscale/tailscaled.state retroarch/retroarch-keychain.cfg retroarch/retroarch-keychain.key; do
+    [ "$(sed -n '/^for f in banana\/accounts\.conf /,/; do$/p' "$SF" | grep -oF " $v" | wc -l)" = 1 ] ||
+        { echo "post-build: $v not in sftp-session's list once" >&2; exit 1; }
+done
+diff system/rootfs/usr/libexec/banana/sftp-session "$SF" | grep -q '^> .*; do$' && [ "$(diff system/rootfs/usr/libexec/banana/sftp-session "$SF" | grep -c '^[<>]')" = 2 ] ||
+    { echo "post-build: sftp-session changed beyond its list's last line" >&2; exit 1; }
+sh -n "$SF" || { echo "post-build: sftp-session no longer parses" >&2; exit 1; }
 cp "$SH" "$T/share.once"
+cp "$SF" "$T/sftp.once"
 
 # ... leaves the systems list as upstream wrote it (upstream lists .7z games on N64 and the DS since 0.6.0, which the
 # fork added to N64's line before), and changes nothing more on a second run
 cmp -s "$T/etc/banana/systems.conf" system/rootfs/etc/banana/systems.conf || { echo "post-build: systems.conf changed" >&2; exit 1; }
 sh kiwami/post-build.sh "$T" rgds
 cmp -s "$SH" "$T/share.once" || { echo "post-build: a second run changed the share script" >&2; exit 1; }
+cmp -s "$SF" "$T/sftp.once" || { echo "post-build: a second run changed sftp-session" >&2; exit 1; }
 
 # ... and adds PokeDaisy's credit (its GPL-3.0 7(b) line, kiwami/GB-POKEMON.md) to the credits, as the last name of
 # upstream's [Thanks], once (the same after the second run above), and stops the build when there's no [Thanks]
@@ -351,17 +362,23 @@ grep -q 'no \[Thanks\] section' "$T/err" || { echo "post-build: the failure does
 [ ! -e "$K.tmp" ] || { echo "post-build: left the credits' temporary behind" >&2; exit 1; }
 cp system/rootfs/etc/banana/credits.txt "$K"
 
+cp "$SH" "$T/share.good"
 sed -i '/veto files/d' "$T/usr/libexec/banana/share"
 ! sh kiwami/post-build.sh "$T" rgds 2>/dev/null || { echo "post-build: no failure without the veto line" >&2; exit 1; }
+cp "$T/share.good" "$SH"
+cp system/rootfs/usr/libexec/banana/sftp-session "$SF"
+sed -i 's/; do$/ do/' "$SF"
+! sh kiwami/post-build.sh "$T" rgds 2>"$T/err" || { echo "post-build: no failure without sftp-session's list" >&2; exit 1; }
+grep -q 'sftp-session' "$T/err" || { echo "post-build: the failure doesn't name sftp-session: $(cat "$T/err")" >&2; exit 1; }
 rm -rf "$T"
-echo "post-build: veto, the systems list left alone and PokeDaisy's credit checked"
+echo "post-build: veto, SFTP's hidden files, the systems list left alone and PokeDaisy's credit checked"
 
 # ... and, with BR2_PACKAGE_KIWAMI_OTA_OFF in the board's .config, sends the update script's check, download and
 # beta-login to ota-off (once, the same on a second run, nothing without the option, a stop without upstream's case
 # line); ota-off then says why where Settings shows each one's answer (list and apply, the card's packages, stay upstream's)
 T=$(mktemp -d)
 mkdir -p "$T/usr/libexec/banana" "$T/usr/libexec/kiwami" "$T/etc/banana" "$T/data/updates" "$T/run"
-cp system/rootfs/usr/libexec/banana/share system/rootfs/usr/libexec/banana/update "$T/usr/libexec/banana/"
+cp system/rootfs/usr/libexec/banana/share system/rootfs/usr/libexec/banana/sftp-session system/rootfs/usr/libexec/banana/update "$T/usr/libexec/banana/"
 cp kiwami/rootfs/usr/libexec/kiwami/ota-off "$T/usr/libexec/kiwami/"
 cp system/rootfs/etc/banana/systems.conf system/rootfs/etc/banana/credits.txt "$T/etc/banana/"
 U=$T/usr/libexec/banana/update

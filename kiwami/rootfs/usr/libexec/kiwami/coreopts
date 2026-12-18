@@ -1,0 +1,20 @@
+#!/bin/sh
+# The fork's cores in upstream's ra-coreopts (Settings > Other systems > Per system configurations > the system: Colour
+# correction, Game Boy palette): sourced by ra-coreopts (a kiwami: hook, an arm of its "case $c in") with the core in
+# $c, the game's or system's choices in $col and $pal, and its colour and palette functions, which write the core's
+# options file (config/<library_name>/<library_name>.opt, RetroArch's and BananaFront's), remember what Banana wrote
+# and take it out again when the row goes back to the emulator's own.
+# SameBoy (kiwami-libretro-sameboy):
+# - Game Boy palette: Grey, Green and Pocket are its "GB Mono Palette" greyscale, lime (Game Boy) and olive (Game Boy
+#   Pocket), the colours of a game it runs as a Game Boy (its model on Auto: a game that isn't for the Game Boy Color
+#   or the Super Game Boy). Game Boy Color and Super Game Boy are left to the emulator, as upstream does on Gearboy and
+#   VBA-M (the row's hints say "Gambatte and mGBA only"): SameBoy gives those colours only by running that model, and a
+#   saved state made on another model doesn't load (Core/save_state.c), Quick resume's among them.
+# - Colour correction (Game Boy Color): On is its "Modern - Balanced" (emulate hardware, its default), Off is off.
+# shellcheck disable=SC2154 # (c and pal are ra-coreopts', which sources this)
+case $c in
+sameboy)
+    colour SameBoy sameboy_color_correction_mode "emulate hardware" off
+    case $pal in grey) kp=greyscale ;; green) kp=lime ;; pocket) kp=olive ;; *) kp= ;; esac
+    palette SameBoy sameboy_mono_palette "$kp" ;;
+esac

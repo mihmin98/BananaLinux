@@ -255,7 +255,10 @@ runs as `git merge --no-ff --no-commit main`, so the resolutions, the fork's ada
    has to be followed; the fork's `core-overrides` hook sits after
    `run-retroarch`'s core log line and gives Mesen and SameBoy threaded video, so RetroArch's settings matter too:
    if upstream's `retroarch.cfg` turns `video_threaded` on for every core, the fork's overrides are no longer
-   needed, and a moved `rgui_config_directory` moves where they are written. They apply only when RetroArch runs a
+   needed, and a moved `rgui_config_directory` moves where they are written. The fork's `coreopts` hook is a `sameboy)`
+   arm of upstream's `ra-coreopts`' `case $c in`, sourcing `kiwami/rootfs/usr/libexec/kiwami/coreopts` with its `colour`
+   and `palette` functions and its `$col` and `$pal`, so SameBoy follows the Game Boy palette and Colour correction
+   rows: a change to those names, to the rows' values, or a SameBoy arm of upstream's own has to be followed. They apply only when RetroArch runs a
    game, not its own menu (the hook is in the `else` of `run-retroarch`'s `if [ $MENU = 1 ]`, Open RetroArch's): before
    the core is picked, `run-retroarch` hands the systems in its `BF_SYSTEMS` to upstream's BananaFront
    (`run-bananafront`, which takes `core.<system>` too and reads no `.cfg` overrides) while Settings > Other systems >

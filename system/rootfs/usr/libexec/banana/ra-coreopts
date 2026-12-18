@@ -95,6 +95,7 @@ vbam)
     colour VBA-M vbam_lcdfilter enabled disabled
     case $pal in grey) gp="black and white" ;; green) gp="original gameboy" ;; *) gp= ;; esac
     palette VBA-M vbam_palettes "$gp" ;;
+sameboy) [ -f /usr/libexec/kiwami/coreopts ] && . /usr/libexec/kiwami/coreopts ;;	# kiwami: the fork's cores' options
 esac
 [ $changed = 1 ] && sync
 exit 0

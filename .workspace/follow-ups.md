@@ -8,7 +8,7 @@ items as they stood there.
 |---|---|---|---|
 | 1 | The fork's own updates through upstream's `update_repo` | Kept open, not now: no releases are published | feature, later |
 | 2 | Power scaling per system (and per game) | Open: pros, cons and risks below, waiting for a decision | feature |
-| 3 | Game Boy colours with SameBoy | Do it | small |
+| 3 | Game Boy colours with SameBoy | Done: Grey, Green, Pocket and Colour correction; Game Boy Color and Super Game Boy left to the emulator | small |
 | 4 | Upstream's RetroAchievements account row beside the fork's tile | Option (b): hide upstream's row while the fork's tile is on | small |
 | 5 | PokeDaisy in the image beside the fork's Game Boy companion | The companion stays and is still developed; the docs say the saves aren't shared; #17 is already closed | small (docs) |
 | 6 | The fork's 32 px pixel icons among upstream's 64 px isometric ones | Nice to have, parked: needs artwork, which no one draws now | parked |
@@ -96,6 +96,12 @@ Gambatte, Gearboy and VBA-M (`ra-coreopts:82-97`); with the fork's SameBoy picke
 **Decision**: do it. A `kiwami:` hook calls a fork script that maps the two rows to SameBoy's own options (as
 `core-overrides` does for the fork's cores), checked against SameBoy's options at its pin (`aa158a8`); a choice
 SameBoy has no match for is said in the row's help or the log.
+
+**Done**: `kiwami/rootfs/usr/libexec/kiwami/coreopts`, sourced by a `sameboy)` arm in `ra-coreopts`. Grey, Green and
+Pocket are SameBoy's mono palette (greyscale, lime, olive); Colour correction On and Off its `emulate hardware` and
+`off`. Game Boy Color and Super Game Boy stay the emulator's own: SameBoy has them only as other models, whose saved
+states don't load in each other (Quick resume), and the row's hints already say "Gambatte and mGBA only". Checked by
+`kiwami/tests/coreopts.sh`.
 
 ## 4. Upstream's RetroAchievements account row
 

@@ -16,6 +16,9 @@ kiwami/tests/tailscale-helper.sh
 # the fork's cores' RetroArch overrides, in a made-up config folder, and run-retroarch's hook
 kiwami/tests/core-overrides.sh
 
+# the fork's cores in ra-coreopts (SameBoy's palette and colour correction), through a copy on a made-up card, and its hook
+kiwami/tests/coreopts.sh
+
 # RetroArch master's credentials file folded back into retroarch.cfg, on a made-up card, and ra-secrets' hook
 kiwami/tests/ra-keychain.sh
 

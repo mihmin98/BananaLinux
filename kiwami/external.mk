@@ -40,6 +40,15 @@ ifeq ($(BR2_PACKAGE_LIBRETRO_TIC80),y)
 LIBRETRO_TIC80_CONF_OPTS += -DCMAKE_C_FLAGS="$(TARGET_CFLAGS) -Wno-error=incompatible-pointer-types"
 endif
 
+# upstream's pokedaisy runs CMake itself, and on a build machine with CMake 4 (Buildroot uses the machine's CMake
+# from 3.18 up) it stops in the mGBA it bundles, whose CMakeLists.txt asks for CMake 3.1: CMake 4 removed
+# compatibility with anything below 3.5. CMake 4 reads CMAKE_POLICY_VERSION_MINIMUM from the environment and
+# configures such a project with 3.5's policies; CMake 3 ignores it, so the build on other machines is unchanged.
+# Upstream's builders (CMake 3.28) don't meet it. In both build modes.
+ifeq ($(BR2_PACKAGE_POKEDAISY),y)
+$(POKEDAISY_TARGET_BUILD): private export CMAKE_POLICY_VERSION_MINIMUM = 3.5
+endif
+
 # banana-ui's own sources are compiled one file per call (ui/src/kiwami/kiwami.mk); in an output without per-package
 # directories its build gets KIWAMI_SERIAL=1, so the image's banana-ui is built as upstream builds it, in one call.
 # (Buildroot clears the command line's variables, so the output's mode decides, not the command line.)

@@ -27,10 +27,13 @@ namespace banana
 		ra->games.clear();
 		Library* lib = kiwami::library;
 		if (!lib) return;
-		for (int i = 0; i < lib->systemCount(); i++)
+		// every shelf, not systemCount()'s: that is only the row on screen since upstream's groups' tiles (04864fb), so
+		// with the Arcade tile open the consoles' shelves come after it and the list was empty
+		for (int i = 0; i < lib->shelfCount(); i++)
 		{
 			const Shelf& sh = lib->shelf(i);
 			if (sh.favorites || sh.recent || sh.search) continue;	// (collections: copies of the systems' games)
+			if (!sh.group.empty() || sh.apps) continue;	// (a group's tile: copies of its systems' games; the Apps tile)
 			const ra::Console* con = nullptr;
 			for (auto& c : ra::CONSOLES) if (sh.def.id == c.system) con = &c;
 			if (!con) continue;

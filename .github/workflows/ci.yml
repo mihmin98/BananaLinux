@@ -87,8 +87,10 @@ jobs:
         run: sh system/tests/pstore-test.sh
       - name: Build stamp (post-build.sh records the build id a build names itself, against a made-up target)
         run: sh system/tests/post-build-test.sh
+      - name: The universal card (every package both handhelds' defconfigs turn on is in banana_universal_defconfig)
+        run: sh system/tests/universal-defconfig-test.sh
       - name: Shell scripts parse
-        run: for f in system/rootfs/etc/init.d/* system/rootfs/usr/bin/* system/rootfs/usr/libexec/banana/* system/rootfs/etc/banana/sleep.d/* buildroot/board/rgds/*.sh tools/*.sh; do case "$(head -n 1 "$f")" in '#!'*python*) continue;; esac; sh -n "$f" || exit 1; done
+        run: for f in system/rootfs/etc/init.d/* system/rootfs/usr/bin/* system/rootfs/usr/libexec/banana/* system/rootfs/etc/banana/sleep.d/* buildroot/board/rgds/*.sh tools/*.sh; do [ -f "$f" ] || continue; case "$(head -n 1 "$f")" in '#!'*python*) continue;; esac; sh -n "$f" || exit 1; done
       # past parsing: what ShellCheck calls a warning or an error in the same scripts, read as dash (the nearest it
       # has to the image's busybox ash: local and -nt are fine there). Left out, the scripts' own idioms: word
       # splitting that is meant (SC2046), loop counters and variables for sourced files (SC2034), cd with no
@@ -98,6 +100,7 @@ jobs:
         run: |
           shellcheck --version
           for f in system/rootfs/etc/init.d/* system/rootfs/usr/bin/* system/rootfs/usr/libexec/banana/* system/rootfs/etc/banana/sleep.d/* buildroot/board/rgds/*.sh tools/*.sh; do
+            [ -f "$f" ] || continue
             case "$(head -n 1 "$f")" in '#!'*python*) continue;; esac
             echo "$f"
           done | xargs shellcheck -s dash -S warning -e SC2046,SC2034,SC2164,SC2155,SC1007,SC2088,SC2125,SC2209

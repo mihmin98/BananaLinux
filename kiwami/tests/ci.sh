@@ -326,7 +326,7 @@ cp system/rootfs/usr/libexec/banana/share system/rootfs/usr/libexec/banana/sftp-
 cp system/rootfs/etc/banana/systems.conf system/rootfs/etc/banana/credits.txt "$T/etc/banana/"
 sh kiwami/post-build.sh "$T" rgds
 SH=$T/usr/libexec/banana/share
-for v in '\*tailscaled\.state' '\*retroarch-keychain\.\*'; do
+for v in '\*tailscaled\.state\*' '\*retroarch-keychain\.\*'; do
     grep -q "^	veto files = /.*/$v/" "$SH" || { echo "post-build: no veto for $v" >&2; exit 1; }
     [ "$(grep '^	veto files = ' "$SH" | grep -o "$v/" | wc -l)" = 1 ] || { echo "post-build: $v vetoed more than once" >&2; exit 1; }
 done

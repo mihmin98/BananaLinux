@@ -238,14 +238,16 @@ runs as `git merge --no-ff --no-commit main`, so the resolutions, the fork's ada
    (the systems list, whose systems the fork's cores (`kiwami::moreCores`, by the system's id) follow; the fork
    stopped adding `7z` to N64's `ext` line once upstream listed it there with the DS's in 0.6.0, the defconfigs the
    fork adds to, the share script
-   whose `veto files` `kiwami/post-build.sh` adds tailscaled's state and RetroArch master's credentials files
-   (`*retroarch-keychain.*`) to, and the SFTP session (`sftp-session`, upstream's since 0.7.0) whose list of files it
-   covers with an empty read-only one gets the same three (`banana/tailscale/tailscaled.state`,
+   whose `veto files` `kiwami/post-build.sh` adds tailscaled's state (`*tailscaled.state*`) and RetroArch master's
+   credentials files (`*retroarch-keychain.*`) to, each name ending in `*` as upstream's do since its `64dcf57` (exFAT
+   opens a name with dots after it as the name itself), and the SFTP session (`sftp-session`, upstream's since 0.7.0)
+   whose list of files it covers with an empty read-only one gets the same three (`banana/tailscale/tailscaled.state`,
    `retroarch/retroarch-keychain.cfg` and `.key`) before its `; do` (the build stops if either line changes shape; a new
    place where upstream shares the card wants the same), `banana::Menu`, the interface the fork's theme
    implements: when it changes, `git diff $OLD main -- ui/src/carts.cpp` shows how upstream changed its own theme to
-   match, and upstream's cores and the launcher that picks one: a core upstream adds that the fork already has
-   (Mesen, SameBoy, Genesis Plus GX) means the fork drops its package, and the fork's cores are choices in upstream's
+   match, and upstream's cores and the launcher that picks one: a core upstream adds that the fork already has means
+   the fork drops its package (Mesen and Genesis Plus GX went at the merge of 2026-12-18, upstream building both since
+   then; SameBoy is the fork's still), and the fork's cores are choices in upstream's
    own Emulator rows, one on each system's page in Settings > Other systems > Per system configurations since 0.7.0
    (`RA_SYSTEMS` in `ui/src/settings.cpp`, which names Mesen and Genesis Plus GX; SameBoy joins the Game Boy's through
    the fork's `kiwami::moreCores` hook at the end of `coreChoices`; a game page's Emulator row copies its system's
@@ -253,8 +255,9 @@ runs as `git merge --no-ff --no-commit main`, so the resolutions, the fork's ada
    has to be followed; the fork's `core-overrides` hook sits after
    `run-retroarch`'s core log line and gives Mesen and SameBoy threaded video, so RetroArch's settings matter too:
    if upstream's `retroarch.cfg` turns `video_threaded` on for every core, the fork's overrides are no longer
-   needed, and a moved `rgui_config_directory` moves where they are written. They apply only when RetroArch runs the
-   game: before the core is picked, `run-retroarch` hands the systems in its `BF_SYSTEMS` to upstream's BananaFront
+   needed, and a moved `rgui_config_directory` moves where they are written. They apply only when RetroArch runs a
+   game, not its own menu (the hook is in the `else` of `run-retroarch`'s `if [ $MENU = 1 ]`, Open RetroArch's): before
+   the core is picked, `run-retroarch` hands the systems in its `BF_SYSTEMS` to upstream's BananaFront
    (`run-bananafront`, which takes `core.<system>` too and reads no `.cfg` overrides) while Settings > Other systems >
    Frontend is on Auto, so a change to that list or to how Auto chooses changes what runs the fork's cores. And
    RetroAchievements' secrets: the fork's `ra-keychain` hook is the first line of `ra-secrets`' `scrub`, which folds

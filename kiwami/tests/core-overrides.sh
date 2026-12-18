@@ -61,9 +61,10 @@ rm -f "$KIWAMI_RA_CFG"
 got=$(KIWAMI_RA_CFG=$X/none sh -c "$(sed -n '/^dir()/,/^}/p' "$H"); CFG=\$KIWAMI_RA_CFG; dir")
 [ "$got" = /data/retroarch/config ] || fail "with no retroarch.cfg the folder is '$got'"; ok
 
-# run-retroarch calls it with the core that runs, right after saying which one that is
+# run-retroarch calls it with the core that runs, right after saying which one that is (both lines indented in the
+# else of upstream's `if [ $MENU = 1 ]` since Open RetroArch: read without their leading spaces)
 R=system/rootfs/usr/libexec/banana/run-retroarch
-grep -A1 '^\[ "\$c" != "\$1" \] && echo "run-retroarch: core' "$R" | tail -n 1 |
+grep -A1 '^ *\[ "\$c" != "\$1" \] && echo "run-retroarch: core' "$R" | tail -n 1 | sed 's/^ *//' |
     grep -qxF '[ -x /usr/libexec/kiwami/core-overrides ] && /usr/libexec/kiwami/core-overrides "$c"	# kiwami: the fork'"'"'s cores'"'"' RetroArch settings' ||
     fail "run-retroarch has no core-overrides hook after the core's log line"; ok
 

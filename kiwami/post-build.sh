@@ -10,7 +10,9 @@ T=$1
 # tailscaled's state (the handheld's keys in the tailnet), and RetroArch master's credentials file
 # (retroarch-keychain.cfg, the RetroAchievements password and token from RetroArch's exit until the next scrub folds
 # it into retroarch.cfg, and the .key a sealed build would leave). Upstream's veto line is matched exactly: if it
-# moves or changes shape, the build stops here rather than sharing them.
+# moves or changes shape, the build stops here rather than sharing them. Each name ends in *, as upstream's do since
+# its 64dcf57: exFAT drops a name's last dots when it looks one up, so "tailscaled.state." opened the file while
+# ksmbd's match, letter for letter, found no veto.
 S=$T/usr/libexec/banana/share
 V='^	veto files = /.*/$'
 [ "$(grep -c "$V" "$S")" = 1 ] || { echo "kiwami/post-build.sh: no single 'veto files' line in $S" >&2; exit 1; }
@@ -20,7 +22,7 @@ veto() {
     grep -q "^	veto files = /.*/$2/" "$S" || sed -i "/^	veto files = /s|\$|$1/|" "$S"
     grep -q "^	veto files = /.*/$2/" "$S" || { echo "kiwami/post-build.sh: $1 not vetoed in $S" >&2; exit 1; }
 }
-veto '*tailscaled.state' '\*tailscaled\.state'
+veto '*tailscaled.state*' '\*tailscaled\.state\*'
 veto '*retroarch-keychain.*' '\*retroarch-keychain\.\*'
 
 # The same files over File sharing's SFTP (upstream's c5572cc): sftp-session covers each file of its list with an empty

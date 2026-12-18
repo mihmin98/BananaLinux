@@ -7,10 +7,10 @@
 BR2_PACKAGE_KIWAMI_TAILSCALE=y
 BR2_PACKAGE_HOST_GO_BIN=y
 
-# The fork's second cores, each a choice in Settings > Other systems next to upstream's core for the system
-BR2_PACKAGE_KIWAMI_LIBRETRO_MESEN=y
+# The fork's second core for the Game Boy and Game Boy Color, a choice on their pages in Settings > Other systems >
+# Per system configurations next to upstream's. (Mesen and Genesis Plus GX were the fork's too, until upstream built
+# them itself after 0.7.0.)
 BR2_PACKAGE_KIWAMI_LIBRETRO_SAMEBOY=y
-BR2_PACKAGE_KIWAMI_LIBRETRO_GENESIS_PLUS_GX=y
 
 # RetroArch's master instead of upstream's v1.22.2, measured against it on the RG DS Plus
 # (.workspace/0007-retroarch-master/); off puts upstream's back. The pin is in the fork's package override file,

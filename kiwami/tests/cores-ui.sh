@@ -2,10 +2,10 @@
 # The fork's cores in banana-ui's Settings, headless at both panel sizes, against stand-in libretro folders
 # (KIWAMI_LIBRETRO, empty files named as the cores: upstream's image's cores, with or without the fork's): upstream's
 # own Emulator rows, one on each system's page in Other systems > Per system configurations (since 0.7.0), offer Mesen
-# for the NES, Genesis Plus GX for the Mega Drive and SameBoy (kiwami::moreCores, its kiwami: line) for the Game Boy
-# and Game Boy Color; browsing writes nothing, Right writes each core, a missing core's setting is kept. (The game
-# page's Emulator row copies the system's choices.) Needs ui/banana-ui (make ui) and
-# ImageMagick (the test library's art).
+# for the NES and Genesis Plus GX for the Mega Drive (upstream's packages since the merge of 2026-12-18, the fork's
+# before), and SameBoy (the fork's, kiwami::moreCores, its kiwami: line) for the Game Boy and Game Boy Color;
+# browsing writes nothing, Right writes each core, a missing core's setting is kept. (The game page's Emulator row
+# copies the system's choices.) Needs ui/banana-ui (make ui) and ImageMagick (the test library's art).
 # Run by kiwami/tests/ci.sh when banana-ui is built, or by hand:
 #   kiwami/tests/cores-ui.sh        (the shots in $OUT, /tmp/kiwami-cores by default)
 set -e

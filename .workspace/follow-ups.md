@@ -10,7 +10,7 @@ items as they stood there.
 | 2 | Power scaling per system (and per game) | Open: pros, cons and risks below, waiting for a decision | feature |
 | 3 | Game Boy colours with SameBoy | Done: Grey, Green, Pocket and Colour correction; Game Boy Color and Super Game Boy left to the emulator | small |
 | 4 | Upstream's RetroAchievements account row beside the fork's tile | Done, option (b): upstream's row hidden while the fork's tile is on | small |
-| 5 | PokeDaisy in the image beside the fork's Game Boy companion | The companion stays and is still developed; the docs say the saves aren't shared; #17 is already closed | small (docs) |
+| 5 | PokeDaisy in the image beside the fork's Game Boy companion | Done: the companion stays and is still developed; `kiwami/GB-POKEMON.md` says the saves aren't shared; #17 is already closed | small (docs) |
 | 6 | The fork's 32 px pixel icons among upstream's 64 px isometric ones | Nice to have, parked: needs artwork, which no one draws now | parked |
 | 7 | The status bar: Tailscale's icon in Glass and Plaza, the Parental controls pill beside it | Nice to have, not scheduled | small / medium |
 
@@ -127,6 +127,9 @@ panel, for Game Boy, Color, Advance and DS games, with its saves in `/data/apps/
 **Decision**: the fork's companion stays and is still developed. `kiwami/GB-POKEMON.md` says that a game played in
 PokeDaisy and the same game in RetroArch keep separate saves. Draft #17 (second-screen apps, PokeDaisy) is already
 closed.
+
+**Done**: `kiwami/GB-POKEMON.md`, *Beside PokeDaisy's own app*: the two ways to play, where each keeps its saves,
+and that they aren't shared.
 
 ## 6. The fork's pixel icons among upstream's isometric ones
 

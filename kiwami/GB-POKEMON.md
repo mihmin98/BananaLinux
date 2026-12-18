@@ -14,6 +14,21 @@ whose patch moves nothing the companion reads; and four ROM hacks read as games 
 Crystal Legacy (v1.3.1), Yellow Legacy (v1.0.10), PureRed, PureBlue and PureGreen (v2.7.6 and v2.7.7), and Crystal
 Clear (v2.5.11 and v2.6.0, each in four builds) (*The ROM hacks*). A release is told by the whole file's SHA-1.
 
+## Beside PokeDaisy's own app
+
+Since upstream's 0.8.0 work (`d83a163`) the image also has PokeDaisy itself: its Linux build, started from its app
+tile (`run-pokedaisy`), with its own emulator, and its companion on the bottom panel, for Game Boy, Game Boy Color,
+Game Boy Advance and DS games. It is a separate program, and the two are separate ways to play:
+
+- **The companion** runs inside RetroArch's game panel, so the game has RetroArch's saves (`/data/saves`) and states,
+  RetroAchievements, the shaders, the fork's cores (SameBoy) and the ROM hacks above.
+- **PokeDaisy's app** finds its games in the same ROM folders, but keeps its saves, states and settings in its own
+  folder, `/data/apps/pokedaisy` (`saves/`, `states/`).
+
+**The saves aren't shared**: a game played in PokeDaisy's app and the same ROM started from the library (RetroArch,
+with the companion) each have their own save, and neither shows the other's progress. Pick one for a playthrough.
+The companion stays the fork's and is still developed (`.workspace/follow-ups.md`, 5).
+
 ## PokeDaisy, and the licence
 
 PokeDaisy (`lidor30/pokedaisy`, pinned at `135ac809`, 1.5.0.1) is an Android companion for the same games. It is

@@ -297,7 +297,8 @@ for size in 640x480 1024x768; do
     # its key: the rows are ordered by how often they are used, so its place is not a number of presses from the top),
     # the keyboard on the name, START, then on the password, START: both in
     # accounts.conf, where the launchers read them, and the row shows the name (BANANA_RA_CHECK=0: no site here)
-    BANANA_RA_CHECK=0 "$HERE/banana-ui" --headless "$OUT/$size-" --size $size --assets "$HERE/assets/rnds" --systems "$HERE/../system/rootfs/etc/banana/systems.conf" \
+    # kiwami: KIWAMI_RA_GROUP=0 below: the fork's RetroAchievements group left out, which hides this row while it's there
+    KIWAMI_RA_GROUP=0 BANANA_RA_CHECK=0 "$HERE/banana-ui" --headless "$OUT/$size-" --size $size --assets "$HERE/assets/rnds" --systems "$HERE/../system/rootfs/etc/banana/systems.conf" \
         --roms "$FX/roms" --data "$FX/data" --script "home 0; press start; row System ra_account; shot ra-row; \
             press a; type banana-fan; press start; shot ra-pass; type s3cret; press start; wait 300; shot ra-done" 2> "$OUT/$size-ra-account.log" || { echo "FAIL $size: banana-ui (RetroAchievements account) exited $?"; fail=1; }
     grep -qx 'ra_user=banana-fan' "$FX/data/accounts.conf" && grep -qx 'ra_password=s3cret' "$FX/data/accounts.conf" || { echo "FAIL $size: the RetroAchievements account isn't in accounts.conf: $(tr '\n' ' ' < "$FX/data/accounts.conf" 2>/dev/null)"; fail=1; }

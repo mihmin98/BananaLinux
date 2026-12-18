@@ -9,7 +9,7 @@ items as they stood there.
 | 1 | The fork's own updates through upstream's `update_repo` | Kept open, not now: no releases are published | feature, later |
 | 2 | Power scaling per system (and per game) | Open: pros, cons and risks below, waiting for a decision | feature |
 | 3 | Game Boy colours with SameBoy | Done: Grey, Green, Pocket and Colour correction; Game Boy Color and Super Game Boy left to the emulator | small |
-| 4 | Upstream's RetroAchievements account row beside the fork's tile | Option (b): hide upstream's row while the fork's tile is on | small |
+| 4 | Upstream's RetroAchievements account row beside the fork's tile | Done, option (b): upstream's row hidden while the fork's tile is on | small |
 | 5 | PokeDaisy in the image beside the fork's Game Boy companion | The companion stays and is still developed; the docs say the saves aren't shared; #17 is already closed | small (docs) |
 | 6 | The fork's 32 px pixel icons among upstream's 64 px isometric ones | Nice to have, parked: needs artwork, which no one draws now | parked |
 | 7 | The status bar: Tailscale's icon in Glass and Plaza, the Parental controls pill beside it | Nice to have, not scheduled | small / medium |
@@ -111,6 +111,12 @@ The fork's RetroAchievements tile signs in and out, remembers accounts, has stat
 
 **Decision**: option (b): upstream's row is hidden while the fork's tile is on (`KIWAMI_RA_GROUP` not `0`), and shown
 as upstream's when it's off. Carried beside it: one hash cache for upstream's Achievements page and the fork's tile.
+
+**Done**: `Kiwami::rows` takes the row (`ra_account`) out of System's list when it adds the group, and logs it.
+Upstream's own test of the row (`ui/tests/run.sh`, the account typed in through it) reaches it by key, so it runs with
+the group left out (`KIWAMI_RA_GROUP=0`, a `kiwami:` line in it; the user's choice). `kiwami/tests/ra-ui.sh` checks
+the row isn't there with the group and is with it left out. The first-time setup's account slide is upstream's,
+unchanged.
 
 ## 5. PokeDaisy beside the Game Boy Pokémon companion
 

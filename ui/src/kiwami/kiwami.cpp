@@ -99,6 +99,16 @@ namespace banana
 			m.names = { "Softcore", "Hardcore" }; m.values = { "false", "true" };
 			s.items.push_back(m);
 			keys = it.key + " " + stats.key + " " + games.key + " " + m.key;
+			// upstream's System > RetroAchievements account (0.6.0) logs in to the same accounts.conf keys as Account,
+			// which also signs out and keeps the accounts used before: one place to sign in while the group is there
+			// (KIWAMI_RA_GROUP=0 leaves the group out, and upstream's row is there as upstream has it)
+			auto ra = std::find_if(s.items.begin(), s.items.end(),
+				[](const Item& i) { return i.section == "System" && i.key == "ra_account"; });
+			if (ra != s.items.end())
+			{
+				s.items.erase(ra);
+				fprintf(stderr, "banana-ui: kiwami: System's RetroAchievements account left out: the group's Account signs in\n");
+			}
 		}
 		else if (strcmp(group, "Home server") == 0)
 		{

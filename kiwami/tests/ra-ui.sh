@@ -1,7 +1,8 @@
 #!/bin/sh
 # The RetroAchievements group in banana-ui's Settings, headless at both panel sizes: its rows (Account, Mode) after
-# System; the groups' grid showing two rows, the first two exactly as with six groups (KIWAMI_RA_GROUP=0 leaves the
-# group out: upstream's grid), scrolling one row to the logo's and back, wrapping with a short last row; taps on what
+# System, and upstream's System > RetroAchievements account left out while the group is there; the groups' grid
+# showing two rows, the first two exactly as with six groups (KIWAMI_RA_GROUP=0 leaves the group out: upstream's grid
+# and upstream's account row), scrolling one row to the logo's and back, wrapping with a short last row; taps on what
 # shows; Mode and Other systems > RetroAchievements kept in step. The Account page against the stand-in server
 # (ra-server.py): signing in (accepted, refused, with no connection and the token fetched later), out (A twice, the
 # scrub first), back in from the remembered accounts, removing one (X twice), an account adopted from accounts.conf.
@@ -93,11 +94,22 @@ for size in 640x480 1024x768; do
     run $size groups "$SET; shot g0"
     logged "banana-ui: kiwami: rows in RetroAchievements: kiwami.ra.account kiwami.ra.stats kiwami.ra.games cheevos_hardcore_mode_enable"
     unlogged "groups from row"
+    logged "banana-ui: kiwami: System's RetroAchievements account left out: the group's Account signs in"
     mv "$OUT/$size-g0-top.png" "$OUT/$size-g0-ra-top.png"; mv "$OUT/$size-g0-bot.png" "$OUT/$size-g0-ra-bot.png"
     KIWAMI_RA_GROUP=0 run $size six "$SET; shot g0"
     logged "banana-ui: kiwami: rows in RetroAchievements: none"
+    unlogged "System's RetroAchievements account"
     shown g0
     same g0 g0-ra top; same g0 g0-ra bot
+    # upstream's System > RetroAchievements account: not there while the group is (the row verb finds no row with its
+    # key, and System shows as for a key no row has), there as upstream has it with the group left out
+    run $size sys-ra "$SET; row System ra_account; shot sys-ra"
+    run $size sys-none "$SET; row System kiwami-none; shot sys-none"
+    shown sys-ra
+    same sys-ra sys-none top; same sys-ra sys-none bot
+    KIWAMI_RA_GROUP=0 run $size sys-ra-six "$SET; row System ra_account; shot sys-ra-six"
+    KIWAMI_RA_GROUP=0 run $size sys-none-six "$SET; row System kiwami-none; shot sys-none-six"
+    differ sys-ra-six sys-none-six bot
 
     # RIGHT on System: rows 2 and 3, the logo's tile selected; UP keeps them, UP again shows rows 1 and 2
     run $size scroll "$SET; press r; press r; press r; press r; press r; press right; shot g7; press up; shot g4; press up; shot g1"

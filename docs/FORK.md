@@ -304,7 +304,11 @@ runs as `git merge --no-ff --no-commit main`, so the resolutions, the fork's ada
    fork's entries the place of the one it follows (`Kiwami::place`, `ui/src/kiwami/kiwami.cpp`: the RetroAchievements
    tile after System, Network's Tailscale after Bluetooth, Other systems' Power scaling after Frontend); a name
    upstream drops from `ORDER` sends the fork's entry to upstream's own placing (a tile after the tileless sections,
-   out of reach), which `ra-ui.sh`, `tailscale-ui.sh` and `power-scaling-ui.sh` catch. Since 0.7.0 upstream's tests
+   out of reach), which `ra-ui.sh`, `tailscale-ui.sh` and `power-scaling-ui.sh` catch. While the RetroAchievements
+   group is there, `Kiwami::rows` takes upstream's System > RetroAchievements account (`ra_account`, 0.6.0) out of the
+   list, the group's Account signing in to the same `accounts.conf` keys; upstream's test of that row (`ui/tests/run.sh`,
+   its `kiwami:` line) runs with `KIWAMI_RA_GROUP=0`, and a row of upstream's that moves or is renamed shows in
+   `ra-ui.sh`. Since 0.7.0 upstream's tests
    reach most rows by key (the headless `row <section> <key>`, which the fork's tests use too where only getting there
    matters), and Network's from its end (two Ups to Home server); Network is Wi-Fi, Bluetooth, Tailscale, File sharing,
    Home server, Network. Home server's Show sync times is placed by its hook's position, because Home server isn't in

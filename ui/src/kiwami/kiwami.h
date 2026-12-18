@@ -21,6 +21,8 @@
 //   and progress per system (ra-stats.cpp), fetched when the page opens or on Y, kept on the card for offline. Games on
 //   this card (kiwami.ra.games): the library's games the emulators recorded achievements for (ra-games.cpp), A on one
 //   its achievements, locked and unlocked (ra-game.cpp), the game identified by hashing it as RetroArch does.
+//   With the group there, upstream's System > RetroAchievements account (ra_account) is taken out of the list: Account
+//   signs in to the same accounts.conf keys, and signs out too.
 //   Network > Home server > Show sync times (kiwami_sync_times in settings.conf, after Forget this server): while a sync runs and
 //   Sync now is selected, a line under its bar with the phase, its time, its time left and the sync's time
 //   (sync-times.cpp, from banana-sync's sync.times: synctimes.h), Settings waking each second for it.

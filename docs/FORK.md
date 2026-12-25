@@ -21,11 +21,15 @@ digits, is its ID: issue #7 about Tailscale is the branch `k/0007-tailscale`, an
 `banana-architect` and `banana-develop` in `.claude/skills/`, which hold the templates). Two features on the same
 subject stay apart by their numbers.
 
-A feature branch comes back through a pull request in GitHub's UI. Opened from a fork, a pull request's base is the
-parent repository by default: set it to this fork's `kiwami`, or open it from
+Claude creates the feature's branch, commits its steps on it, has the agent `banana-reviewer` (`.claude/agents/`)
+review it, and once the user approves it pushes it and opens its pull request; a commit on `kiwami` and the merge need
+the user's yes (`CLAUDE.md`, *Git and GitHub*).
+
+A feature branch comes back through a pull request, opened by Claude with `gh` or by hand in GitHub's UI. Opened from a
+fork, a pull request's base is the parent repository by default: set it to this fork's `kiwami`, or open it from
 `https://github.com/<owner>/<repo>/compare/kiwami...k/<NNNN>-<name>`, which sets both. Merge with "Create a merge
-commit" (not squash or rebase), so the feature's step commits, which its plan's progress section points to, stay in
-the history. The description ends with `Closes #<issue>`: `kiwami` is the fork's default branch on GitHub, and GitHub
+commit" (not squash or rebase), so the feature's step commits, which its plan's progress section points to, stay in the
+history. The description ends with `Closes #<issue>`: `kiwami` is the fork's default branch on GitHub, and GitHub
 closes an issue that way only on a merge into the default branch.
 
 A change meant for upstream (a fix, or a hook upstream could use too) is a branch off `main`, not `kiwami`, so it
@@ -56,11 +60,14 @@ The rule: a new file of the fork's own wherever the build allows one; an upstrea
 | Boot and network services | hook folders that run every file in them: `/etc/banana/sleep.d/` (around a suspend), `/usr/share/udhcpc/default.script.d/` (on an address from DHCP) |
 | banana-ui | `ui/src/kiwami/` (inside `ui/`: the package builds only that folder): its own theme behind `banana::Menu`, its own settings rows, its own handlers for the host's events. C libraries it vendors go unchanged in `ui/src/kiwami/third_party/<library>/`, each with the `SHA256SUMS` of its pinned version's files (checked by `kiwami/tests/ci.sh`) and a `VENDORED` note, and are built by `ui/src/kiwami/kiwami.mk` (the `ui/Makefile`'s third `kiwami:` line), which also compiles banana-ui's own sources one file per call (*How the build takes in the fork*) |
 | A feature's code under another licence | its own folder with its `LICENSE` and `NOTICE`: the Game Boy Pokémon companion's `ui/src/kiwami/gbpk/` (GPL-3.0 with PokeDaisy's 7(b) attribution term, `kiwami/GB-POKEMON.md`). What upstream's files' hooks call there is header-only (`gbpk.h`, `rules.h`, the `.inc` files), as upstream's test binaries link `ui/src/nds/` without the fork's sources |
-| Scripts that make the fork's committed data | `kiwami/tools/` (`pokedaisy-extract.py`, `pret-extract.py`, `gbpk-port.py`), each with a `--check` that `kiwami/tests/ci.sh` runs against the `SOURCES` it writes |
+| A companion for one game | its own folder: *Castlevania: Aria of Sorrow*'s is `ui/src/kiwami/aria/` (MIT; its `NOTICE` names the decompilation its addresses come from). Its files take nothing from `gbpk/`, so they stay MIT; `game.cpp` alone sees its headers, through `settings.h` and `companions.h` (GPL-3.0, as the code it came from), to hand its host to Settings' panel |
+| Scripts that make the fork's committed data | `kiwami/tools/` (`pokedaisy-extract.py`, `pret-extract.py`, `gbpk-port.py`), each with a `--check` that `kiwami/tests/ci.sh` runs against the `SOURCES` it writes; and `aria-rules.sh`, which makes the Aria of Sorrow companion's `rules.txt` from the player's ROM with `aria-rules.cpp` and the corrections in `aria-fixes.txt` (its `--check` compares the hashes in the file's header) |
 | Data kept for reference, not built or installed | `kiwami/data/` (PokeDaisy's reference data in `kiwami/data/pokedaisy/`), outside `kiwami/rootfs/` so nothing of it reaches the image |
 | Tests of the fork's features | `kiwami/tests/` (a one-line `kiwami:` hook if `make test` has to run them) |
-| A feature's investigation and plan | `.workspace/<NNNN>-<name>/` |
-| The skills of the feature workflow and of taking in upstream | `.claude/skills/banana-*/` |
+| A feature's investigation, plan, mockups and reviews | `.workspace/<NNNN>-<name>/` |
+| Work not started yet | this fork's GitHub issues; before that, ideas kept for later in `.workspace/ideas.md`, with the list of what was never proven on the handheld |
+| What changed for someone using the fork's image | `kiwami/CHANGELOG.md` |
+| The skills of the feature workflow and of taking in upstream, and the reviewer | `.claude/skills/banana-*/`, `.claude/agents/banana-reviewer.md` |
 | The report of a merge from upstream | `.workspace/merges/<YYYY-MM-DD>-<main's short sha>.md` |
 | Settings only | `/data/banana/` on the card (`settings.conf`, `bananad.conf`, `systems.conf`): nothing in the repo |
 | External code and its versions | `kiwami/DEPENDENCIES.md`: every dependency the fork adds, its version and where it is pinned, updated in the commit that adds or bumps it; and upstream's that the fork's code relies on (Buildroot, its Go, Linux) |
@@ -160,6 +167,15 @@ git grep -n 'kiwami:' -- . ':!kiwami' ':!ui/src/kiwami' ':!.workspace' ':!.claud
 
 The first list should stay short and the two should agree: a file in the diff with no `kiwami:` in it is a change that
 crept in outside a hook.
+
+**Upstream's files changed without a hook**, because they can't hold a comment (JSON):
+
+- `system/rootfs/usr/share/banana/companions/castlevania-aria-of-sorrow.json` and its Spanish,
+  `lang/es/castlevania-aria-of-sorrow.json` (0047): the texts and lists that described Dawn of Sorrow's souls. The
+  definition is one line, so any change upstream makes to it conflicts in a merge: take upstream's, run
+  `python3 -I kiwami/tests/aria-definition.py` (in `ci.sh`), which names what is still wrong for this game, and correct
+  only that, in as few words as possible; the Spanish keys are the English texts, whole. Once upstream corrects it, the
+  test passes on `main`'s file and this entry goes.
 
 Behaviour that changes what upstream does is behind a setting whose default is upstream's, so with the fork's options
 off the fork behaves, and renders, as `main` does.
@@ -408,20 +424,30 @@ runs as `git merge --no-ff --no-commit main`, so the resolutions, the fork's ada
    compile time; a rule upstream adds inside them (a held item, a ball) doesn't reach the Game Boy games, which take
    the fork's alone; a new upstream `switch` on `Gen` with no default falls through for the fork's values.
    `kiwami/tests/gbpk-units.cpp` checks the rules through upstream's entry points. And the same companion on the game
-   panel: Settings' `gbaPanel` (`settings.h`) is the fork's `kiwami::gbpk::PanelSwitch`, which holds upstream's
+   panel: Settings' `gbaPanel` (`settings.h`) is the fork's `kiwami::PanelSwitch`, which holds upstream's
    `gba::Panel` and the Game Boy one and forwards every member `settings_gamepanel.cpp` and `settings.h` call (upstream's
    first). A member upstream starts calling on `gbaPanel`, or a change to one's signature in `gba/panel.h`, fails to
-   compile until `ui/src/kiwami/gbpk/panel.h` forwards it. `Settings::gameButton`'s line after F's sends Back
+   compile until `ui/src/kiwami/companions.h` forwards it. `Settings::gameButton`'s line after F's sends Back
    (`BTN_Z`) to `compToggle()` while the Game Boy panel is open; if upstream gives the Game Boy systems a Companion
-   button of their own (their Buttons page, `gCompKeys` in `gameOpen`), the line goes. In `main.cpp`, the hooks follow the game's companion
-   wiring: `gbGame.open` after the block that makes the reply pipe for upstream's Pokémon and game companions (it
+   button of their own (their Buttons page, `gCompKeys` in `gameOpen`), the line goes. In `main.cpp`, the hooks call the fork's
+   dispatcher (`gbGame`, a `kiwami::Companions` of the same file, which hands each call to the fork's companion that has
+   the game, so a companion the fork adds needs no hook of its own there), and follow the game's companion wiring: `gbGame.open` after the block that makes the reply pipe for upstream's Pokémon and game companions (it
    makes its own when they didn't), `attach` just before `gbaAttach`, the requests after upstream's `r = ...` line, the
    two feeds as an `if (...) {} else` before upstream's `if (companion.active())` (the replies of BananaFront's shared
    memory and of RetroArch's stdout), `release` after the game's pidfd closes and `close` beside `companion.close()`
    at the game's end, and the headless verbs before the script's `unknown command`. If upstream moves the pipe or the
    feeds, or a third companion joins them, the hooks move with them; `kiwami/tests/gbpk-ui.sh` drives the panel through
    the headless verbs, and the Settings rows (the hook after upstream's Pokémon companion row in Second screen, a page
-   not in `ORDER`, so the rows stay where they are added). And the same companion's pages: `ui/src/nds/pages.cpp`
+   not in `ORDER`, so the rows stay where they are added). *Castlevania: Aria of Sorrow*'s companion
+   (`ui/src/kiwami/aria/`) is behind the same hooks, in a game that upstream's game companion has too: it opens beside
+   that one and takes over once the ROM's SHA-1 matched, the reads and replies in `main.cpp` through `gbGame.active()`
+   and `feed()`, the panel by `PanelSwitch::update` setting Settings' `gameComp` to null (the reference `settings.h`
+   gives `gbaPanel`), or upstream's pages would draw in place of the menu. If upstream renames `gameComp` or keeps it
+   elsewhere, that reference follows; `kiwami/tests/aria-ui.sh` (its run `both`) fails when the two show at once. It has
+   one hook of its own, in `main.cpp`'s `gbaRunFor` after upstream's `comp = ...`: with GBA DS on the Game Boy Advance
+   list and the companion's row on, the game starts with the list's own line, as upstream's companions' games do. It
+   takes upstream's `gbads`, `choice` and `on`; the same test's `gbads` part fails when the line no longer does it. And
+   the Game Boy companion's pages: `ui/src/nds/pages.cpp`
    includes `ui/src/kiwami/gbpk/pages-decl.inc` as the last members of `struct Pages::Impl` and
    `pages-impl.inc` after the file's closing brace, and eight lines hand Gen I/II's blocks to them, each by the
    statement it sits beside: the Battle page's wild box (`if (kiwamiWild(...)) return;` before its

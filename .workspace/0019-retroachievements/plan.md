@@ -1,6 +1,6 @@
 # 0019 RetroAchievements: plan
 
-Issue: #19 · Branch: `k/0019-retroachievements` · Investigation: [investigation.md](investigation.md) · Status: approved
+Issue: #19 · Branch: `k/0019-retroachievements` · Investigation: [investigation.md](investigation.md) · Status: done
 
 ## Summary
 

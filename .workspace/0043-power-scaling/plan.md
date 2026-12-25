@@ -1,6 +1,6 @@
 # 0043 Dynamic power scaling: plan
 
-Issue: #43 · Branch: `k/0043-power-scaling` · Investigation: [investigation.md](investigation.md) · Status: approved
+Issue: #43 · Branch: `k/0043-power-scaling` · Investigation: [investigation.md](investigation.md) · Status: done
 
 ## Summary
 

@@ -1,6 +1,6 @@
 # 0007 RetroArch master: plan
 
-Issue: #7 · Branch: `k/0007-retroarch-master` · Investigation: [investigation.md](investigation.md) · Status: approved
+Issue: #7 · Branch: `k/0007-retroarch-master` · Investigation: [investigation.md](investigation.md) · Status: done
 
 Rewritten on 24 Oct 2026, after the investigation's recheck: the pin is `71f521e` instead of `a81e450`, the fork has
 taken upstream's 0.4.2, and that brings a step for master's hotkeys (oversight 9) and device tests for 0.4.2's paths

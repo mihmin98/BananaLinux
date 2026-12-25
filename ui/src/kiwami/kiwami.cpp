@@ -169,6 +169,25 @@ namespace banana
 				s.items.push_back(it);
 				keys += (keys.empty() ? "" : " ") + it.key;
 			}
+			// the Castlevania: Aria of Sorrow companion (ui/src/kiwami/aria/) and what its pages may name, read at the
+			// game's start (game.cpp)
+			for (const bool spoilers : { false, true })
+			{
+				Item it;
+				it.section = group; it.icon = "gamepad";
+				it.label = spoilers ? "Aria of Sorrow: spoilers" : "Castlevania: Aria of Sorrow";
+				it.key = spoilers ? "kiwami_aria_spoilers" : "kiwami_aria_companion";
+				it.help = spoilers ? "How much the Aria of Sorrow pages tell of what you haven't found or met yet."
+					: "Pages for the USA release on the second screen: the castle, what you can get now, souls, enemies, gear and "
+						"progress. In place of the Game companion's.";
+				it.file = s.data + "/settings.conf";
+				if (spoilers) it.names = { "Hidden", "Show everything" }, it.values = { "hidden", "all" },
+					it.hints = { "Only the kind of an item and its area; ??? for enemies not met.", "Every name, room and the ending." };
+				else it.names = { "Off", "On" }, it.values = { "off", "on" },
+					it.hints = { "The Game companion, if it is on.", "Its own pages. Needs Second screen on." };
+				s.items.push_back(it);
+				keys += (keys.empty() ? "" : " ") + it.key;
+			}
 			// Status on the game panel (panel-status.cpp), right after upstream's Game panel idle time (else last), read
 			// at each game's start
 			Item it;

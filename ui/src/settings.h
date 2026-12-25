@@ -22,7 +22,7 @@
 #include "pokemon.h"
 #include "gamecomp.h"
 #include "gba/panel.h"
-#include "kiwami/gbpk/panel.h"	// kiwami: the GB Pokémon companion's panel
+#include "kiwami/companions.h"	// kiwami: the fork's companions' panels
 #include "achievements.h"
 #include "lang.h"
 #include "gamesync.h"
@@ -979,7 +979,7 @@ namespace banana
 		static constexpr float GACH_Y = 80, GACH_PITCH = 72, GACH_H = 66;
 		static constexpr int GACH_ROWS = 4;
 		float gAchBtnX = 0, gAchBtnW = 0;	// the List button on the achievements box, as last drawn (0: none)
-		kiwami::gbpk::PanelSwitch gbaPanel;	// kiwami: gba::Panel, or the GB Pokémon companion's (ui/src/kiwami/gbpk/)
+		kiwami::PanelSwitch gbaPanel{ gameComp };	// kiwami: gba::Panel, or one of the fork's companions' (ui/src/kiwami/companions.h)
 		// the companion's switch (either companion): the icon on the menu's header, the button that switches
 		std::vector<int> gCompKeys;	// (the buttons whose job is Companion: evdev codes, read at gameOpen)
 		rnds::TexPtr gIconTex;

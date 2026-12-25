@@ -1,6 +1,6 @@
 # 0006 More cores: plan
 
-Issue: #6 · Branch: `k/0006-more-cores` · Investigation: [investigation.md](investigation.md) · Status: approved
+Issue: #6 · Branch: `k/0006-more-cores` · Investigation: [investigation.md](investigation.md) · Status: done
 
 ## Summary
 

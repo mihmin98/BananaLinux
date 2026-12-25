@@ -256,13 +256,14 @@ follows the row of the system it was started from, not its cartridge's kind: Cry
 Game Boy row. Upstream's **Challenge mode** row (`gba_challenge`) applies to it too. The rows' labels, help and hints
 are English in every language: they have no entry in `ui/assets/lang/`.
 
-When a game starts (`ui/src/kiwami/gbpk/game.cpp`, from `main.cpp`'s `kiwami:` hooks), the companion opens if the game
+When a game starts (`ui/src/kiwami/gbpk/game.cpp`, from `main.cpp`'s `kiwami:` hooks through
+`ui/src/kiwami/companions.cpp`), the companion opens if the game
 panel is on, the system is `gb` or `gbc`, its row is On, neither upstream's Pokémon companion nor its game companion
 took the game (a definition of the user's own for it wins), and the header names one of the six. Only then is the
 ROM's header read; with the rows Off nothing of the fork's runs. It makes RetroArch's reply pipe as upstream does
 (`/run/banana/retroarch.out`) and logs `gb companion: <title>`. The game panel's pages are upstream's, on the panel's
 screen with its menu one tap away in the corner, as for a GBA game (`panel.cpp`: Settings' `gbaPanel` is a
-`PanelSwitch` holding upstream's panel and this one). As in a GBA game, F shows the menu, where its combos are listed
+`PanelSwitch`, `ui/src/kiwami/companions.h`, holding upstream's panel and this one). As in a GBA game, F shows the menu, where its combos are listed
 (upstream's), and the Back button beside F switches between the menu and the pages: a `kiwami:` line in
 `Settings::gameButton` (`settings_gamepanel.cpp`), for the fork's panel alone. A Game Boy game has no use for Back, so
 it has no Buttons row as the GBA's has. Fast-forward is R2 alone in the Game Boy games (upstream's template,

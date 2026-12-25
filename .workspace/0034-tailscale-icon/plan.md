@@ -1,6 +1,6 @@
 # 0034 Tailscale icon: plan
 
-Issue: #34 · Branch: `k/0034-tailscale-icon` · Investigation: [investigation.md](investigation.md) · Status: approved
+Issue: #34 · Branch: `k/0034-tailscale-icon` · Investigation: [investigation.md](investigation.md) · Status: done
 
 ## Summary
 

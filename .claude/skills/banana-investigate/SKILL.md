@@ -28,7 +28,7 @@ Three things are never skipped, however simple the request looks:
 
 This stage only investigates: **never change source code, scripts, configuration or the build.** The only file you
 write is the report. Read `CLAUDE.md` and `docs/FORK.md` first if they aren't already in your context; their rules
-(where the fork's code goes, hooks, settings defaulting to upstream, dependencies, the user does all git) bind every
+(where the fork's code goes, hooks, settings defaulting to upstream, dependencies, how git is used) bind every
 stage.
 
 ## Workspace
@@ -37,7 +37,7 @@ The feature's folder is `.workspace/<NNNN>-<name>/` at the repository root, comm
 
 - `<NNNN>` is the GitHub issue's number on this fork, four digits (issue #7 → `0007`).
 - `<name>` is a short kebab-case name for the feature (`tailscale`, `7z-roms`), agreed with the user.
-- The branch is `k/<NNNN>-<name>`, created by the user off `kiwami`.
+- The branch is `k/<NNNN>-<name>`, which you create off `kiwami` once the issue has its number (step 3).
 
 The report is `.workspace/<NNNN>-<name>/investigation.md`, written from the template
 [investigation.md](investigation.md) next to this file. Earlier features in `.workspace/` show the expected depth and
@@ -69,25 +69,33 @@ Wait for the answers. Skip the round only when nothing is open, and say why in t
 
 ### 3. The GitHub issue
 
-Write the issue's text, ready to paste into GitHub's form, in two separate blocks:
+Write the issue's text and show it to the user, in two separate blocks:
 
 - a **title** in the repository's prose style (plain descriptive English, no conventional-commit prefix), in a
   plain code block of its own;
 - a **description**: what and why, in a few short paragraphs, plus what is out of scope if that was decided. It is
   written as GitHub Markdown (code spans for paths, settings, endpoints and commands; lists where they help) and given
-  in a ```` ```markdown ```` code block, so it is pasted with its formatting as is. No "Title:" or "Description:" labels
-  inside the blocks.
+  in a ```` ```markdown ```` code block. No "Title:" or "Description:" labels inside the blocks.
 
 Neither refers to upstream's or another repository's issues and pull requests (no `<owner>/<repo>#12`, `GH-12` or
 link to one), nor `@` mentions their people: GitHub would show the fork's issue on theirs (`CLAUDE.md`, *This fork*).
 Upstream's work is named by what it does, or by its commit's short SHA.
 
-Propose the feature's `<name>`. Then **stop and wait**: the user creates the issue by hand on this fork (not
-upstream; `gh` isn't used) and the branch `k/<NNNN>-<name>` off `kiwami`, and replies with the number. If the issue
-already existed, check its text against what step 2 settled and offer an updated text if it no longer matches.
+Propose the feature's `<name>`. Ask the user (`AskUserQuestion`) whether the text and the name are right. On their yes,
+create it on this fork, never upstream, with the description in a file in the scratchpad:
 
-When the user replies, run `git branch --show-current`. If it isn't `k/<NNNN>-<name>`, ask whether to go on anyway
-(the report would then be committed on that branch) or wait until they've switched.
+```sh
+gh issue create --repo <owner>/<repo> --title '<title>' --body-file <file>
+```
+
+`<owner>/<repo>` is from `git remote get-url origin`. Its answer is the issue's link, whose last part is the number:
+tell the user both. If the issue already existed, check its text against what step 2 settled, and when it no longer
+matches, show the new text and update it the same way (`gh issue edit <n> --repo <owner>/<repo>`). If `gh` is refused,
+the user creates the issue by hand from the text and replies with the number.
+
+Then create the branch: `git switch -c k/<NNNN>-<name> kiwami`. First `git status --short`: with modified or staged
+files, ask what to do with them, since the switch would carry them along. If the branch already exists, switch to it
+instead.
 
 ### 4. Deep analysis
 
@@ -108,7 +116,8 @@ mean, what it costs and your proposed answer. Then ask with `AskUserQuestion`:
 - anything the deep analysis left ambiguous.
 
 If the answers open new questions, ask again. Stop when nothing blocking is left or the user doesn't want to answer
-more. Suggestions you don't ask about (unrelated problems found nearby) stay listed as proposals, outside the scope.
+more. Suggestions you don't ask about (unrelated problems found nearby) stay outside the scope: they are
+proposed to the user as issues of their own (`CLAUDE.md`, *Work found along the way*).
 
 ### 6. Write the report
 
@@ -119,9 +128,9 @@ Record every decision where it belongs ("*Decided*: ..." under the oversight it 
 ### 7. Present and refine
 
 Give the user a summary: the request as understood, the oversights and suggestions with their decisions, the
-recommended option, the risks, the confidence and the open questions, and the report's path. Refine the report with
-the user until they're happy; then set Status to `refined`, `git add` the report, and give a commit message (below).
-Stop. The next stage is `/banana-architect <NNNN>`, when the user says so.
+recommended option, the risks, the confidence and the open questions, and the report's path. Refine the report with the
+user until they're happy; then set Status to `refined`, commit the report (message below) and stop. The next stage is
+`/banana-architect <NNNN>`, when the user says so.
 
 ## Checklist
 
@@ -192,7 +201,8 @@ unpacked into RAM).
 
 - Ask with `AskUserQuestion` whenever unsure, before and after the deep analysis; never assume an answer to avoid
   asking.
-- Never change anything but the report; never commit, switch branches or create the issue yourself.
+- Never change anything but the report; in git, only create the feature's branch and
+  commit the report on it; on GitHub, only the feature's own issue.
 - Every finding is backed by a `path:line`; facts (what the code does) are kept apart from guesses.
 - Every checklist row is checked or marked n/a.
 - Every oversight and suggestion has a decision, or is an open question.

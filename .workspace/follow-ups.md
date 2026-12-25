@@ -1,5 +1,8 @@
 # Follow-ups from the merges of 0.6.0.1, 0.7.0 and main: decisions
 
+What was still open here on 25 December 2026 is in [ideas.md](ideas.md), where new ideas go. This file stays for its
+details.
+
 Decided 2026-12-18, from the *Left for later* lists of `.workspace/merges/2026-12-17-26cd684.md`,
 `2026-12-18-e66e523.md` and `2026-12-18-5aa0e8d.md`. The next merge report carries these decisions instead of the
 items as they stood there.

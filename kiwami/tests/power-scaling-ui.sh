@@ -36,7 +36,7 @@ OTHER="home 0; wait 2400; press start; press r; press a"
 for size in 640x480 1024x768; do
     # the row, one Down from the first row: Off on a fresh card, so A writes on; the page shot before and after
     run $size row "wifi = on" "$OTHER; press down; wait 1; shot off; press a; wait 1; shot on"
-    logged "banana-ui: kiwami: rows in Second screen: kiwami_pokemon_companion_gb kiwami_pokemon_companion_gbc kiwami_panel_status$"
+    logged "banana-ui: kiwami: rows in Second screen: kiwami_pokemon_companion_gb kiwami_pokemon_companion_gbc kiwami_aria_companion kiwami_aria_spoilers kiwami_panel_status$"
     logged "banana-ui: kiwami: rows in Other systems: kiwami_power_scaling$"
     holds kiwami_power_scaling on
     left ra_frontend auto

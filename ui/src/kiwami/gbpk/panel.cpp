@@ -84,19 +84,4 @@ namespace banana::kiwami::gbpk
 
 	int Panel::ready() const { return !active() ? 0 : host->ready() ? 1 : host->unsupported() ? -2 : host->failed() ? -1 : 0; }
 	std::string Panel::title() const { return active() ? host->title() : std::string(); }
-
-	// ---- Settings' gbaPanel ----------------------------------------------------------------------------------------
-
-	namespace { Host* handed = nullptr; }
-
-	void PanelSwitch::pending(Host* host) { handed = host; }
-
-	void PanelSwitch::open(gba::Host* host, pkmn::Companion* comp, const gba::Panel::Look& look)
-	{
-		gba.open(host, comp, look);
-		gb.close();
-		// (a Game Boy game's, once: the next game's panel is the next game's)
-		if (!gba.active() && handed) gb.open(handed, look);
-		handed = nullptr;
-	}
 }

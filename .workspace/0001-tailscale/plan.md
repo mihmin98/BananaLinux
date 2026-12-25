@@ -1,6 +1,6 @@
 # 0001 Tailscale: plan
 
-Issue: #1 · Branch: `k/0001-tailscale` · Investigation: [investigation.md](investigation.md) · Status: approved
+Issue: #1 · Branch: `k/0001-tailscale` · Investigation: [investigation.md](investigation.md) · Status: done
 
 ## Summary
 

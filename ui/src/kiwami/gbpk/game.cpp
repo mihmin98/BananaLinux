@@ -3,7 +3,7 @@
 // additional term under section 7(b): LICENSE and NOTICE in this folder. SPDX-License-Identifier: GPL-3.0-only
 // Based on PokeDaisy by Lidor Itzhari - https://github.com/lidor30/pokedaisy
 #include "game.h"
-#include "panel.h"
+#include "../companions.h"
 #include "../../settings.h"
 #include <algorithm>
 #include <array>

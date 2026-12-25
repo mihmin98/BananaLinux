@@ -66,7 +66,22 @@ and the oversights the investigation decided (both boards, sleep, first boot, an
 they apply. Each criterion has to be checked by at least one automated test, or by a manual test when only the device
 can show it. If one can't be checked at all, reword or split it, and ask the user if that changes what it means.
 
-### 4. Split the work into steps
+### 4. Mockups
+
+For a feature that adds or redraws a screen; otherwise skip this. Before the steps are written, since the picks change
+them:
+
+- One HTML page, `.workspace/<NNNN>-<name>/mockups/<screen or round>.html`, self-contained, with each screen drawn at
+  the panels' real sizes, 640x480 and 1024x768. Look at the renders of the menu and of the screens beside it first
+  (`banana-ui --headless`, the shots in `ui/tests/out/`), and use their colours, type sizes and touch targets, in Dark
+  and Light where the screen follows the theme.
+- Real cases: the longest names, an empty list, a full one, the first start, what is hidden by a setting. Made-up or
+  factual data only: no graphics or text copied from a game.
+- Where there is a real choice of layout, two or three variants side by side; not variants for their own sake.
+- Take a picture of each to check it yourself, then show them to the user and ask which to take (`AskUserQuestion`).
+  Another round when they want changes. The picks go in the plan's *Mockups*.
+
+### 5. Split the work into steps
 
 - **One step is one commit**, reviewable on its own: a cohesive piece (a package and its `DEPENDENCIES.md` line; a
   helper script and its stand-in test; a settings row and its headless check; a hook and the code it calls).
@@ -93,7 +108,7 @@ Each step, in the template's form:
   must pass at the end of the step.
 - **Commit**: the subject, in the repository's style, with the feature as its prefix (`7z ROMs: ...`).
 
-### 5. Tests
+### 6. Tests
 
 - **Automated**: one row per test, in `kiwami/tests/` (hooked into `kiwami/tests/ci.sh` so CI runs it), with what it
   checks and the criteria it covers. Prefer headless checks: banana-ui `--headless --script` runs asserting on its
@@ -106,13 +121,13 @@ Each step, in the template's form:
   on if you don't know.
 - With the fork's options off, the fork must look as `main` does: the final check compares `make test`'s renders.
 
-### 6. Risks
+### 7. Risks
 
 In the plan's *Risks*, say what could break and what guards it: the tests that cover it, or why a risk not covered by
 any test is acceptable. Performance and footprint (frame time, idle activity,
 rootfs size, memory, boot time) and conflicts with upstream always get a line.
 
-### 7. Check the plan
+### 8. Check the plan
 
 Before presenting it, fix the plan until each holds:
 
@@ -126,13 +141,14 @@ Before presenting it, fix the plan until each holds:
 - [ ] Every dependency added or bumped is in `kiwami/DEPENDENCIES.md` in the same step.
 - [ ] Every bug fix's step has its failing test first.
 - [ ] Every manual test says which logs to collect and how.
+- [ ] A feature with screens has its mockups, and the user's picks are in the plan.
 
-### 8. Present and agree
+### 9. Present and agree
 
 Give the user, in the chat: the summary, the acceptance criteria, the steps (number, title, files, commit subject),
 the tests, the risks and the questions you asked with their answers, and the plan's path. Discuss and change the plan
-until the user approves it; then set Status to `approved`, `git add` the plan (and the investigation if step 1 changed
-it), and give a commit message (below). Stop. The next stage is `/banana-develop <NNNN>`, when the user says so.
+until the user approves it; then set Status to `approved` and commit the plan (and the investigation if step 1
+changed it; message below). Stop. The next stage is `/banana-develop <NNNN>`, when the user says so.
 
 ## Asking questions
 
@@ -176,4 +192,5 @@ saves, sleep and the N64's start time and memory.
 - Explore the code before designing; follow the patterns already there.
 - One step, one commit, the tree passing after each; the final check last.
 - Every step concrete: files, functions, settings and tests named, not described.
-- Never change anything but the plan (and the investigation's answered questions); never commit or switch branches.
+- Never change anything but the plan (and the investigation's answered questions); in git, only commit
+  those, on the feature's branch.

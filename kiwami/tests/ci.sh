@@ -75,6 +75,22 @@ ${CXX:-g++} -std=c++17 -Wall -Werror -I ui/src -o "$T/gbpk-units" kiwami/tests/g
     ui/src/nds/logic.cpp ui/src/nds/guide.cpp ui/src/json.cpp ui/src/pokemon.cpp ui/src/pokemap.cpp \
     $(find ui/src/kiwami/third_party/lzma -name '*.kiwami.o') -lz -lpthread
 "$T/gbpk-units" kiwami/rootfs/usr/share/banana/companions/gb-pokemon kiwami/tests/gbpk
+# the Aria of Sorrow companion's tables, on a made-up ROM (kiwami/tests/aria/madeup.h), whole and damaged, and its reader
+# and game state on a made-up memory (aria/ram.h) with two saves' progress: once built as banana-ui is and once with
+# the sanitizers, side by side. ARIA_ROM=<the USA release> checks the real one too
+aria_units() {
+    out=$1; shift
+    ${CXX:-g++} -std=c++17 -Wall -Werror "$@" -I ui/src -o "$T/$out" kiwami/tests/aria-units.cpp \
+        ui/src/kiwami/aria/rom.cpp ui/src/kiwami/aria/romfile.cpp ui/src/kiwami/aria/reader.cpp ui/src/kiwami/aria/state.cpp ui/src/kiwami/aria/rules.cpp \
+        ui/src/kiwami/ra7z.cpp ui/src/zip.cpp ui/src/zipdir.cpp ui/src/nds/nitro.cpp ui/src/pokemon.cpp ui/src/pokemap.cpp \
+        $(find ui/src/kiwami/third_party/lzma -name '*.kiwami.o') -lz -lpthread || return 1
+    "$T/$out" kiwami/tests/aria
+}
+aria_units aria-units-san -g -fsanitize=address,undefined -fno-sanitize-recover=undefined > "$T/aria-san.log" 2>&1 & san=$!
+aria_units aria-units
+wait "$san" || { cat "$T/aria-san.log" >&2; exit 1; }
+# its rules file was made by the committed tool, ROM reader and corrections (the ROM isn't needed to tell), under 64 KB
+kiwami/tools/aria-rules.sh --check
 # the stand-in RetroAchievements server the UI tests run against (its bytecode in $T, not beside it)
 PYTHONPYCACHEPREFIX="$T" python3 -m py_compile kiwami/tests/ra-server.py
 rm -rf "$T"
@@ -141,6 +157,10 @@ for f in sys.argv[1:]:
             sys.exit('gb-pokemon: %s: ram.%s at %d:%s is neither WRAM nor HRAM' % (f, k, v['bank'], v['addr']))
 print('gb-pokemon: %d data files checked' % (len(sys.argv) - 1))
 EOF
+
+# upstream's definition of Castlevania: Aria of Sorrow as the fork corrects it (docs/FORK.md, Upstream's files changed
+# without a hook): this game's souls, bosses and ending, and their Spanish
+python3 -I kiwami/tests/aria-definition.py
 
 # PokeDaisy's reference data (kiwami/data/pokedaisy/, written by pokedaisy-extract.py --reference, checked against its
 # SOURCES above): its LICENSE and NOTICE, every file JSON, none of it in the image's overlay, and none of twenty of the
@@ -311,6 +331,10 @@ if [ -x ui/banana-ui ]; then kiwami/tests/ra-ui.sh; else echo "ra-ui: skipped, n
 # the Game Boy Pokémon companion in banana-ui, headless, when banana-ui is built: its Settings rows, the game panel's
 # pages for Crystal fed PokeDaisy's captures, a ROM it doesn't know, upstream's panel after it
 if [ -x ui/banana-ui ]; then kiwami/tests/gbpk-ui.sh; else echo "gbpk-ui: skipped, no ui/banana-ui (make ui)"; fi
+
+# the Castlevania: Aria of Sorrow companion in banana-ui, headless, when banana-ui is built: its Settings rows, its pages
+# on a made-up game taking the panel once the ROM is known, beside upstream's game companion and without it
+if [ -x ui/banana-ui ]; then kiwami/tests/aria-ui.sh; else echo "aria-ui: skipped, no ui/banana-ui (make ui)"; fi
 
 # Power scaling's row in Settings > Other systems, headless, when banana-ui is built: after Frontend, Off, A writes it
 if [ -x ui/banana-ui ]; then kiwami/tests/power-scaling-ui.sh; else echo "power-scaling-ui: skipped, no ui/banana-ui (make ui)"; fi

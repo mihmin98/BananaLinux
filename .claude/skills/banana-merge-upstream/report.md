@@ -54,5 +54,7 @@ Every question asked, the options offered and the user's answer.
 
 ## Left for later
 
-What the merge doesn't settle and should get its own change (a fork feature upstream now also has, a hook upstream
-could take, a test to add).
+What the merge doesn't settle and should get its own change (a fork feature upstream now also has, a hook upstream could
+take, a test to add). Only what is new: each one with the number of this fork's issue it became, "kept" (in
+`.workspace/ideas.md`), or "dropped" and why.
+Nothing is carried from report to report.

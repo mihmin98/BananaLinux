@@ -442,7 +442,7 @@ The agent's reviews, after the last step that changes code, are in `review.md`.
 | 8. The map | done | `Aria of Sorrow companion: the castle map, whole and near` |
 | 9. Inside a room | done | `Aria of Sorrow companion: a look inside a room` |
 | 10. Now | done | `Aria of Sorrow companion: what you can get now` |
-| 11. Souls | todo | |
+| 11. Souls | done | `Aria of Sorrow companion: the 120 souls` |
 | 12. Enemies and the boss being fought | todo | |
 | 13. Progress | todo | |
 | 14. Julius mode and Boss Rush | todo | |

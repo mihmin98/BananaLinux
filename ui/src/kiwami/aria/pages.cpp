@@ -6,7 +6,8 @@ namespace banana::kiwami::aria
 {
 	const std::vector<Pages::Tab>& Pages::tabs(Mode m)
 	{
-		static const std::vector<Tab> CASTLE = { { Page::MAP, "Map", &Pages::map }, { Page::NOW, "Now", &Pages::now }, { Page::GEAR, "Gear", &Pages::gear } },
+		static const std::vector<Tab> CASTLE = { { Page::MAP, "Map", &Pages::map }, { Page::NOW, "Now", &Pages::now }, { Page::SOULS, "Souls", &Pages::souls },
+				{ Page::GEAR, "Gear", &Pages::gear } },
 			JULIUS = { { Page::MAP, "Map", &Pages::map }, { Page::GEAR, "Gear", &Pages::gear } },
 			RUSH = { { Page::GEAR, "Gear", &Pages::gear } }, NONE;
 		return m == Mode::WAITING ? NONE : m == Mode::BOSS_RUSH ? RUSH : m == Mode::JULIUS ? JULIUS : CASTLE;
@@ -22,13 +23,14 @@ namespace banana::kiwami::aria
 	bool Pages::looksSame(const State& a, const State& b) const
 	{
 		if (page == Page::NOW) return a.mode == b.mode && !nowChanged(a, b) && a.defeated == b.defeated && a.foes == b.foes;
+		if (page == Page::SOULS && (a.foes != b.foes)) return false;		// (an enemy in front of the player is known)
 		State x = a, y = b;
 		for (State* s : { &x, &y })
 		{
 			s->foes.clear();
 			s->frames = 0;
 			if (page != Page::MAP || roomOpen != a.room) s->x = s->y = 0;
-			if (page == Page::GEAR) { s->room = s->cellX = s->cellY = 0; s->visited.fill(0); s->bossFight = false; s->flags.reset(); }
+			if (page == Page::GEAR || page == Page::SOULS) { s->room = s->cellX = s->cellY = 0; s->visited.fill(0); s->bossFight = false; s->flags.reset(); }
 			else { s->hp = s->mp = 0; s->exp = s->gold = 0; s->status = 0; }
 		}
 		return x == y;

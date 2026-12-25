@@ -62,7 +62,7 @@ cell() { is "$1" "$(awk -v c="$2" 'BEGIN { print 21 + 8 * c + 7.2 }')" "$(awk -v
 near() { is "$1" "$(awk -v c="$2" -v o="$4" 'BEGIN { print 20 - o + 16 * c + 14.4 }')" "$(awk -v c="$3" -v o="$5" 'BEGIN { print 66 - o + 16 * c + 14.4 }')" "$6" "near, cell $2,$3"; }
 # a tap on one of the tabs
 tab() {
-    set -- "$1" Map Now Gear
+    set -- "$1" Map Now Souls Gear
     n=$(($# - 1)) i=0 t=$1
     while [ "$2" != "$t" ]; do shift; i=$((i + 1)); done
     echo "gtouch $((18 + (604 * (2 * i + 1)) / (2 * n))) 448"
@@ -190,10 +190,10 @@ gtouch 80 251; gshot pick2; gtouch 530 162; gshot wide; gtouch 447 28; wait 300;
 wait 300; ariafeed @G/beaten.ram; gshot beaten; $(drag 200 380 200 130); gshot more; wait 300; ariafeed @G/everything.ram; gshot empty; wait 300; ariafeed @G/castle.ram; gshot again; \
 gtouch 200 170; gshot item; gtouch 530 235; gshot area; gtouch 447 28; gshot all"
     logged "ariafeed castle.ram: asked [1-9][0-9]*, nothing new, view pages:Now$"; logged "ariafeed walk.ram: asked [1-9][0-9]*, nothing new, view pages:Now$"
-    lines=$(texts now | tr '\n' '|')
-    case $lines in "What you can get now|4 items and 13 souls within reach|A boss to beat: ???|Dance Hall|In the castle|4|Soul|Study|Weapon|Castle Corridor|Weapon|Study|Gold|Study|Souls|13|1 in "*) ;; *) bad "the lists: $lines";; esac
-    lines=$(texts souls | tr '\n' '|')
-    case $lines in *"|In the castle|6|equip Guardian 0|Ability soul|Study|Soul|Study|Weapon|Castle Corridor|Weapon|Study|equip Enchanted 0|Accessory|Study|Gold|Study|Souls|"*) ;; *) bad "with what to equip: $lines";; esac
+    drawn=$(texts now | tr '\n' '|')
+    case $drawn in "What you can get now|4 items and 13 souls within reach|A boss to beat: ???|Dance Hall|In the castle|4|Soul|Study|Weapon|Castle Corridor|Weapon|Study|Gold|Study|Souls|13|1 in "*) ;; *) bad "the lists: $drawn";; esac
+    drawn=$(texts souls | tr '\n' '|')
+    case $drawn in *"|In the castle|6|equip Guardian 0|Ability soul|Study|Soul|Study|Weapon|Castle Corridor|Weapon|Study|equip Enchanted 0|Accessory|Study|Gold|Study|Souls|"*) ;; *) bad "with what to equip: $drawn";; esac
     says beaten "19 items and 14 souls within reach"; silent beaten "boss|Dance Hall, "; differ beaten more
     says empty "0 items and 0 souls within reach"; says empty "Nothing for now: go on with the story, or look"; says empty "None missing from the enemies"; same again now
     logged "gtouch 200 170: action 0 keys 0 view pages:Map$"; says item "You are here"; cell item 7 20 $lit; cell item 5 20 $seen
@@ -201,9 +201,26 @@ gtouch 200 170; gshot item; gtouch 530 235; gshot area; gtouch 447 28; gshot all
     # (hidden: no name of anything not found, in any frame of all of these)
     never "aria text: (Weapon|Item|Armor|Bullet|Ability) [0-9]"; never "aria text: .*(Enemy [0-9]|room [0-9]|breakable)"
     run nowall "$ON\nkiwami_aria_spoilers = all" "$OPEN; ariafeed @G/souls.ram; $NOW; gshot now; gtouch 200 170; gshot item; $NOW; gshot tabs2; gtouch 200 78; gshot boss; $NOW; gshot tabs3; gtouch 480 170; gshot soul"
-    lines=$(texts now | tr '\n' '|')
-    case $lines in *"|A boss to beat: Enemy 33|Dance Hall, room 0|In the castle|6|equip Guardian 0|Ability 4|Study, room 0|Guardian 0|Study, room 0|Weapon 5|"*"|equip Enchanted 0|Armor 30|Study, room 0|500 gold|Study, room 0|Souls|13|1 in "*) ;; *) bad "with names: $lines";; esac
+    drawn=$(texts now | tr '\n' '|')
+    case $drawn in *"|A boss to beat: Enemy 33|Dance Hall, room 0|In the castle|6|equip Guardian 0|Ability 4|Study, room 0|Guardian 0|Study, room 0|Weapon 5|"*"|equip Enchanted 0|Armor 30|Study, room 0|500 gold|Study, room 0|Souls|13|1 in "*) ;; *) bad "with names: $drawn";; esac
     says now "Bullet 24"; says now "Enemy 24, Study"; says item "Room picked"; says item "Study"; says boss "Dance Hall"; says boss "Room 0, not visited"; says soul "Room picked"
+
+    # Souls: each colour's count, a soul missing and not met, owned twice, lying in the castle; the odds of one with the
+    # Soul Eater Ring worn and not, and for another; where it is on the map
+    SOULS="gshot tabs; $(tab Souls)"
+    run souls "$ON" "$OPEN; ariafeed @G/souls.ram; $SOULS; gshot first; wait 300; ariafeed @G/walk.ram; ariafeed @G/souls.ram; $(drags 110 390 110 134 3); \
+gshot rows; wait 300; ariafeed @G/noring.ram; gshot noring; gtouch 85 75; gshot guardian; gtouch 326 382; gshot map; $SOULS; gshot back"
+    says first "2 of 120"; says first "0/55"; says first "1/24"; says first "1/35"; says first "0/6"; says first "???"; says first "Not owned"; says first "What it does shows once its enemy was met."
+    says noring "3 of 120"; says noring "1/55"; says noring "Bullet 24"; says noring "x2"; silent rows "Bullet [0-9]"
+    says guardian "Guardian 0"; says guardian "Owned: 1"; says guardian "Study"; says guardian "It lay in the castle: no enemy leaves it."; says guardian "2 a second"; silent guardian "Chance|1 in"
+    says map "Room picked"; says map "Study"; says back "Guardian 0"
+    run soul "$ON\nkiwami_aria_spoilers = all" "$OPEN; ariafeed @G/noring.ram; $SOULS; gshot first; $(drags 110 390 110 134 3); gshot rows; gtouch 110 174; gshot picked; wait 300; ariafeed @G/ring.ram; gshot ring; \
+gtouch 135 75; gshot enchanted; gtouch 185 75; gshot abilities; gtouch 110 262; gshot ability"
+    says first "Bullet 0"; says first "What Bullet 0 does, by pressing Down + Jump."; says first "Chance a kill"; # (its rate 8, Luck 34: 6 of 94, with the ring 14, a second one 3)
+    drawn=$(texts first | tr '\n' '|'); case $drawn in *"|Now|1 in 16|Armor 40 worn|1 in 7|For a second one|1 in 31|"*) ;; *) bad "the odds: $drawn";; esac
+    drawn=$(texts picked | tr '\n' '|'); case $drawn in *"|Bullet 24|Bullet|What Bullet 24 does"*"|From|Enemy 24|Where|Study|MP|29|Chance a kill|Another one, now|1 in 31|Armor 40 worn|1 in 9|Show on the map|"*) ;; *) bad "the soul picked: $drawn";; esac
+    silent ring "Armor 40 worn"; says ring "Another one, now"; differ picked ring
+    says enchanted "Enchanted 0"; says ability "Ability 4"; says ability "Not owned"; says ability "It lies in the castle: no enemy leaves it."; silent ability "MP"
 
     # the lists scrolled to their last rows, and no further
     run scroll "$ON" "$OPEN; ariafeed @G/full.ram; $GEAR; gshot top; $(drag 470 390 470 110); gshot down; $(drags 470 390 470 110 12); gshot end; $(drag 470 390 470 110); gshot last"

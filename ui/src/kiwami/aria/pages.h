@@ -10,7 +10,7 @@
 
 namespace banana::kiwami::aria
 {
-	enum class Page : uint8_t { MAP, NOW, GEAR, COUNT };
+	enum class Page : uint8_t { MAP, NOW, SOULS, GEAR, COUNT };
 
 	class Pages
 	{
@@ -81,6 +81,12 @@ namespace banana::kiwami::aria
 		void showOnMap(int room, bool exact);	// the room, or only its area
 		std::string roomName(int room) const;	// "The Arena, room 12"
 		int nowArea = -1;
+
+		// Souls (page_souls.cpp)
+		void souls();
+		void openSoul(int soul);
+		std::string areasOf(const std::vector<int>& rooms) const;
+		int soulKind = 0, soulPicked = 0;		// (Rom::souls' index)
 
 		// Gear (page_gear.cpp)
 		void gear();

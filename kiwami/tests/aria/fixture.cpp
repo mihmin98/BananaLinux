@@ -94,6 +94,8 @@ int main(int argc, char** argv)
 	moment("beaten", [&](madeup::Ram& r) { castle(r); r.w16(0x37E, 1 << 11); });
 	const auto souls = [&](madeup::Ram& r) { castle(r); r.w8(0x13354, 1); r.w8(0x1336E, 1); };		// (Flying Armor and Undine)
 	moment("souls", souls);
+	moment("ring", [&](madeup::Ram& r) { souls(r); r.w8(0x1326D, 40); r.w8(0x1331C + 12, 0x02); r.w8(0x133A0 + 7 / 8, 1 << 7); });	// (Bullet 24 twice, enemy 7 beaten)
+	moment("noring", [&](madeup::Ram& r) { souls(r); r.w8(0x1326D, 41); r.w8(0x1331C + 12, 0x02); });
 	moment("everything", [&](madeup::Ram& r)		// nothing left to get
 	{
 		souls(r);

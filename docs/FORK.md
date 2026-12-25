@@ -21,8 +21,9 @@ digits, is its ID: issue #7 about Tailscale is the branch `k/0007-tailscale`, an
 `banana-architect` and `banana-develop` in `.claude/skills/`, which hold the templates). Two features on the same
 subject stay apart by their numbers.
 
-Claude creates the feature's branch, commits its steps on it, and pushes it once the user approves it; a commit on
-`kiwami` needs the user's yes, and merging is the user's (`CLAUDE.md`, *Git*).
+Claude creates the feature's branch, commits its steps on it, has the agent `banana-reviewer` (`.claude/agents/`)
+review it, and pushes it once the user approves it; a commit on `kiwami` needs the user's yes, and merging is the
+user's (`CLAUDE.md`, *Git*).
 
 A feature branch comes back through a pull request in GitHub's UI. Opened from a fork, a pull request's base is the
 parent repository by default: set it to this fork's `kiwami`, or open it from

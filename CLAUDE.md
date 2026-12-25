@@ -46,8 +46,8 @@ Never commit on `main`. Merging stays the user's: a feature through its pull req
 
 Stage files by name, never `git add -A` or `.`, and look at `git diff --cached` before committing: only what belongs to
 the commit, none of the user's own uncommitted work. Before switching branches, `git status --short` shows nothing the
-switch would carry along; otherwise ask. Commit messages are in the style described under *Conventions*, and carry no
-`Co-Authored-By` trailer or other AI attribution lines.
+switch would carry along; otherwise ask. The reviewer's worktrees, in `/tmp`, need no asking. Commit messages are in
+the style described under *Conventions*, and carry no `Co-Authored-By` trailer or other AI attribution lines.
 
 The GitHub CLI `gh` is installed and may be used, read-only: viewing and listing issues, pull requests, comments,
 commits, releases, workflow runs and logs (`gh issue view`, `gh pr list`, `gh run view --log`, ...), and `gh api`
@@ -69,9 +69,9 @@ feature branch. The user approves or decides otherwise.
   them: describe it in a few lines with the files it touches, make it, and once the user says yes, commit it.
 - A *feature* gets a GitHub issue, a branch and the stages below.
 
-Each stage of a feature has a skill in `.claude/skills/` that carries it out in detail: `banana-investigate` (the
-issue and stage 1), `banana-architect` (stage 2), `banana-develop` (stages 3 and 4). The rules below hold whether the
-skill is used or not.
+Each stage of a feature has a skill in `.claude/skills/` that carries it out in detail: `banana-investigate` (the issue
+and stage 1), `banana-architect` (stage 2), `banana-develop` (stages 3 and 4, and the review between them). The rules
+below hold whether the skill is used or not.
 
 **Issue.** Write the issue's text (title, a short description of what and why); the user creates it by hand. Its number
 is the feature's ID: issue #7 about Tailscale is `0007-tailscale`, the branch `k/0007-tailscale` (Claude creates it,
@@ -95,7 +95,14 @@ check. Present it, discuss, and once it's approved commit it.
 its checks, mark it done in the plan's progress section (in the same commit), commit it, and go on to the next. Stop
 earlier for a question, a check that keeps failing, a step that turns out different from the plan (explain why, and
 once the user agrees, update the plan's *Deviations* section before going further), or a manual test, which only the
-user can do. At the end, hand the whole branch to the user for review, with an overview of every step.
+user can do.
+
+**Review.** Once the code is done, before the manual tests, the `banana-reviewer` agent
+(`.claude/agents/banana-reviewer.md`) reviews the branch, given only the feature and the branch. In a fresh context and
+a worktree of its own it reruns the checks of the parts changed and returns *must fix* findings and *notes*, which go
+into the feature's `review.md`. Must-fix findings are fixed in new commits and reviewed again, at most two rounds; what
+is still open then is the user's to decide. Code changed after that is reviewed again. Then hand the whole branch to
+the user, with an overview of every step and of the review. A small change isn't reviewed unless the user asks.
 
 Where a manual test needs information from the device, the feature logs to `/data/banana/logs/` (or the test says
 which existing log to read), and the checklist says what to fetch: over SSH/SFTP (Settings > Network > SSH) or from

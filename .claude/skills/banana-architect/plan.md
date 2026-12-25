@@ -64,6 +64,7 @@ Where the implementation turned out different from this plan, why, and what chan
 ## Progress
 
 A step is marked done in its own commit, so the commit column holds the subject (a commit can't carry its own hash).
+The agent's reviews, after the last step that changes code, are in `review.md`.
 
 | Step | Status | Commit |
 |---|---|---|

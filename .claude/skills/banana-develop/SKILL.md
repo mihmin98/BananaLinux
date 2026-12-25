@@ -1,6 +1,6 @@
 ---
 name: banana-develop
-description: Third stage of a BananaLinux fork (kiwami) feature. Implements the approved plan in .workspace/<NNNN>-<name>/plan.md written by banana-architect, step by step - implements each step, runs its tests, marks it done in the plan's progress table and commits it, then goes on to the next, and hands the finished branch to the user for review. Also runs the manual tests' log analysis, the final check, and gives the pull request's text. Use when the user wants to implement, develop or code a planned feature, or says "next step", "continue the plan", "go on".
+description: Third stage of a BananaLinux fork (kiwami) feature. Implements the approved plan in .workspace/<NNNN>-<name>/plan.md written by banana-architect, step by step - implements each step, runs its tests, marks it done in the plan's progress table and commits it, then goes on to the next, has the banana-reviewer agent review the branch, and hands it to the user. Also runs the manual tests' log analysis, the final check, and gives the pull request's text. Use when the user wants to implement, develop or code a planned feature, or says "next step", "continue the plan", "go on".
 user-invocable: true
 disable-model-invocation: false
 argument-hint: "<NNNN> or <NNNN>-<name> [step number] (the step defaults to the first one not done)"
@@ -14,7 +14,8 @@ You are implementing the plan of the feature given here:
 
 This is stage 3 of the fork's feature workflow (`CLAUDE.md`, *Working on a change*): `banana-investigate` →
 `banana-architect` → **banana-develop**. You implement **every step, in order**, in this conversation: implement
-it, check it, commit it, go on to the next. When they are done you hand the whole branch to the user for review.
+it, check it, commit it, go on to the next. When the code is done, the `banana-reviewer` agent reviews the branch
+(section 5), then you hand it to the user.
 
 **Whenever you're unsure of something, ask the user with `AskUserQuestion`; it is better to ask than to assume.** That
 holds for anything the plan doesn't settle: a name, a value, a place in the code, a test that can't be written as
@@ -35,6 +36,7 @@ approved it, and never merge.
 - `plan.md`: the source of truth for what to do. Its *Progress* table is the record of where the work is, kept in git
   by each step's own commit; *Deviations* records where the work turned out different; *Manual tests* collects the
   outcomes.
+- `review.md`: the agent's reviews, a section for each round, and what was done about each finding.
 
 ## 1. Find the step
 
@@ -87,19 +89,40 @@ on.
    Then start the next step.
 
 **Stop before the next step** only when something needs the user: a question, a deviation from the plan (step 3), a
-check that still fails, or manual tests (section 5).
+check that still fails, or manual tests (section 6).
 
-**When the steps are done**, stop and hand the branch over for review:
+**When the last step that changes code is done**, have it reviewed (section 5), then stop and hand the branch over:
 
 - each step with its commit, the files changed and what each change does;
 - the tests and checks run, with their results;
 - deviations from the plan, or "none";
+- the review: its rounds, what was fixed, and each note left as it is, with why;
 - what is left: the manual tests, the final check.
 
 Changes the user asks for are new commits on the branch, with the checks they touch run again. A commit already made is
 never amended or rebased unless the user says so.
 
-## 5. Manual tests
+## 5. The review
+
+After the last step that changes code, before the manual tests, so that nothing is tested on the device twice:
+
+1. Everything is committed (`git status --short`). Run the `banana-reviewer` agent (`.claude/agents/banana-reviewer.md`,
+   the Agent tool's `subagent_type`) with only the feature and the branch: "Review <NNNN>-<name> on
+   k/<NNNN>-<name>". No explanation of the change, no list of what to look at: it reads the plan and the code itself.
+   While it runs, don't change the branch or run tests.
+2. Put its report into `.workspace/<NNNN>-<name>/review.md` word for word (the file starts with
+   `# <NNNN> <Feature>: reviews`, each round a section) and commit it: `<Feature>: review, round <n>`.
+3. Check each *must fix* in the code. Fix it in a commit of its own, with the check that would have caught it, and add
+   under the finding what was done (`*Done*: ...`), in the same commit. One you believe is wrong isn't passed over: say
+   why under it (`*Not changed*: ...`), and tell the user. *Notes* are yours to weigh: fix, or say why not, the same
+   way. A fix that departs from the plan is a deviation (section 3).
+4. After fixing a *must fix*, run a second round. **At most two rounds**: if must-fix findings remain after the second,
+   stop and hand over to the user.
+
+Code changed after a passed review (a manual test that failed, a change the user asked for) is reviewed again, the same
+way, before the final check. A change of documents or outcomes alone isn't.
+
+## 6. Manual tests
 
 The plan's manual tests usually need an image built from the branch (`make rgds`, `make rgds-plus`), which the user
 builds and flashes, or that you build when the user asks (it takes over an hour; run it in the background). When the
@@ -115,7 +138,7 @@ plan reaches them:
   its notes, dated, with the image's version and the commit it was built from. That change is committed
   like a step (`<Feature>: M3's outcome on the RG DS Plus`), unless it goes into the final check's commit.
 
-## 6. The final check
+## 7. The final check
 
 The plan's last step. Run everything it lists and record the results; it changes no code:
 
@@ -128,13 +151,14 @@ The plan's last step. Run everything it lists and record the results; it changes
   baseline, recorded as a deviation). Renders taken in different minutes differ in the clock: compare in the same
   minute.
 - `kiwami/DEPENDENCIES.md`, `docs/FORK.md`, `docs/ARCHITECTURE.md`, `CLAUDE.md` up to date with the feature.
+- `review.md`'s last round is *passed*, or the user has settled what it left open, and no code changed after it.
 - Every acceptance criterion met: each listed by at least one automated or manual test, and those passed.
 
 If anything fails, say so plainly first, and stop: the user decides whether to fix it in a new step, change the plan
 or accept it. When it all holds, mark the final check done in *Progress* and commit `plan.md`
 (`<Feature>: the final check done`, the body saying what passed and what was compared with what).
 
-## 7. The pull request
+## 8. The pull request
 
 After the final check is committed, ask the user whether they approve the branch and whether to push it. On their yes,
 `git push -u origin k/<NNNN>-<name>` (check that `origin` is this fork; never with force), then give the user the pull

@@ -243,6 +243,13 @@ gshot rows; wait 300; ariafeed @G/noring.ram; gshot noring; gtouch 85 75; gshot 
     says noring "3 of 120"; says noring "1/55"; says noring "Bullet 24"; says noring "x2"; silent rows "Bullet [0-9]"
     says guardian "Guardian 0"; says guardian "Owned: 1"; says guardian "Study"; says guardian "It lay in the castle: no enemy leaves it."; says guardian "2 a second"; silent guardian "Chance|1 in"
     says map "Room picked"; says map "Study"; says back "Guardian 0"
+    # a room never been in isn't given away: its enemy met elsewhere lights the area alone, or picks the room of its that
+    # was visited; and the one open closes when a save of the other mode is loaded where it wasn't visited
+    run unseen "$ON" "$OPEN; ariafeed @G/met.ram; $SOULS; gshot first; $(drags 110 390 110 134 3); gshot rows; gtouch 110 174; gshot soul; gtouch 326 382; gshot map; $SOULS; gshot back; gtouch 110 242; gshot other; gtouch 326 382; gshot visited; \
+wait 300; ariafeed @G/noring.ram; $SOULS; gshot kinds; gtouch 85 75; gshot guardian; gtouch 326 382; gshot picked; gtouch 533 162; gshot open; wait 300; ariafeed @G/julius-new.ram; gshot julius"
+    says soul "Bullet 24"; says soul "Study"; says map "You are here"; silent map "Room picked"
+    says other "Bullet 26"; says visited "Room picked"; says visited "Dance Hall"; says visited "Room 0, visited"
+    says picked "Study"; says picked "Room 0, visited"; says open "Study, room 0"; says julius "Room 0, not visited"; says julius "Opens once you have been"; silent julius "Exits|Look inside"
     run soul "$ON\nkiwami_aria_spoilers = all" "$OPEN; ariafeed @G/noring.ram; $SOULS; gshot first; $(drags 110 390 110 134 3); gshot rows; gtouch 110 174; gshot picked; wait 300; ariafeed @G/ring.ram; gshot ring; \
 gtouch 135 75; gshot enchanted; gtouch 185 75; gshot abilities; gtouch 110 262; gshot ability"
     says first "Bullet 0"; says first "What Bullet 0 does, by pressing Down + Jump."; says first "Chance a kill"; # (its rate 8, Luck 34: 6 of 94, with the ring 14, a second one 3)

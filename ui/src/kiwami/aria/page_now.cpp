@@ -23,7 +23,7 @@ namespace banana::kiwami::aria
 
 	void Pages::openNow(int area) { show(Page::NOW); nowArea = area; }
 
-	// a place on the map: the room where everything is shown, or it was come to anyway; else its area
+	// a place on the map: the room itself where it may be told (everything is shown, or it was been in), else its area
 	void Pages::showOnMap(int room, bool exact)
 	{
 		if (room < 0) return;

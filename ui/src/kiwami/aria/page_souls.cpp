@@ -90,26 +90,28 @@ namespace banana::kiwami::aria
 			c.text(value, true, 14, 300, y, p.ink, true, 312);
 			y += 22;
 		};
-		int room = -1;			// where it can be had: a room within reach before another
-		bool exact = d.spoilers == Spoilers::ALL;
+		// where it can be had, for the map: a room that may be told before one whose area alone may, then one within reach.
+		// A room is told once it was been in and what is there is known, or where everything is shown
+		int room = -1, worth = -1;
+		bool exact = false;
+		const auto offer = [&](int r, bool there)
+		{
+			const bool told = d.spoilers == Spoilers::ALL || (there && (r == s.room || roomSeen(r)));
+			const int w = told * 2 + (d.reach && d.reach->rooms[(size_t)r]);
+			if (w > worth) worth = w, room = r, exact = told;
+		};
 		std::string from;
 		std::vector<int> rooms;
 		if (u.placed >= 0)
 		{
-			room = rom.placed[(size_t)u.placed].room;
-			if (room >= 0) rooms.push_back(room);
-			exact |= many > 0;
+			const int r = rom.placed[(size_t)u.placed].room;
+			if (r >= 0) { rooms.push_back(r); offer(r, many > 0); }
 		}
 		for (int e : u.enemies)
 		{
 			const std::string name = enemyLabel(e, s, rom, d.spoilers);
 			if (name != UNKNOWN || from.empty()) from += (from.empty() ? "" : ", ") + name;
-			exact |= met(e, s, rom);
-			for (int r : rom.enemies[(size_t)e].rooms)
-			{
-				rooms.push_back(r);
-				if (room < 0 || (d.reach && d.reach->rooms[(size_t)r] && !d.reach->rooms[(size_t)room])) room = r;
-			}
+			for (int r : rom.enemies[(size_t)e].rooms) { rooms.push_back(r); offer(r, met(e, s, rom)); }
 		}
 		fact("From", from);
 		fact("Where", areasOf(rooms));

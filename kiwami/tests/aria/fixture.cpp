@@ -32,8 +32,8 @@ int main(int argc, char** argv)
 		{ 1100, 180, ENT_ITEM, GOLD, 0, 55, 4 }, { 1500, 180, ENT_ITEM, ARMOR, 0, 56, 30 } }, {}, false, false };
 	for (int i = 0; i < 12; i++) wide.entities.push_back({ (int16_t)(200 + 300 * i), 180, ENT_ENEMY, (uint8_t)(20 + i), 0, 0, 0 });
 	rooms.push_back(wide);
-	// (the first of the castle's bosses, until its bit 11 is set)
-	rooms.push_back({ 3, 48, 2, 1, 16, false, { { 6, 1, 0 } }, { { 90, 3000, ENT_ITEM, 2, 0, 51, 3 }, { 120, 400, ENT_OBJECT, OBJ_BOSS_SPAWNER, 0, 33, 11 } }, {}, false, false });
+	// (the first of the castle's bosses, until its bit 11 is set; and an enemy of the widest room)
+	rooms.push_back({ 3, 48, 2, 1, 16, false, { { 6, 1, 0 } }, { { 90, 3000, ENT_ITEM, 2, 0, 51, 3 }, { 120, 400, ENT_OBJECT, OBJ_BOSS_SPAWNER, 0, 33, 11 }, { 60, 2000, ENT_ENEMY, 26, 0, 0, 0 } }, {}, false, false });
 	for (int a = 4; a < REALM; a++)		// a row of small rooms past the boss, two items in each (no area is empty in the game)
 	{
 		const uint16_t flag = (uint16_t)(60 + 2 * (a - 4)), item = (uint16_t)(10 + 2 * (a - 4));
@@ -92,6 +92,8 @@ int main(int argc, char** argv)
 	moment("castle", castle);
 	moment("walk", [&](madeup::Ram& r) { castle(r); at(r, 300, 100); });
 	moment("beaten", [&](madeup::Ram& r) { castle(r); r.w16(0x37E, 1 << 11); });
+	// two enemies beaten, the widest room, where both are, never been in; the second one's other room has been
+	moment("met", [&](madeup::Ram& r) { gear(r); see(r, 2, 20); see(r, 48, 10); r.w8(0x133A0 + 3, 1 << 0 | 1 << 2); });
 	const auto souls = [&](madeup::Ram& r) { castle(r); r.w8(0x13354, 1); r.w8(0x1336E, 1); };		// (Flying Armor and Undine)
 	moment("souls", souls);
 	moment("ring", [&](madeup::Ram& r) { souls(r); r.w8(0x1326D, 40); r.w8(0x1331C + 12, 0x02); r.w8(0x133A0 + 7 / 8, 1 << 7); });	// (Bullet 24 twice, enemy 7 beaten)
@@ -119,6 +121,7 @@ int main(int argc, char** argv)
 	// Julius, with one boss beaten, and hurt; Boss Rush before its first fight, in two moments of one, and after it
 	const auto julius = [&](madeup::Ram& r) { castle(r); r.w8(0x13266, 1); r.w16(0x37E, 1 << 11); };
 	moment("julius", julius);
+	moment("julius-new", [&](madeup::Ram& r) { gear(r); r.w8(0x13266, 1); });		// (nothing of the castle seen)
 	moment("julius-hurt", [&](madeup::Ram& r) { julius(r); r.w16(0x1327A, 60); });
 	moment("julius-fight", [&](madeup::Ram& r) { julius(r); r.w32(0x42C, 2); foe(r, 2, 0x6A, 90); });
 	const auto rush = [](madeup::Ram& r, uint32_t clock, uint32_t best) { r.w8(0x4CC, 1); r.w8(0x9E, 77); r.w32(0xAC, 7654321); r.w32(0x1260, clock); r.w32(0xB0, best); };

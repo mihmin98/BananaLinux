@@ -58,6 +58,10 @@
    - When it goes wrong: an enemy is beaten in one room and also lives in another, not visited, that comes earlier in the ROM's list. A tap on its soul, then on *Show on the map*, outlines the other room, even when a visited one has the enemy too.
    - Seen headless with the tests' made-up game, spoilers hidden, enemy 24 beaten and no cell visited: the map outlines the 16 cells of the Study's room, with "Room picked, Study, Room 0, not visited" beside it.
    - `aria-ui.sh` has no case of a met enemy whose room wasn't visited.
+   - *Done*: a room is told only when it was been in and what is there is known, or with *Show everything*. Of a soul's
+     rooms, one that may be told goes first; with none, the area alone is lit. `aria-ui.sh`'s `unseen` has an enemy met
+     elsewhere (the outline seen before the fix) and one with a second room that was visited. Found with it, and closed
+     too: a room open on Map stayed open when a state of the other mode was loaded where it wasn't visited.
 
 **Notes**
 

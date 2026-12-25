@@ -60,9 +60,9 @@ namespace banana::kiwami::aria
 		if (has(Page::ENEMIES) || beforeFight) changed |= followFight(old && old->bossFight, playing() && d.state->bossFight);
 		if (!playing()) foe.reset();
 		else if (followFoes(old, *d.state) && (page == Page::ENEMIES || page == Page::RUSH)) changed = true;
+		if (playing() && roomOpen >= 0 && !canOpen(roomOpen)) roomOpen = -1;		// (another save, where it hasn't been visited)
 		if (changed) return true;
 		if (mode(d) == Mode::WAITING) return d.noMemory != was.noMemory;
-		if (roomOpen >= 0 && !canOpen(roomOpen)) roomOpen = -1;		// (another save, where it hasn't been visited)
 		return !looksSame(*was.state, *d.state);
 	}
 

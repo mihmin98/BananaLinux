@@ -69,26 +69,33 @@ Wait for the answers. Skip the round only when nothing is open, and say why in t
 
 ### 3. The GitHub issue
 
-Write the issue's text, ready to paste into GitHub's form, in two separate blocks:
+Write the issue's text and show it to the user, in two separate blocks:
 
 - a **title** in the repository's prose style (plain descriptive English, no conventional-commit prefix), in a
   plain code block of its own;
 - a **description**: what and why, in a few short paragraphs, plus what is out of scope if that was decided. It is
   written as GitHub Markdown (code spans for paths, settings, endpoints and commands; lists where they help) and given
-  in a ```` ```markdown ```` code block, so it is pasted with its formatting as is. No "Title:" or "Description:" labels
-  inside the blocks.
+  in a ```` ```markdown ```` code block. No "Title:" or "Description:" labels inside the blocks.
 
 Neither refers to upstream's or another repository's issues and pull requests (no `<owner>/<repo>#12`, `GH-12` or
 link to one), nor `@` mentions their people: GitHub would show the fork's issue on theirs (`CLAUDE.md`, *This fork*).
 Upstream's work is named by what it does, or by its commit's short SHA.
 
-Propose the feature's `<name>`. Then **stop and wait**: the user creates the issue by hand on this fork (not upstream;
-`gh` isn't used) and replies with the number. If the issue already existed, check its text against what step 2 settled
-and offer an updated text if it no longer matches.
+Propose the feature's `<name>`. Ask the user (`AskUserQuestion`) whether the text and the name are right. On their yes,
+create it on this fork, never upstream, with the description in a file in the scratchpad:
 
-When the user replies, create the branch: `git switch -c k/<NNNN>-<name> kiwami`. First `git status --short`: with
-modified or staged files, ask what to do with them, since the switch would carry them along. If the branch already
-exists, switch to it instead.
+```sh
+gh issue create --repo <owner>/<repo> --title '<title>' --body-file <file>
+```
+
+`<owner>/<repo>` is from `git remote get-url origin`. Its answer is the issue's link, whose last part is the number:
+tell the user both. If the issue already existed, check its text against what step 2 settled, and when it no longer
+matches, show the new text and update it the same way (`gh issue edit <n> --repo <owner>/<repo>`). If `gh` is refused,
+the user creates the issue by hand from the text and replies with the number.
+
+Then create the branch: `git switch -c k/<NNNN>-<name> kiwami`. First `git status --short`: with modified or staged
+files, ask what to do with them, since the switch would carry them along. If the branch already exists, switch to it
+instead.
 
 ### 4. Deep analysis
 
@@ -193,8 +200,8 @@ unpacked into RAM).
 
 - Ask with `AskUserQuestion` whenever unsure, before and after the deep analysis; never assume an answer to avoid
   asking.
-- Never change anything but the report; never create the issue yourself. In git, only create the feature's
-  branch and commit the report on it.
+- Never change anything but the report; in git, only create the feature's branch and
+  commit the report on it; on GitHub, only the feature's own issue.
 - Every finding is backed by a `path:line`; facts (what the code does) are kept apart from guesses.
 - Every checklist row is checked or marked n/a.
 - Every oversight and suggestion has a decision, or is an open question.

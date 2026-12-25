@@ -1,6 +1,6 @@
 ---
 name: banana-develop
-description: Third stage of a BananaLinux fork (kiwami) feature. Implements the approved plan in .workspace/<NNNN>-<name>/plan.md written by banana-architect, step by step - implements each step, runs its tests, marks it done in the plan's progress table and commits it, then goes on to the next, has the banana-reviewer agent review the branch, and hands it to the user. Also runs the manual tests' log analysis, the final check, and gives the pull request's text. Use when the user wants to implement, develop or code a planned feature, or says "next step", "continue the plan", "go on".
+description: Third stage of a BananaLinux fork (kiwami) feature. Implements the approved plan in .workspace/<NNNN>-<name>/plan.md written by banana-architect, step by step - implements each step, runs its tests, marks it done in the plan's progress table and commits it, then goes on to the next, has the banana-reviewer agent review the branch, and hands it to the user. Also runs the manual tests' log analysis, the final check, and opens the pull request. Use when the user wants to implement, develop or code a planned feature, or says "next step", "continue the plan", "go on".
 user-invocable: true
 disable-model-invocation: false
 argument-hint: "<NNNN> or <NNNN>-<name> [step number] (the step defaults to the first one not done)"
@@ -24,8 +24,8 @@ planned.
 Read `CLAUDE.md` and `docs/FORK.md` first if they aren't already in your context. Their rules bind every step: the
 fork's code in its own files, upstream's files changed only for a `kiwami:` hook with no reformatting around it,
 changed behaviour behind a setting defaulting to upstream's, dependencies in `kiwami/DEPENDENCIES.md` in the same
-commit, and git used as its *Git* section says: you commit on the feature's branch, push it only once the user has
-approved it, and never merge.
+commit, and git and `gh` used as *Git and GitHub* says: you commit on the feature's branch, push it and open its pull
+request only once the user has approved it, and merge that only on a yes of its own.
 
 ## Workspace
 
@@ -160,30 +160,37 @@ or accept it. When it all holds, mark the final check done in *Progress* and com
 
 ## 8. The pull request
 
-After the final check is committed, ask the user whether they approve the branch and whether to push it. On their yes,
-`git push -u origin k/<NNNN>-<name>` (check that `origin` is this fork; never with force), then give the user the pull
-request's text, ready to paste into GitHub's form, in two separate blocks:
+After the final check is committed, show the user the pull request's text, and ask whether they approve the branch. On
+their yes, push it and open the pull request, without asking again:
 
-- a **title** in the repository's style (it becomes the merge commit's subject, e.g. `7z ROMs: .7z games listed and
-  played on the seven cartridge systems`), in a plain code block of its own;
-- a **description**: what the feature does, how, what was tested on which board, anything left for later, ending with
-  `Closes #<issue>`. It is written as GitHub Markdown (a `##` heading for each part, lists, code spans for paths,
-  settings and commands, **bold** for what the reader must not miss) and given in a ```` ```markdown ```` code block,
-  so it is pasted with its formatting as is.
+- its **title** in the repository's style (e.g. `7z ROMs: .7z games listed and played on the seven cartridge systems`);
+- its **description**: what the feature does, how, what was tested on which board, anything left for later, ending with
+  `Closes #<issue>`. GitHub Markdown: a `##` heading for each part, lists, code spans for paths, settings and commands,
+  **bold** for what the reader must not miss. No AI attribution lines. It goes in a file in the scratchpad.
 
-No "Title:" or "Description:" labels inside the blocks, and no AI attribution lines. Give the **link** that opens the
-pull request with this fork's `kiwami` as its base and the feature's branch as its head:
-
-```
-https://github.com/<owner>/<repo>/compare/kiwami...k/<NNNN>-<name>
+```sh
+git push -u origin k/<NNNN>-<name>
+gh pr create --repo <owner>/<repo> --base kiwami --head k/<NNNN>-<name> --title '<title>' --body-file <file>
 ```
 
-with the owner and repository taken from `git remote get-url origin` (`git@github.com:<owner>/<repo>.git` or
-`https://github.com/<owner>/<repo>.git`). Remind the user:
+`<owner>/<repo>` is this fork, from `git remote get-url origin`: without `--repo`, `gh` can open the pull request on
+upstream's repository. Check that the link it answers is the fork's, and give it to the user. If `gh` is refused, give
+the user the title, the description in a ```` ```markdown ```` block, and the link that opens the form with the right
+base: `https://github.com/<owner>/<repo>/compare/kiwami...k/<NNNN>-<name>`.
 
-- the base must be this fork's `kiwami`, not upstream's repository (GitHub defaults to the parent; the link sets it);
-- merge with "Create a merge commit" (not squash or rebase), so the step commits that *Progress* names stay in the
-  history.
+This fork doesn't use GitHub's CI (`CLAUDE.md`, *Working on a change*): there are no checks to wait for. A correction
+made after the pull request is open is a new commit, and pushing it needs the user's yes, as any push.
+
+**The merge** needs the user's yes, asked with the link and what the final check's runs showed:
+
+```sh
+gh pr merge <n> --repo <owner>/<repo> --merge --match-head-commit <the branch's full SHA>
+```
+
+`--merge` makes the merge commit, so the step commits that *Progress* names stay in the history: never `--squash`,
+`--rebase`, `--admin` or `--auto`, nor `--delete-branch` (deleting a branch is asked for apart). Then check that the
+pull request is merged and the issue closed, and bring the local branch up to date: `git switch kiwami` and `git pull
+--ff-only origin kiwami`. If that isn't a fast-forward, stop and tell the user.
 
 ## Commit messages
 
@@ -218,6 +225,6 @@ a line that already has 7z is left alone.
 - One step, one commit, in the plan's order; stop where section 4 says, and at the end for the user's review.
 - Every step leaves the tree building and its tests passing; never weaken a test to get there.
 - Each step marks its own *Progress* row in its own commit.
-- Commit only the step's files, on the feature's branch; push only on the user's yes; never merge, amend, rebase,
-  stash or reset.
+- Commit only the step's files, on the feature's branch; push and merge the pull request only on the user's yes; never
+  merge locally, amend, rebase, stash or reset.
 - Report failures as they are, with the command and its output; don't loop on them, let the user decide.

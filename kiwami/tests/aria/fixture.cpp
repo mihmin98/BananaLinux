@@ -106,6 +106,16 @@ int main(int argc, char** argv)
 		for (uint32_t i = 0; i < 18; i++) r.w8(0x1336E + i, 0x11);
 		r.w8(0x13396, 0x3F);
 	});
+	// enemies in the room, in the slots of the game's memory; a fight with the castle's first boss, whose table says 133
+	const auto foe = [](madeup::Ram& r, uint32_t slot, uint32_t enemy, uint32_t hp)
+	{
+		const uint32_t a = 0x4E4 + 0x84 * (0x1B + slot);
+		r.w32(a, 0x08002001 + 16 * enemy); r.w8(a + 0x36, enemy); r.w16(a + 0x34, hp);
+	};
+	moment("foes", [&](madeup::Ram& r) { souls(r); foe(r, 3, 24, 124); foe(r, 4, 25, 125); });
+	moment("hit", [&](madeup::Ram& r) { souls(r); foe(r, 3, 24, 124); foe(r, 4, 25, 50); });
+	for (const auto& [name, hp] : { std::pair("fight", 133u), std::pair("half", 60u), std::pair("low", 10u), std::pair("dead", 0xFFF0u) })
+		moment(name, [&, hp = hp](madeup::Ram& r) { castle(r); r.w32(0x42C, 2); foe(r, 2, 33, hp); foe(r, 6, 40, 140); });
 	moment("step", [&](madeup::Ram& r) { castle(r); at(r, 40, 100); });	// (within the first screen)
 	moment("broken", [&](madeup::Ram& r) { castle(r); r.bit(0x33C, 5); });
 	moment("picked", [&](madeup::Ram& r) { castle(r); r.bit(0x360, 20); });	// (the first room's item)

@@ -15,7 +15,7 @@ namespace banana::kiwami::aria
 		Data d;
 		if (host->take(d) && pages->setData(d)) changed = true;
 		if (pages->update(now)) changed = true;
-		host->want(pages->wantsEnemies());
+		host->want(onPages && pages->wantsEnemies());
 		return changed;
 	}
 

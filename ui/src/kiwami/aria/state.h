@@ -67,6 +67,10 @@ namespace banana::kiwami::aria
 
 	State parse(const Memory& m, const Rom& rom);
 
+	// who a boss fight is with: the castle's boss, or else the enemy with the most HP by its table; null when none is read.
+	// (One of several slots, as Legion's parts, is told by the slot with the most left.)
+	const Foe* bossFoe(const State& s, const Rom& rom);
+
 	constexpr int MAX_LEVEL = 99;
 	uint32_t expForLevel(int level);				// the experience a level starts at
 
@@ -76,6 +80,8 @@ namespace banana::kiwami::aria
 	// leaves it
 	struct Odds { int hits = 0, range = 1; };
 	Odds soulOdds(const Enemy& e, int luck, bool owned, bool ring, bool hard);
-	constexpr int SOUL_EATER_RING = 40;				// in the armor's table
+	constexpr int SOUL_EATER_RING = 40, RARE_RING = 39;	// in the armor's table
+	// and of the item it can leave (0 or 1: Enemy::drop), when it left no soul
+	Odds dropOdds(const Enemy& e, int which, int luck, bool rareRing);
 	int kills(const Odds& o);						// on average, rounded up; 0 when there is no chance
 }

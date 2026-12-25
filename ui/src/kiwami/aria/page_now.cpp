@@ -149,7 +149,7 @@ namespace banana::kiwami::aria
 					const std::string from = enemyLabel(h->enemy, s, rom, d.spoilers), area = lang::tr(areaName(areaOf(h->room)));
 					c.text(from == UNKNOWN ? area : from + ", " + area, false, 12, 396, y + 24, p.muted, true, 210);
 				}
-				c.hit(386, y, 230, 46, [this, h = *h] { huntTapped(h); });
+				c.hit(386, y, 230, 46, [this, enemy = h->enemy] { openEnemy(enemy); });
 				y += 46;
 			}
 			c.endList(id);
@@ -157,6 +157,4 @@ namespace banana::kiwami::aria
 		if (tip) c.text(ring->name + " " + lang::tr("worn: more souls"), false, 12, 394, 393, p.muted, true, 224);
 	}
 
-	// where the enemy is; its room only when it isn't a surprise any more
-	void Pages::huntTapped(const Now::Hunt& h) { showOnMap(h.room, d.spoilers == Spoilers::ALL || met(h.enemy, *d.state, *d.rom)); }
 }

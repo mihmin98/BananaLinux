@@ -120,6 +120,26 @@ namespace banana::kiwami::aria
 		return B;
 	}
 
+	const Foe* bossFoe(const State& s, const Rom& rom)
+	{
+		const auto weight = [&](const Foe& f)
+		{
+			const bool boss = std::any_of(bosses().begin(), bosses().end(), [&](const Boss& b) { return b.enemy == f.enemy; });
+			return std::tuple(boss, rom.enemies[(size_t)f.enemy].hp, f.hp < 0x8000 ? f.hp : 0);
+		};
+		const Foe* best = nullptr;
+		for (const Foe& f : s.foes) if (!best || weight(f) > weight(*best)) best = &f;
+		return best;
+	}
+
+	// (the second item is picked one time in four, with the Rare Ring three in eight; then it is 4 in its range, or 8)
+	Odds dropOdds(const Enemy& e, int which, int luck, bool rareRing)
+	{
+		if (e.drop[which] < 0) return {};
+		const int second = rareRing ? 3 : 2, picked = which ? second : 8 - second;
+		return { picked * (rareRing ? 8 : 4), 8 * std::max(e.dropRate[which] * 4 + 16 - (luck >> 4), 16) };
+	}
+
 	Odds soulOdds(const Enemy& e, int luck, bool owned, bool ring, bool hard)
 	{
 		if (e.soul < 0) return {};

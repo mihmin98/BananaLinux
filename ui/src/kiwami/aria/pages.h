@@ -4,13 +4,14 @@
 // page's drawing is in a file of its own (page_*.cpp).
 #include "draw.h"
 #include "host.h"
+#include <optional>
 #include <string>
 #include <tuple>
 #include <vector>
 
 namespace banana::kiwami::aria
 {
-	enum class Page : uint8_t { MAP, NOW, SOULS, GEAR, COUNT };
+	enum class Page : uint8_t { MAP, NOW, SOULS, ENEMIES, GEAR, COUNT };
 
 	class Pages
 	{
@@ -29,7 +30,7 @@ namespace banana::kiwami::aria
 
 		void show(Page p);
 		std::string name() const;			// (tests) the page shown, "Waiting" without a game under way
-		bool wantsEnemies() const { return false; }		// the enemies' slots of the game's memory are looked at
+		bool wantsEnemies() const;			// the enemies' slots of the game's memory are looked at
 
 	private:
 		struct Tab { Page page; const char* name; void (Pages::*draw)(); };
@@ -77,7 +78,6 @@ namespace banana::kiwami::aria
 		// Now (page_now.cpp)
 		void now();
 		void openNow(int area);					// -1: the whole castle
-		void huntTapped(const Now::Hunt& h);
 		void showOnMap(int room, bool exact);	// the room, or only its area
 		std::string roomName(int room) const;	// "The Arena, room 12"
 		int nowArea = -1;
@@ -87,6 +87,18 @@ namespace banana::kiwami::aria
 		void openSoul(int soul);
 		std::string areasOf(const std::vector<int>& rooms) const;
 		int soulKind = 0, soulPicked = 0;		// (Rom::souls' index)
+
+		// Enemies (page_enemies.cpp)
+		void enemies();
+		void openEnemy(int enemy);
+		void rowShown(int enemy);				// the list scrolled for it to be in sight
+		bool followFoes(const State* was, const State& s);
+		bool followFight(bool was, bool is);
+		int enemyPicked = 0;					// Rom::enemies' index
+		bool enemyFollow = true;				// it is the boss fought, or the one last hit, until another is picked
+		std::optional<Foe> foe;					// that one
+		struct Before { Page page; int room, area; };
+		std::optional<Before> beforeFight;		// what a fight took the place of
 
 		// Gear (page_gear.cpp)
 		void gear();

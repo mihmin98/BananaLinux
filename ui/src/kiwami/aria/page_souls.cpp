@@ -137,5 +137,6 @@ namespace banana::kiwami::aria
 			if (!many) row(lang::tr("For a second one"), odds(true, ring), c.warn());
 		}
 		if (room >= 0) c.button("Show on the map", true, 236, 364, 180, 36, [this, room, exact] { showOnMap(room, exact); });
+		if (!u.enemies.empty()) c.button("The enemy", false, 424, 364, 188, 36, [this, enemy = u.enemies[0]] { openEnemy(enemy); });
 	}
 }

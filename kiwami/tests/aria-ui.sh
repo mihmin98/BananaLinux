@@ -62,7 +62,7 @@ cell() { is "$1" "$(awk -v c="$2" 'BEGIN { print 21 + 8 * c + 7.2 }')" "$(awk -v
 near() { is "$1" "$(awk -v c="$2" -v o="$4" 'BEGIN { print 20 - o + 16 * c + 14.4 }')" "$(awk -v c="$3" -v o="$5" 'BEGIN { print 66 - o + 16 * c + 14.4 }')" "$6" "near, cell $2,$3"; }
 # a tap on one of the tabs
 tab() {
-    set -- "$1" Map Now Souls Gear
+    set -- "$1" Map Now Souls Enemies Gear
     n=$(($# - 1)) i=0 t=$1
     while [ "$2" != "$t" ]; do shift; i=$((i + 1)); done
     echo "gtouch $((18 + (604 * (2 * i + 1)) / (2 * n))) 448"
@@ -203,7 +203,7 @@ gtouch 200 170; gshot item; gtouch 530 235; gshot area; gtouch 447 28; gshot all
     run nowall "$ON\nkiwami_aria_spoilers = all" "$OPEN; ariafeed @G/souls.ram; $NOW; gshot now; gtouch 200 170; gshot item; $NOW; gshot tabs2; gtouch 200 78; gshot boss; $NOW; gshot tabs3; gtouch 480 170; gshot soul"
     drawn=$(texts now | tr '\n' '|')
     case $drawn in *"|A boss to beat: Enemy 33|Dance Hall, room 0|In the castle|6|equip Guardian 0|Ability 4|Study, room 0|Guardian 0|Study, room 0|Weapon 5|"*"|equip Enchanted 0|Armor 30|Study, room 0|500 gold|Study, room 0|Souls|13|1 in "*) ;; *) bad "with names: $drawn";; esac
-    says now "Bullet 24"; says now "Enemy 24, Study"; says item "Room picked"; says item "Study"; says boss "Dance Hall"; says boss "Room 0, not visited"; says soul "Room picked"
+    says now "Bullet 24"; says now "Enemy 24, Study"; says item "Room picked"; says item "Study"; says boss "Dance Hall"; says boss "Room 0, not visited"; says soul "Enemy 24"; says soul "Study"; says soul "Item 24"
 
     # Souls: each colour's count, a soul missing and not met, owned twice, lying in the castle; the odds of one with the
     # Soul Eater Ring worn and not, and for another; where it is on the map
@@ -221,6 +221,29 @@ gtouch 135 75; gshot enchanted; gtouch 185 75; gshot abilities; gtouch 110 262; 
     drawn=$(texts picked | tr '\n' '|'); case $drawn in *"|Bullet 24|Bullet|What Bullet 24 does"*"|From|Enemy 24|Where|Study|MP|29|Chance a kill|Another one, now|1 in 31|Armor 40 worn|1 in 9|Show on the map|"*) ;; *) bad "the soul picked: $drawn";; esac
     silent ring "Armor 40 worn"; says ring "Another one, now"; differ picked ring
     says enchanted "Enchanted 0"; says ability "Ability 4"; says ability "Not owned"; says ability "It lies in the castle: no enemy leaves it."; silent ability "MP"
+
+    # a boss's fight takes the page, with its HP, and its end gives back the one before, unless another was picked; the
+    # enemies are read from the game's memory only then, and while their page shows
+    run fight "$ON" "$OPEN; ariafeed @G/castle.ram; $NOW; gshot now; wait 600; ariafeed @G/castle.ram; wait 600; ariafeed @G/fight.ram; gshot start; wait 600; ariafeed @G/fight.ram; gshot full; \
+wait 600; ariafeed @G/fight.ram; wait 600; ariafeed @G/half.ram; gshot half; wait 600; ariafeed @G/low.ram; gshot low; wait 600; ariafeed @G/dead.ram; gshot dead; wait 600; ariafeed @G/picked.ram; gshot over; \
+wait 600; ariafeed @G/picked.ram; wait 600; ariafeed @G/fight.ram; $GEAR; wait 600; ariafeed @G/half.ram; wait 600; ariafeed @G/castle.ram; wait 600; ariafeed @G/castle.ram; $(tab Enemies); wait 600; ariafeed @G/castle.ram"
+    drawn=$(grep -o 'ariafeed .*' "$log" | sed 's/asked 7,/few,/; s/asked [0-9]*,/many,/; s/ariafeed //; s/view pages://' | tr '\n' ';')
+    [ "$drawn" = "castle.ram: few, drawn, Map;castle.ram: few, nothing new, Now;fight.ram: few, drawn, Enemies;fight.ram: many, drawn, Enemies;fight.ram: many, nothing new, Enemies;\
+half.ram: many, drawn, Enemies;low.ram: many, drawn, Enemies;dead.ram: many, drawn, Enemies;picked.ram: many, drawn, Now;picked.ram: few, nothing new, Now;fight.ram: few, drawn, Enemies;\
+half.ram: many, nothing new, Gear;castle.ram: many, nothing new, Gear;castle.ram: few, nothing new, Gear;castle.ram: many, nothing new, Enemies;" ] || bad "the fight: $drawn"
+    says start "A boss fight"; says full "Fighting Enemy 33"; says full "133 of 133 HP"; says half "60 of 133 HP"; says low "10 of 133 HP"; says dead "0 of 133 HP"; says over "What you can get now"
+    is full 236 108 58d068 "full"; is half 236 108 f8c030 "less than half"; is low 236 108 f06858 "nearly none"; is dead 236 108 "$(at low 600 108)" "none"; is half 600 108 "$(at low 600 108)" "its lost part"
+    # the bestiary: one not met, the one last hit, one picked, and from its soul to Souls and back
+    ENEMIES="gshot tabs; $(tab Enemies)"
+    run enemies "$ON" "$OPEN; ariafeed @G/souls.ram; $ENEMIES; gshot none; wait 600; ariafeed @G/foes.ram; wait 600; ariafeed @G/foes.ram; gshot foes; wait 600; ariafeed @G/hit.ram; gshot hit; gtouch 110 150; gshot picked; \
+wait 600; ariafeed @G/foes.ram; wait 600; ariafeed @G/hit.ram; gshot kept; $ENEMIES; gshot again; gtouch 400 235; gshot soul"
+    says none "0 of 113 enemies beaten"; says none "???"; says none "Not met yet: what it is shows once you have fought it."; silent none "Enemy [0-9]|HP|Slash"
+    [ "$(texts hit | grep -c "^Enemy 25$")" = 2 ] || bad "the enemy hit is not in sight in the list"; says hit "50 of 125 HP"; says hit "Curse"; says hit "Stone"; says hit "Bullet 25, a soul"; says hit "not owned"; says hit "1 in 7"; says hit "Study"; says hit "No"; says picked "???"; same picked kept
+    says again "50 of 125 HP"; says soul "Bullet 25"; says soul "Chance a kill"
+    run bestiary "$ON\nkiwami_aria_spoilers = all" "$OPEN; ariafeed @G/noring.ram; $SOULS; gshot first; $(drags 110 390 110 134 3); gshot rows; gtouch 110 174; gshot soul; gtouch 518 382; gshot enemy; $(drags 110 390 110 90 14); gshot last"
+    drawn=$(texts enemy | tr '\n' '|')
+    case $drawn in *"|Enemy 24|Attack 20, defense 5|124 HP|Weak to|Poison|Resists|Thunder|Leaves|"*"|1 in 31|Bullet 24, a soul|x2|1 in 38|Item 24|not had yet|1 in 134|Weapon 6|not had yet|Where|Study|Beaten before|No|"*) ;; *) bad "an enemy: $drawn";; esac
+    says last "Longest Enemy Name"
 
     # the lists scrolled to their last rows, and no further
     run scroll "$ON" "$OPEN; ariafeed @G/full.ram; $GEAR; gshot top; $(drag 470 390 470 110); gshot down; $(drags 470 390 470 110 12); gshot end; $(drag 470 390 470 110); gshot last"

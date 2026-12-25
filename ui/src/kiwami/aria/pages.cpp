@@ -7,8 +7,8 @@ namespace banana::kiwami::aria
 	const std::vector<Pages::Tab>& Pages::tabs(Mode m)
 	{
 		static const std::vector<Tab> CASTLE = { { Page::MAP, "Map", &Pages::map }, { Page::NOW, "Now", &Pages::now }, { Page::SOULS, "Souls", &Pages::souls },
-				{ Page::GEAR, "Gear", &Pages::gear } },
-			JULIUS = { { Page::MAP, "Map", &Pages::map }, { Page::GEAR, "Gear", &Pages::gear } },
+				{ Page::ENEMIES, "Enemies", &Pages::enemies }, { Page::GEAR, "Gear", &Pages::gear } },
+			JULIUS = { { Page::MAP, "Map", &Pages::map }, { Page::ENEMIES, "Enemies", &Pages::enemies }, { Page::GEAR, "Gear", &Pages::gear } },
 			RUSH = { { Page::GEAR, "Gear", &Pages::gear } }, NONE;
 		return m == Mode::WAITING ? NONE : m == Mode::BOSS_RUSH ? RUSH : m == Mode::JULIUS ? JULIUS : CASTLE;
 	}
@@ -23,6 +23,11 @@ namespace banana::kiwami::aria
 	bool Pages::looksSame(const State& a, const State& b) const
 	{
 		if (page == Page::NOW) return a.mode == b.mode && !nowChanged(a, b) && a.defeated == b.defeated && a.foes == b.foes;
+		if (page == Page::ENEMIES)
+			return a.mode == b.mode && a.hard == b.hard && a.bossFight == b.bossFight && a.defeated == b.defeated && a.dropped[0] == b.dropped[0] &&
+				a.dropped[1] == b.dropped[1] && a.souls == b.souls && a.stats[3] == b.stats[3] && a.accessory == b.accessory &&
+				// (who is there, as an enemy in front of the player is known; the HP that shows is followFoes')
+				std::equal(a.foes.begin(), a.foes.end(), b.foes.begin(), b.foes.end(), [](const Foe& x, const Foe& y) { return x.enemy == y.enemy; });
 		if (page == Page::SOULS && (a.foes != b.foes)) return false;		// (an enemy in front of the player is known)
 		State x = a, y = b;
 		for (State* s : { &x, &y })
@@ -42,18 +47,31 @@ namespace banana::kiwami::aria
 		d = data;
 		const auto mode = [](const Data& e) { return e.rom && e.state ? e.state->mode : Mode::WAITING; };
 		const std::vector<Tab>& ts = tabs(mode(d));
+		const auto has = [&](Page p) { return std::any_of(ts.begin(), ts.end(), [&](const Tab& t) { return t.page == p; }); };
 		if (mode(d) != mode(was))
 		{
 			// another set of pages: its first one, unless the page shown is in it too
-			if (!ts.empty() && std::none_of(ts.begin(), ts.end(), [&](const Tab& t) { return t.page == page; })) show(ts[0].page);
-			return true;
+			if (!ts.empty() && !has(page)) show(ts[0].page);
 		}
+		const State* old = mode(was) != Mode::WAITING ? was.state.get() : nullptr;
+		bool changed = mode(d) != mode(was);
+		if (has(Page::ENEMIES) || beforeFight) changed |= followFight(old && old->bossFight, playing() && d.state->bossFight);
+		if (!playing()) foe.reset();
+		else if (followFoes(old, *d.state) && page == Page::ENEMIES) changed = true;
+		if (changed) return true;
 		if (mode(d) == Mode::WAITING) return d.noMemory != was.noMemory;
 		if (roomOpen >= 0 && !canOpen(roomOpen)) roomOpen = -1;		// (another save, where it hasn't been visited)
 		return !looksSame(*was.state, *d.state);
 	}
 
-	void Pages::show(Page p) { page = p; roomOpen = nowArea = -1; }
+	void Pages::show(Page p) 
+	{
+		page = p;
+		roomOpen = nowArea = -1;
+		enemyFollow = true;
+		if (foe) { enemyPicked = foe->enemy; rowShown(enemyPicked); }
+		beforeFight.reset();
+	}
 
 	std::string Pages::name() const
 	{

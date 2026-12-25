@@ -371,6 +371,12 @@ static void testState()
 	s = stateOf(ram, *rom, true);
 	IS(s.foes.size(), 2);
 	if (s.foes.size() == 2) { IS(s.foes[0].enemy, 21); IS(s.foes[0].hp, 60000); IS(s.foes[1].slot, 45); IS(s.foes[1].hp, 107); }
+	// who a fight is with: the castle's boss, though another has more HP; of several slots of one, that with the most
+	// left; without one of the castle's, the enemy with the most HP by its table
+	CHECK(bossFoe(s, *rom) && bossFoe(s, *rom)->enemy == 21); CHECK(!bossFoe(State(), *rom));
+	const auto fought = [&](int slot, int enemy, int hp) { s.foes.push_back({ slot, enemy, hp }); return *bossFoe(s, *rom); };
+	IS(fought(50, 0x6C, 300).enemy, 0x6C); IS(fought(51, 0x6C, 900).slot, 51); IS(fought(52, 0x6C, 0xFFF0).slot, 51); IS(fought(53, 0x6D, 5000).slot, 53);
+	IS(fought(54, 30, 9000).slot, 53);
 
 	// the two saves, one after the other in the same memory: what the first had doesn't stay
 	for (int i = 0; i < 3; i++)
@@ -402,6 +408,13 @@ static void testOdds()
 	is(soulOdds(merman, 19, true, true, true), 11, 87);
 	is(soulOdds(merman, 19, false, false, true), 7, 87);
 	is(soulOdds(merman, 0, false, false, false), 6, 88);
+	// the items: the first one three times in four, 4 in its rate * 4 + 16 less a sixteenth of Luck; the Rare Ring's part
+	Enemy zombie;
+	zombie.drop[0] = 92; zombie.drop[1] = 33; zombie.dropRate[0] = 20; zombie.dropRate[1] = 30;
+	is(dropOdds(zombie, 0, 34, false), 24, 8 * 94); is(dropOdds(zombie, 1, 34, false), 8, 8 * 134);
+	is(dropOdds(zombie, 0, 0, true), 40, 8 * 96); is(dropOdds(zombie, 1, 0, true), 24, 8 * 136);
+	zombie.dropRate[0] = 1; is(dropOdds(zombie, 0, 999, false), 24, 8 * 16);
+	zombie.drop[1] = -1; is(dropOdds(zombie, 1, 34, false), 0, 1);
 	merman.soulRate = 1;
 	is(soulOdds(merman, 999, false, false, false), 6, 16);		// 8 + 32 - 62: never under 16
 	IS(kills({ 6, 87 }), 15); IS(kills({ 14, 87 }), 7); IS(kills({ 6, 16 }), 3);

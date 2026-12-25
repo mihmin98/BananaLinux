@@ -142,6 +142,10 @@ for f in sys.argv[1:]:
 print('gb-pokemon: %d data files checked' % (len(sys.argv) - 1))
 EOF
 
+# upstream's definition of Castlevania: Aria of Sorrow as the fork corrects it (docs/FORK.md, Upstream's files changed
+# without a hook): this game's souls, bosses and ending, and their Spanish
+python3 -I kiwami/tests/aria-definition.py
+
 # PokeDaisy's reference data (kiwami/data/pokedaisy/, written by pokedaisy-extract.py --reference, checked against its
 # SOURCES above): its LICENSE and NOTICE, every file JSON, none of it in the image's overlay, and none of twenty of the
 # games' species, move and item names (in capitals and in title case) in it or in the image's data, but where a guide

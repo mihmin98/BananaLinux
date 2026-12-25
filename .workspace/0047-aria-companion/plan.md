@@ -127,12 +127,11 @@ page. Each step marks its own row in *Progress*.
     `the Balore soul`.
   - Souls: `Balore (break ice blocks), `, `Doppelganger (gear sets), ` and `Rahab (swim), ` go. *Event souls* gets
     `Undine` at bit 6 and `Giant Bat` at bit 8. *Ability soul flags* `total` 24 becomes 6.
-  - Bosses: `Minotaur` at bit 8, `Man-Eater` at bit 13; the count's mask `0x9CF7` becomes `0xBDF7`, its `total` 11
-    becomes 13.
+  - Bosses: as upstream has them, 11 (*Deviations*, 25 December).
   - `lang/es`: the English keys follow, and their Spanish texts the same way.
   - `docs/FORK.md`: both files in the list of upstream's files changed without a hook, and what to do at a conflict.
 - **Tests**: `aria-definition.py` first, failing on today's files ("names Doppelganger, which has no soul in this
-  game"): no soul of Dawn's is named, the ending's three are right, ten event souls and thirteen bosses at their bits,
+  game"): no soul of Dawn's is named, the ending's three are right, ten event souls and eleven bosses at their bits,
   the mask agrees with the list, every changed English text has its Spanish one. Then `python3
   tools/companions/validate.py -q`, `make test`.
 - **Commit**: `Aria of Sorrow companion: today's definition no longer describes Dawn of Sorrow's souls`
@@ -330,7 +329,7 @@ page. Each step marks its own row in *Progress*.
 
 - **Files**: `ui/src/kiwami/aria/page_progress.cpp` (new), `ui/src/kiwami/aria/pages.{h,cpp}`,
   `kiwami/tests/aria-ui.sh` (changed).
-- **Change**: the five bars, the thirteen bosses (beaten, within reach, `???`), the ending's box: the books found
+- **Change**: the five bars, the eleven bosses (beaten, within reach, `???`), the ending's box: the books found
   while hidden, the three souls and what to do with *Show everything*.
 - **Tests**: `aria-ui.sh`: both saves' numbers, hard against normal item totals, completion above 100%, both spoiler
   settings.
@@ -409,6 +408,12 @@ Notes from the runs (what the logs showed, what was fixed):
 
 Where the implementation turned out different from this plan, why, and what changed (dated).
 
+- **25 December 2026, steps 1 and 13: 11 bosses, not 13.** The plan took Minotaur and Man-Eater for bosses the
+  definition leaves out, because the game has a flag for each. The castle's room lists hold both only as common enemies
+  (no boss parameter, no door that waits for their flags); Man-Eater is a boss in Boss Rush's own rooms alone, and the
+  99% save has neither flag. A count of 13 could never pass 11, so upstream's list, mask and total stay as they are, and
+  Progress lists the same 11. Agreed with the user.
+
 ## Progress
 
 A step is marked done in its own commit, so the commit column holds the subject (a commit can't carry its own hash).
@@ -416,7 +421,7 @@ The agent's reviews, after the last step that changes code, are in `review.md`.
 
 | Step | Status | Commit |
 |---|---|---|
-| 1. Today's definition: right for this game | todo | |
+| 1. Today's definition: right for this game | done | `Aria of Sorrow companion: today's definition no longer describes Dawn of Sorrow's souls` |
 | 2. One dispatcher for the fork's companions | todo | |
 | 3. The ROM's tables | todo | |
 | 4. The game's memory, the odds and what is a spoiler | todo | |

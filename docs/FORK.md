@@ -167,6 +167,15 @@ git grep -n 'kiwami:' -- . ':!kiwami' ':!ui/src/kiwami' ':!.workspace' ':!.claud
 The first list should stay short and the two should agree: a file in the diff with no `kiwami:` in it is a change that
 crept in outside a hook.
 
+**Upstream's files changed without a hook**, because they can't hold a comment (JSON):
+
+- `system/rootfs/usr/share/banana/companions/castlevania-aria-of-sorrow.json` and its Spanish,
+  `lang/es/castlevania-aria-of-sorrow.json` (0047): the texts and lists that described Dawn of Sorrow's souls. The
+  definition is one line, so any change upstream makes to it conflicts in a merge: take upstream's, run
+  `python3 -I kiwami/tests/aria-definition.py` (in `ci.sh`), which names what is still wrong for this game, and correct
+  only that, in as few words as possible; the Spanish keys are the English texts, whole. Once upstream corrects it, the
+  test passes on `main`'s file and this entry goes.
+
 Behaviour that changes what upstream does is behind a setting whose default is upstream's, so with the fork's options
 off the fork behaves, and renders, as `main` does.
 

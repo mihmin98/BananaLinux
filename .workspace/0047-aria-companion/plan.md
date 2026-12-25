@@ -393,16 +393,27 @@ On an RG DS Plus, with an image from the branch, the row On and spoilers Hidden 
 
 | # | Board | Steps | Expected | Logs to collect | Criteria | Outcome |
 |---|---|---|---|---|---|---|
-| M1 | rgds-plus | Start the game in RetroArch with *Game companion* on, then again with it off; load the save | The new pages within a few seconds; waiting until the save is loaded; map and counts as the game's own screens | `banana-ui.log` (`aria companion:` lines), photo of Map and of the game's map | A3, A5, A6, A14 | not run |
-| M2 | rgds-plus | Pick rooms with a finger, zoom, drag, look inside five visited rooms | The room meant is picked; dragging follows; the walls are the game's | photos | A6, A8 | not run |
-| M3 | rgds-plus | Go for three items and two souls Now lists; note anything it lists that can't be reached | Each can be got as it says, and leaves the list within a second | `banana-ui.log` (`room` lines), notes of area and kind | A9 | not run |
-| M4 | rgds-plus | Start a boss fight Now names, win it | The Now line; Enemies by itself, HP falling with each hit; back after; new things on Now | `banana-ui.log`, photo in the fight | A10, A13 | not run |
-| M5 | rgds-plus | Save a state, take an item, load the state; then load another slot | The pages follow within a second each time | `banana-ui.log` | A16 | not run |
-| M6 | rgds-plus | Close the lid for 3 minutes in the castle, open it, play on | The pages go on by themselves | `banana-ui.log`, `/data/banana/logs/sleep.log` | A16 | not run |
-| M7 | rgds-plus | Play 10 minutes with Enemies showing, the game's fps counter on; the same with the row off | The same speed, no stutter | `banana-ui.log`, the fps seen each time | A13, A18 | not run |
-| M8 | rgds-plus | M1 and M4 in BananaFront | As in RetroArch | `banana-ui.log` (the "memory export" line) | A3, A13 | not run |
+| M1 | rgds-plus | Start the game in RetroArch with *Game companion* on, then again with it off; load the save | The new pages within a few seconds; waiting until the save is loaded; map and counts as the game's own screens | `banana-ui.log` (`aria companion:` lines), photo of Map and of the game's map | A3, A5, A6, A14 | quick check |
+| M2 | rgds-plus | Pick rooms with a finger, zoom, drag, look inside five visited rooms | The room meant is picked; dragging follows; the walls are the game's | photos | A6, A8 | skipped |
+| M3 | rgds-plus | Go for three items and two souls Now lists; note anything it lists that can't be reached | Each can be got as it says, and leaves the list within a second | `banana-ui.log` (`room` lines), notes of area and kind | A9 | quick check |
+| M4 | rgds-plus | Start a boss fight Now names, win it | The Now line; Enemies by itself, HP falling with each hit; back after; new things on Now | `banana-ui.log`, photo in the fight | A10, A13 | skipped |
+| M5 | rgds-plus | Save a state, take an item, load the state; then load another slot | The pages follow within a second each time | `banana-ui.log` | A16 | skipped |
+| M6 | rgds-plus | Close the lid for 3 minutes in the castle, open it, play on | The pages go on by themselves | `banana-ui.log`, `/data/banana/logs/sleep.log` | A16 | skipped |
+| M7 | rgds-plus | Play 10 minutes with Enemies showing, the game's fps counter on; the same with the row off | The same speed, no stutter | `banana-ui.log`, the fps seen each time | A13, A18 | skipped |
+| M8 | rgds-plus | M1 and M4 in BananaFront | As in RetroArch | `banana-ui.log` (the "memory export" line) | A3, A13 | skipped |
 
 Notes from the runs (what the logs showed, what was fixed):
+
+- **25 December 2026, image 0.7.0 built from `3ec6e016`, RG DS Plus, a session of 155 s in RetroArch with mGBA.** The
+  user did M1 and M3 and says both looked fine; the others were left out by choice.
+  - **M1, quick check**: with the row on, `banana-ui.log` has `aria companion: Castlevania: Aria of Sorrow`, `confirmed`,
+    then rooms 6/31, 6/19 and 6/7, each with "40 items, 76 souls, 3 bosses within reach". That is exactly what
+    `kiwami/tests/aria/now-49.txt` holds, worked out on the PC from the 49% save, so the device's real memory is read
+    right for the mode, the room, the flags, the items and the souls. *Game companion* was on; off wasn't tried.
+  - **M3, quick check**: on the user's word, for at least one item or soul. The log can't show it: it has a line only when
+    a room is entered, and the counts were still the same at the last one.
+  - **Skipped**: M2 (picking and dragging), M4 (a boss's fight), M5 (states), M6 (sleep), M7 (speed), M8 (BananaFront). The
+    enemies' HP and the fight bit were never read from a running game.
 
 ## Deviations
 

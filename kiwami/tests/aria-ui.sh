@@ -62,7 +62,7 @@ cell() { is "$1" "$(awk -v c="$2" 'BEGIN { print 21 + 8 * c + 7.2 }')" "$(awk -v
 near() { is "$1" "$(awk -v c="$2" -v o="$4" 'BEGIN { print 20 - o + 16 * c + 14.4 }')" "$(awk -v c="$3" -v o="$5" 'BEGIN { print 66 - o + 16 * c + 14.4 }')" "$6" "near, cell $2,$3"; }
 # a tap on one of the tabs
 tab() {
-    set -- "$1" Map Gear
+    set -- "$1" Map Now Gear
     n=$(($# - 1)) i=0 t=$1
     while [ "$2" != "$t" ]; do shift; i=$((i + 1)); done
     echo "gtouch $((18 + (604 * (2 * i + 1)) / (2 * n))) 448"
@@ -121,20 +121,20 @@ wait 300; ariafeed @G/title.ram; gshot left"
     # away from the castle; an area lit and put out; another cell draws it anew, the same memory doesn't
     seen=46608f lit=6d8cc4 save=c8504a
     run map "$ON" "$OPEN; ariafeed @G/castle.ram; gshot map; wait 300; ariafeed @G/castle.ram; wait 300; ariafeed @G/walk.ram; gshot walk; \
-gtouch 66 249; gshot pick; gtouch 300 120; gshot none; gtouch 530 235; gshot area; gtouch 530 235; gshot out; wait 300; ariafeed @G/broken.ram; gshot broken; \
+gtouch 66 249; gshot pick; gtouch 300 120; gshot none; gtouch 530 235; gshot area; wait 300; ariafeed @G/broken.ram; gshot broken; \
 wait 300; ariafeed @G/picked.ram; gshot picked; wait 300; ariafeed @G/tall.ram; gshot tall"
     logged "ariafeed castle.ram: asked [1-9][0-9]*, drawn, view pages:Map$"
     logged "ariafeed castle.ram: asked [1-9][0-9]*, nothing new, view pages:Map$"
     logged "ariafeed walk.ram: asked [1-9][0-9]*, drawn, view pages:Map$"
-    says map "Castle Corridor"; says map "Castle 0.9%, items 0 of 6, souls 0 of 120"; says map "You are here"; says map "Room 0, visited"; says map "Weapon"
+    says map "Castle Corridor"; says map "Castle 0.9%, items 0 of 24, souls 0 of 120"; says map "You are here"; says map "Room 0, visited"; says map "Weapon"
     says map "To get now"; says map "2"; silent map "Can get now|Not yet|Weapon 5"
     cell map 2 20 $save; cell map 3 20 $save; cell map 4 20 d8a838; cell map 5 20 $seen; cell map 6 20 $seen; cell map 9 20 $seen
     cell map 10 20 "$(at map 300 120)"; cell map 2 18 "$(at map 300 120)"; cell map 48 5 "$(at map 300 120)"
     is map 41 251 f6f3ff "the player"; is walk 49 251 f6f3ff "the player a cell on"; is walk 41 251 $save
     says pick "Room picked"; says pick "Chapel"; says none "You are here"; same walk none
-    differ none area; cell area 2 20 $save; same none out
-    is map 69.6 251 "$(at map 300 120)" "the wall"; is broken 69.6 251 $seen "the wall broken"
-    says picked "Nothing left here"; says picked "Castle 0.9%, items 1 of 6, souls 0 of 120"
+    differ none area; cell area 7 20 $lit
+    is map 69.6 251 "$(at map 300 120)" "the wall"; is broken 69.6 251 $lit "the wall broken"
+    says picked "Nothing left here"; says picked "Castle 0.9%, items 1 of 24, souls 0 of 120"
     says tall "Dance Hall"; cell tall 48 2 $lit; cell tall 48 17 $lit; is tall 409 179 f6f3ff "the player"
 
     # near: twice as large, on the player or the room picked, dragged no further than the castle's edges; kept on another
@@ -158,7 +158,7 @@ gtouch 447 28; gshot picked; gtouch 447 28; gshot whole2; gtouch 300 120; wait 3
     run realm "$ON" "$OPEN; ariafeed @G/realm.ram; gshot map"
     says map "Chaotic Realm"; says map "You are here"; silent map "Zoom|Save"; is map 170 200 $lit; is map 250 230 $lit; is map 80 250 "$(at map 60 100)"
     run saves "$ON" "$OPEN; ariafeed @G/49.ram; gshot half; wait 300; ariafeed @G/99.ram; gshot most"
-    says half "Castle 49.1%, items 5 of 7, souls 28 of 120"; says most "Castle 99.2%, items 6 of 6, souls 99 of 120"
+    says half "Castle 49.1%, items 10 of 25, souls 28 of 120"; says most "Castle 99.2%, items 20 of 24, souls 99 of 120"
 
     # inside a room: the one the player is in, its item, gone once taken, and the way back; one packed in the ROM, with a
     # ledge, water and a slope; the widest and the tallest a room can be
@@ -171,7 +171,7 @@ gtouch 80 251; gshot pick2; gtouch 530 162; gshot wide; gtouch 447 28; wait 300;
     says picked "You are here, nothing left"; silent picked "Weapon|get it now$"; differ here step; says back "Look inside"
     says packed "Castle Corridor, room 2"; says packed "Visited, 1 item left"; says packed "Exits: Castle Corridor (left), Chapel (right)"; says tab "Look inside"
     is packed 188 340 $seen "solid"; is packed 451 309 2a4063 "water"; is packed 430 199.7 9a94a8 "a ledge"; is packed 330 150 0d0c11 "air"
-    says wide "Study, room 0"; says wide "Visited, 1 item left"; is wide 200 197 $seen "solid"; is wide 200 210 0d0c11 "air"; is wide 40 197 $seen "its first screen"; is wide 600 197 $seen "its last"
+    says wide "Study, room 0"; says wide "Visited, 5 items left"; is wide 450 179 $seen "solid"; is wide 450 192 0d0c11 "air"; is wide 40 205.4 $seen "its first screen"; is wide 600 179 $seen "its last"
     says tall "Dance Hall, room 0"; says tall "You are here, 1 item left"; is tall 320 73 $seen "solid"; is tall 320 345 $seen "its last screen"; is tall 320 120 0d0c11 "air"
     # not visited: shut while spoilers are hidden, and closed when another save hasn't been there; open with Show everything
     run shut "$ON" "$OPEN; ariafeed @G/castle.ram; gshot map; gtouch 66 249; gshot pick; gtouch 530 162; gshot open; wait 300; ariafeed @G/gear.ram; gshot shut; gtouch 530 162"
@@ -182,6 +182,28 @@ gtouch 80 251; gshot pick2; gtouch 530 162; gshot wide; gtouch 447 28; wait 300;
     says room "Dance Hall, room 0"; says room "Not visited, 1 item left"; says room "Item 3"; says room "Not within reach yet"
     run realmroom "$ON" "$OPEN; ariafeed @G/realm.ram; gshot map; gtouch 530 162; gshot room"
     says room "Chaotic Realm, room 0"; says room "Armor"
+
+    # Now: the boss that can be reached, what lies in the castle by kind, the souls by their odds; what lies past a boss
+    # only once it is beaten, and no more line for it; one area from the map's list and back; an item's area on the map
+    NOW="gshot tabs; $(tab Now)"
+    run now "$ON" "$OPEN; ariafeed @G/castle.ram; $NOW; gshot now; wait 300; ariafeed @G/castle.ram; wait 300; ariafeed @G/walk.ram; wait 300; ariafeed @G/souls.ram; gshot souls; \
+wait 300; ariafeed @G/beaten.ram; gshot beaten; $(drag 200 380 200 130); gshot more; wait 300; ariafeed @G/everything.ram; gshot empty; wait 300; ariafeed @G/castle.ram; gshot again; \
+gtouch 200 170; gshot item; gtouch 530 235; gshot area; gtouch 447 28; gshot all"
+    logged "ariafeed castle.ram: asked [1-9][0-9]*, nothing new, view pages:Now$"; logged "ariafeed walk.ram: asked [1-9][0-9]*, nothing new, view pages:Now$"
+    lines=$(texts now | tr '\n' '|')
+    case $lines in "What you can get now|4 items and 13 souls within reach|A boss to beat: ???|Dance Hall|In the castle|4|Soul|Study|Weapon|Castle Corridor|Weapon|Study|Gold|Study|Souls|13|1 in "*) ;; *) bad "the lists: $lines";; esac
+    lines=$(texts souls | tr '\n' '|')
+    case $lines in *"|In the castle|6|equip Guardian 0|Ability soul|Study|Soul|Study|Weapon|Castle Corridor|Weapon|Study|equip Enchanted 0|Accessory|Study|Gold|Study|Souls|"*) ;; *) bad "with what to equip: $lines";; esac
+    says beaten "19 items and 14 souls within reach"; silent beaten "boss|Dance Hall, "; differ beaten more
+    says empty "0 items and 0 souls within reach"; says empty "Nothing for now: go on with the story, or look"; says empty "None missing from the enemies"; same again now
+    logged "gtouch 200 170: action 0 keys 0 view pages:Map$"; says item "You are here"; cell item 7 20 $lit; cell item 5 20 $seen
+    says area "Study"; says area "3 items and 12 souls within reach"; silent area "Castle Corridor"; same all now
+    # (hidden: no name of anything not found, in any frame of all of these)
+    never "aria text: (Weapon|Item|Armor|Bullet|Ability) [0-9]"; never "aria text: .*(Enemy [0-9]|room [0-9]|breakable)"
+    run nowall "$ON\nkiwami_aria_spoilers = all" "$OPEN; ariafeed @G/souls.ram; $NOW; gshot now; gtouch 200 170; gshot item; $NOW; gshot tabs2; gtouch 200 78; gshot boss; $NOW; gshot tabs3; gtouch 480 170; gshot soul"
+    lines=$(texts now | tr '\n' '|')
+    case $lines in *"|A boss to beat: Enemy 33|Dance Hall, room 0|In the castle|6|equip Guardian 0|Ability 4|Study, room 0|Guardian 0|Study, room 0|Weapon 5|"*"|equip Enchanted 0|Armor 30|Study, room 0|500 gold|Study, room 0|Souls|13|1 in "*) ;; *) bad "with names: $lines";; esac
+    says now "Bullet 24"; says now "Enemy 24, Study"; says item "Room picked"; says item "Study"; says boss "Dance Hall"; says boss "Room 0, not visited"; says soul "Room picked"
 
     # the lists scrolled to their last rows, and no further
     run scroll "$ON" "$OPEN; ariafeed @G/full.ram; $GEAR; gshot top; $(drag 470 390 470 110); gshot down; $(drags 470 390 470 110 12); gshot end; $(drag 470 390 470 110); gshot last"

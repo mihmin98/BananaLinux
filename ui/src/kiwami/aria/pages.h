@@ -10,7 +10,7 @@
 
 namespace banana::kiwami::aria
 {
-	enum class Page : uint8_t { MAP, GEAR, COUNT };
+	enum class Page : uint8_t { MAP, NOW, GEAR, COUNT };
 
 	class Pages
 	{
@@ -74,6 +74,14 @@ namespace banana::kiwami::aria
 		rnds::TexPtr roomTex;
 		std::tuple<int, float, bool> roomKey;	// what roomTex was made from
 
+		// Now (page_now.cpp)
+		void now();
+		void openNow(int area);					// -1: the whole castle
+		void huntTapped(const Now::Hunt& h);
+		void showOnMap(int room, bool exact);	// the room, or only its area
+		std::string roomName(int room) const;	// "The Arena, room 12"
+		int nowArea = -1;
+
 		// Gear (page_gear.cpp)
 		void gear();
 		int gearTab = 0;		// weapons, armor, items
@@ -81,4 +89,5 @@ namespace banana::kiwami::aria
 
 	// numbers as the pages write them: 14 520
 	std::string grouped(long long n);
+	std::string chance(const Odds& o);
 }

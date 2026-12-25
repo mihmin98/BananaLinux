@@ -27,9 +27,19 @@ int main(int argc, char** argv)
 	// the four rooms, and past the last of them the widest and the tallest shape a room can have, the first behind a
 	// breakable wall; and one of the Chaotic Realm, which has its own place under the castle's map
 	std::vector<madeup::Room> rooms = madeup::four();
-	rooms.push_back({ 2, 6, 20, 16, 1, true, {}, { { 2100, 180, ENT_ITEM, 3, 0, 50, 7 } }, {}, false, false });
-	rooms.push_back({ 3, 48, 2, 1, 16, false, {}, { { 90, 3000, ENT_ITEM, 2, 0, 51, 3 } }, {}, false, false });
-	for (int a = 4; a < REALM; a++) rooms.push_back({ a, 26 + a, 30, 1, 1, false, {}, {}, {}, false, false });	// (no area is empty in the game)
+	rooms[3].exits.push_back({ 4, 1, 0 });
+	madeup::Room wide{ 2, 6, 20, 16, 1, true, { { 5, 16, 0 } }, { { 2100, 180, ENT_ITEM, 3, 0, 50, 7 }, { 300, 180, ENT_ITEM, 5 + ABILITY, 0, 53, 5 }, { 700, 180, ENT_ITEM, 5 + GUARDIAN, 0, 54, 1 },
+		{ 1100, 180, ENT_ITEM, GOLD, 0, 55, 4 }, { 1500, 180, ENT_ITEM, ARMOR, 0, 56, 30 } }, {}, false, false };
+	for (int i = 0; i < 12; i++) wide.entities.push_back({ (int16_t)(200 + 300 * i), 180, ENT_ENEMY, (uint8_t)(20 + i), 0, 0, 0 });
+	rooms.push_back(wide);
+	// (the first of the castle's bosses, until its bit 11 is set)
+	rooms.push_back({ 3, 48, 2, 1, 16, false, { { 6, 1, 0 } }, { { 90, 3000, ENT_ITEM, 2, 0, 51, 3 }, { 120, 400, ENT_OBJECT, OBJ_BOSS_SPAWNER, 0, 33, 11 } }, {}, false, false });
+	for (int a = 4; a < REALM; a++)		// a row of small rooms past the boss, two items in each (no area is empty in the game)
+	{
+		const uint16_t flag = (uint16_t)(60 + 2 * (a - 4)), item = (uint16_t)(10 + 2 * (a - 4));
+		rooms.push_back({ a, 26 + a, 30, 1, 1, false, {}, { { 60, 180, ENT_ITEM, CONSUMABLE, 0, flag, item }, { 160, 180, ENT_ITEM, WEAPON, 0, (uint16_t)(flag + 1), item } }, {}, false, false });
+		if (a + 1 < REALM) rooms.back().exits.push_back({ a + 3, 1, 0 });
+	}
 	rooms.push_back({ REALM, 10, 38, 3, 2, false, {}, { { 600, 300, ENT_ITEM, 4, 0, 52, 9 } }, {}, false, false });
 	m.map(rooms);
 	m.edge(6, 20, true, Edge::BREAKABLE);
@@ -40,7 +50,10 @@ int main(int argc, char** argv)
 	m.rom.back() ^= 1;
 	write("other.gba", m.rom);
 	std::ofstream(out + "/rules.txt") << "aria-rules 1\nrom " << sha1 << "\ngate 2 B 8\nway -1 0 0 w1:02 w2 i20\nway 0 0 1 w3 i1\nway 0 1 2 w4 w5 i40 i41\n"
-		"way 1 0 0 w1:02 w2 i20\nway 2 0 0 w1:02 w2 i20\nway 2 1 3 i42\nway 3 0 2 w4\n";
+		"way 1 0 0 w1:02 w2 i20\nway 2 0 0 w1:02 w2 i20\nway 2 1 3 i42 w7\nway 3 0 2 w4\n"
+		// the widest room: an ability soul with Flying Armor equipped, an accessory with Undine; the boss's, and past it
+		"gate 5 B 2048\nway 3 1 4 i50 i53:30 i54 i55 i56:10 w8\nway 4 0 5 i51 w9\nway 5 0 6 i60 i61 w10\nway 6 0 7 i62 i63 w11\nway 7 0 8 i64 i65 w12\n"
+		"way 8 0 9 i66 i67 w13\nway 9 0 10 i68 i69 w14\nway 10 0 11 i70 i71 w15\nway 11 0 12 i72 i73\n";
 
 	// a moment of the game: under way in the castle's first room, and what f changes
 	const auto moment = [&](const char* name, const std::function<void(madeup::Ram&)>& f)
@@ -78,6 +91,19 @@ int main(int argc, char** argv)
 	const auto at = [](madeup::Ram& r, int x, int y) { r.w32(0x1320C, (uint32_t)(x << 16)); r.w32(0x13210, (uint32_t)(y << 16)); };
 	moment("castle", castle);
 	moment("walk", [&](madeup::Ram& r) { castle(r); at(r, 300, 100); });
+	moment("beaten", [&](madeup::Ram& r) { castle(r); r.w16(0x37E, 1 << 11); });
+	const auto souls = [&](madeup::Ram& r) { castle(r); r.w8(0x13354, 1); r.w8(0x1336E, 1); };		// (Flying Armor and Undine)
+	moment("souls", souls);
+	moment("everything", [&](madeup::Ram& r)		// nothing left to get
+	{
+		souls(r);
+		r.w16(0x37E, 0xFFFF);
+		for (int i = 0; i < 192; i++) r.bit(0x360, i);
+		for (uint32_t i = 0; i < 28; i++) r.w8(0x1331C + i, 0x11);
+		for (uint32_t i = 0; i < 12; i++) r.w8(0x13354 + i, 0x11);
+		for (uint32_t i = 0; i < 18; i++) r.w8(0x1336E + i, 0x11);
+		r.w8(0x13396, 0x3F);
+	});
 	moment("step", [&](madeup::Ram& r) { castle(r); at(r, 40, 100); });	// (within the first screen)
 	moment("broken", [&](madeup::Ram& r) { castle(r); r.bit(0x33C, 5); });
 	moment("picked", [&](madeup::Ram& r) { castle(r); r.bit(0x360, 20); });	// (the first room's item)

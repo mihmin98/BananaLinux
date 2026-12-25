@@ -55,10 +55,10 @@ namespace banana::kiwami::aria
 
 		// ---- touch
 		void hit(float x, float y, float w, float h, std::function<void()> act, bool lights = true);	// (lit while the finger is on it)
-		// a list: what is drawn between the two moves with the finger, clipped to the area. Returns where its top is now;
-		// bottom: where its content ended
-		float beginList(int id, float x, float y, float w, float h);
-		void endList(int id, float bottom);
+		// a list: what is drawn between the two moves with the finger, clipped to the area; content: how high all of it
+		// is. Returns where its top is now
+		float beginList(int id, float x, float y, float w, float h, float content);
+		void endList(int id);
 		float listAt(int id) const { auto i = lists.find(id); return i == lists.end() ? 0 : i->second.y; }
 		void setList(int id, float y) { lists[id].y = y; stopFling(); }	// (kept within its content when it is drawn)
 		// an area dragged both ways (the map near): moved(dx, dy) in CSS px since the last call

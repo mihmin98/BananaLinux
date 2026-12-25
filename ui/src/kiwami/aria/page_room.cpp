@@ -94,7 +94,7 @@ namespace banana::kiwami::aria
 
 		std::string sub = lang::tr(here ? "You are here" : seen ? "Visited" : "Not visited");
 		if (s.mode != Mode::JULIUS) sub += ", " + (left.empty() ? lang::tr("nothing left") : std::to_string(left.size()) + " " + lang::tr(left.size() == 1 ? "item left" : "items left"));
-		header(std::string(lang::tr(areaName(r.area))) + ", " + lang::tr("room") + " " + std::to_string(r.number), sub, true, 368);
+		header(roomName(roomOpen), sub, true, 368);
 		c.box("slot", 392, 10, 110, 36);
 		c.textC("Map", true, 14, 447, 19, p.ink, false, 100);
 		c.hit(386, 0, 114, 54, [this] { roomOpen = -1; });

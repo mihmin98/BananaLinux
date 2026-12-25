@@ -6,9 +6,10 @@ namespace banana::kiwami::aria
 {
 	const std::vector<Pages::Tab>& Pages::tabs(Mode m)
 	{
-		static const std::vector<Tab> CASTLE = { { Page::MAP, "Map", &Pages::map }, { Page::GEAR, "Gear", &Pages::gear } },
+		static const std::vector<Tab> CASTLE = { { Page::MAP, "Map", &Pages::map }, { Page::NOW, "Now", &Pages::now }, { Page::GEAR, "Gear", &Pages::gear } },
+			JULIUS = { { Page::MAP, "Map", &Pages::map }, { Page::GEAR, "Gear", &Pages::gear } },
 			RUSH = { { Page::GEAR, "Gear", &Pages::gear } }, NONE;
-		return m == Mode::WAITING ? NONE : m == Mode::BOSS_RUSH ? RUSH : CASTLE;
+		return m == Mode::WAITING ? NONE : m == Mode::BOSS_RUSH ? RUSH : m == Mode::JULIUS ? JULIUS : CASTLE;
 	}
 
 	std::string grouped(long long n)
@@ -20,6 +21,7 @@ namespace banana::kiwami::aria
 
 	bool Pages::looksSame(const State& a, const State& b) const
 	{
+		if (page == Page::NOW) return a.mode == b.mode && !nowChanged(a, b) && a.defeated == b.defeated && a.foes == b.foes;
 		State x = a, y = b;
 		for (State* s : { &x, &y })
 		{
@@ -49,7 +51,7 @@ namespace banana::kiwami::aria
 		return !looksSame(*was.state, *d.state);
 	}
 
-	void Pages::show(Page p) { page = p; roomOpen = -1; }
+	void Pages::show(Page p) { page = p; roomOpen = nowArea = -1; }
 
 	std::string Pages::name() const
 	{
@@ -64,7 +66,7 @@ namespace banana::kiwami::aria
 		c.begin();
 		if (!playing()) waiting();
 		else
-			for (const Tab& t : tabs(d.state->mode)) if (t.page == page) (this->*t.draw)();
+			for (const Tab& t : tabs(d.state->mode)) if (t.page == page) { (this->*t.draw)(); break; }
 		dock();
 		c.end();
 	}

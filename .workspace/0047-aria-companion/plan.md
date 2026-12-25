@@ -441,7 +441,7 @@ The agent's reviews, after the last step that changes code, are in `review.md`.
 | 7. The companion on the panel: rows, takeover, Gear | done | `Aria of Sorrow companion: its pages on the game panel, with Gear` |
 | 8. The map | done | `Aria of Sorrow companion: the castle map, whole and near` |
 | 9. Inside a room | done | `Aria of Sorrow companion: a look inside a room` |
-| 10. Now | todo | |
+| 10. Now | done | `Aria of Sorrow companion: what you can get now` |
 | 11. Souls | todo | |
 | 12. Enemies and the boss being fought | todo | |
 | 13. Progress | todo | |

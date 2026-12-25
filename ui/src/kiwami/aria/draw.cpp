@@ -384,22 +384,22 @@ namespace banana::kiwami::aria
 		if (y1 > y0) hits.push_back({ x, y0, w, y1 - y0, std::move(act), lights });
 	}
 
-	float Canvas::beginList(int id, float x, float y, float w, float h)
+	float Canvas::beginList(int id, float x, float y, float w, float h, float content)
 	{
 		List& l = lists[id];
 		l.vx = x; l.vy = y; l.vw = w; l.vh = h; l.shown = true;
+		l.max = std::max(0.0f, content - h);
+		l.y = std::clamp(l.y, 0.0f, l.max);		// (it can have got shorter)
 		const float x0 = std::round(X(x)), y0 = std::round(X(y));
 		look.be->pushClip(x0, y0, std::round(X(x + w)) - x0, std::round(X(y + h)) - y0);
 		clipY0 = y; clipY1 = y + h;
 		return y - l.y;
 	}
-	void Canvas::endList(int id, float bottom)
+	void Canvas::endList(int id)
 	{
 		List& l = lists[id];
 		look.be->popClip();
 		clipY0 = 0; clipY1 = 480;
-		l.max = std::max(0.0f, bottom + l.y - l.vy - l.vh);
-		l.y = std::clamp(l.y, 0.0f, l.max);
 		if (l.max <= 0) return;
 		const float x = l.vx + l.vw - 4, h = std::max(24.0f, l.vh * l.vh / (l.vh + l.max));
 		fill(x, l.vy, 4, l.vh, track());

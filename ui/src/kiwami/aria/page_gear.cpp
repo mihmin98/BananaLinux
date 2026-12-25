@@ -106,7 +106,7 @@ namespace banana::kiwami::aria
 			c.button(lang::tr(NAMES[i]) + " " + std::to_string(counts[i]), gearTab == i, 328 + (float)i * 98, 68, 95, 32, [this, i] { gearTab = i; c.setList(list(Page::GEAR, 0), 0); });
 		if (rows.empty()) { c.textC("None yet", false, 14, 474, 230, p.muted); return; }
 		const int id = list(Page::GEAR, 0);
-		float y = c.beginList(id, 326, 107, 298, 299);
+		float y = c.beginList(id, 326, 107, 298, 299, 37 * (float)rows.size());
 		for (const Row& r : rows)
 		{
 			c.box("slot", 328, y + 1, 284, 34);
@@ -115,6 +115,6 @@ namespace banana::kiwami::aria
 			c.text(r.name, true, 14, 340, y + 9, r.worn ? c.accent() : p.ink, true, 252 - w);
 			y += 37;
 		}
-		c.endList(id, y);
+		c.endList(id);
 	}
 }

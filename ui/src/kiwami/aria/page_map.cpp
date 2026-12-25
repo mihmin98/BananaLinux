@@ -264,7 +264,7 @@ namespace banana::kiwami::aria
 		std::stable_sort(rows.begin(), rows.end(), [](const Row& a, const Row& b) { return a.count > b.count; });
 		if (rows.empty()) { c.wrap(d.now ? "Nothing new for now: go on with the story." : "Not known for this game.", 13, 444, 222, 180, 4, p.muted); return; }
 		const int id = list(Page::MAP, 0);
-		float y = c.beginList(id, 436, 218, 196, 198);
+		float y = c.beginList(id, 436, 218, 196, 198, 33 * (float)rows.size());
 		for (const Row& r : rows)
 		{
 			const bool on = r.area == mapArea;
@@ -275,11 +275,15 @@ namespace banana::kiwami::aria
 			c.hit(438, y, 184, 33, [this, a = r.area] { areaTapped(a); });
 			y += 33;
 		}
-		c.endList(id, y);
+		c.endList(id);
 	}
 
-	// the first tap lights the area on the map, the second puts it out
-	void Pages::areaTapped(int area) { mapArea = mapArea == area ? -1 : area; }
+	// the first tap lights the area on the map, the second opens it on Now
+	void Pages::areaTapped(int area)
+	{
+		if (mapArea == area) openNow(area);
+		else mapArea = area;
+	}
 
 	void Pages::mapNearView()
 	{
@@ -302,8 +306,7 @@ namespace banana::kiwami::aria
 		mapLegend(26);
 		if (mapRoom >= 0)
 		{
-			const Room& r = d.rom->rooms[(size_t)mapRoom];
-			c.textR(std::string(lang::tr(areaName(r.area))) + ", " + lang::tr("room") + " " + std::to_string(r.number), false, 12, 614, 393, c.pal().ink, true, 260);
+			c.textR(roomName(mapRoom), false, 12, 614, 393, c.pal().ink, true, 260);
 		}
 		else c.textR("Tap a room to look inside", false, 12, 614, 393, c.pal().muted, false, 260);
 	}

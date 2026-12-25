@@ -432,6 +432,11 @@ Where the implementation turned out different from this plan, why, and what chan
   with the new row alone on the game started in GBA DS, which gets no game panel (A3). One line after upstream's asks
   the fork's dispatcher too; GBA DS chosen on the game's page still wins. The final check expects one new hook and five
   existing lines changed. Agreed with the user.
+- **25 December 2026, after the review's third round: Map's side panel no longer says that a room isn't open yet (step
+  9).** Loading a state where the room picked wasn't visited kept it picked, with "Not visited" and "Opens once you have
+  been there", and a test expected that. It is against A16 and showed the room on a blank part of the castle, so the
+  pick is now dropped and the panel is the player's own room's. With spoilers hidden no room that wasn't visited can be
+  picked, so the line had no place left. Agreed with the user.
 
 ## Progress
 

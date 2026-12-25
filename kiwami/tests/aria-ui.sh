@@ -202,15 +202,21 @@ gtouch 80 251; gshot pick2; gtouch 530 162; gshot wide; gtouch 447 28; wait 300;
     is packed 188 340 $seen "solid"; is packed 451 309 2a4063 "water"; is packed 430 199.7 9a94a8 "a ledge"; is packed 330 150 0d0c11 "air"
     says wide "Study, room 0"; says wide "Visited, 5 items left"; is wide 450 179 $seen "solid"; is wide 450 192 0d0c11 "air"; is wide 40 205.4 $seen "its first screen"; is wide 600 179 $seen "its last"
     says tall "Dance Hall, room 0"; says tall "You are here, 1 item left"; is tall 320 73 $seen "solid"; is tall 320 345 $seen "its last screen"; is tall 320 120 0d0c11 "air"
-    # not visited: shut while spoilers are hidden, and closed when another save hasn't been there; open with Show everything
-    run shut "$ON" "$OPEN; ariafeed @G/castle.ram; gshot map; gtouch 66 249; gshot pick; gtouch 530 162; gshot open; wait 300; ariafeed @G/gear.ram; gshot shut; gtouch 530 162"
-    says open "Chapel, room 0"; says shut "Room 0, not visited"; says shut "Opens once you have been"; silent shut "Look inside"
+    # not visited: closed when another save hasn't been there while spoilers are hidden, and no longer picked, as if it had
+    # never been; open with Show everything
+    run shut "$ON" "$OPEN; ariafeed @G/gear.ram; gshot fresh; wait 300; ariafeed @G/castle.ram; gshot map; gtouch 66 249; gshot pick; gtouch 530 162; gshot open; wait 300; ariafeed @G/gear.ram; gshot shut; gtouch 530 162; gshot here"
+    says pick "Room picked"; says open "Chapel, room 0"; says shut "You are here"; silent shut "Room picked|not visited"; same fresh shut; says here "Castle Corridor, room 0"
     logged "ariafeed gear.ram: asked [1-9][0-9]*, drawn, view pages:Map$"
-    [ "$(grep -c 'gtouch 530 162: .* view pages:Map$' "$log")" = 1 ] || bad "a room not visited opened"
     run open "$ON\nkiwami_aria_spoilers = all" "$OPEN; ariafeed @G/castle.ram; gshot map; gtouch 410 150; gshot pick; gtouch 530 162; gshot room"
     says room "Dance Hall, room 0"; says room "Not visited, 1 item left"; says room "Item 3"; says room "Not within reach yet"
     run realmroom "$ON" "$OPEN; ariafeed @G/realm.ram; gshot map; gtouch 530 162; gshot room"
     says room "Chaotic Realm, room 0"; says room "Armor"
+    # (looked inside with the map near: back in the castle the realm's room isn't picked on it, whatever is shown)
+    for v in hidden all; do
+        run realmback "$ON\nkiwami_aria_spoilers = $v" "$OPEN; ariafeed @G/castle.ram; gshot map; gtouch 447 28; gshot near; wait 300; ariafeed @G/realm.ram; gshot realm; gtouch 530 162; gshot room; gtouch 447 28; gshot back; \
+wait 300; ariafeed @G/castle.ram; gshot castle; gtouch 447 28; gshot whole"
+        says room "Chaotic Realm, room 0"; silent castle "Chaotic Realm"; same near castle; same map whole
+    done
 
     # Now: the boss that can be reached, what lies in the castle by kind, the souls by their odds; what lies past a boss
     # only once it is beaten, and no more line for it; one area from the map's list and back; an item's area on the map
@@ -249,7 +255,7 @@ gshot rows; wait 300; ariafeed @G/noring.ram; gshot noring; gtouch 85 75; gshot 
 wait 300; ariafeed @G/noring.ram; $SOULS; gshot kinds; gtouch 85 75; gshot guardian; gtouch 326 382; gshot picked; gtouch 533 162; gshot open; wait 300; ariafeed @G/julius-new.ram; gshot julius"
     says soul "Bullet 24"; says soul "Study"; says map "You are here"; silent map "Room picked"
     says other "Bullet 26"; says visited "Room picked"; says visited "Dance Hall"; says visited "Room 0, visited"
-    says picked "Study"; says picked "Room 0, visited"; says open "Study, room 0"; says julius "Room 0, not visited"; says julius "Opens once you have been"; silent julius "Exits|Look inside"
+    says picked "Study"; says picked "Room 0, visited"; says open "Study, room 0"; says julius "You are here"; silent julius "Exits|Room picked"
     run soul "$ON\nkiwami_aria_spoilers = all" "$OPEN; ariafeed @G/noring.ram; $SOULS; gshot first; $(drags 110 390 110 134 3); gshot rows; gtouch 110 174; gshot picked; wait 300; ariafeed @G/ring.ram; gshot ring; \
 gtouch 135 75; gshot enchanted; gtouch 185 75; gshot abilities; gtouch 110 262; gshot ability"
     says first "Bullet 0"; says first "What Bullet 0 does, by pressing Down + Jump."; says first "Chance a kill"; # (its rate 8, Luck 34: 6 of 94, with the ring 14, a second one 3)

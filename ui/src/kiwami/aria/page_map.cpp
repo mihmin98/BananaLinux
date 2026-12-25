@@ -249,8 +249,7 @@ namespace banana::kiwami::aria
 				if (!left) c.text("Nothing left here", false, 12, 450, 121, p.muted, false, 166);
 				else c.text(first + (left > 1 ? " +" + std::to_string(left - 1) : ""), true, 12, 450, 121, c.accent(), true, 166);
 			}
-			if (canOpen(room)) c.button("Look inside", true, 450, 146, 166, 32, [this, room] { openRoom(room); });
-			else c.wrap("Opens once you have been there", 12, 450, 146, 166, 2, p.muted);
+			c.button("Look inside", true, 450, 146, 166, 32, [this, room] { openRoom(room); });
 		}
 
 		// the areas with something to get, the most first

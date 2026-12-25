@@ -100,6 +100,11 @@ This is the second round and a must-fix finding remains: the author stops here a
 
    `canOpen(mapRoom)` alone would mend the first case, and the second only while spoilers are hidden: with *Show everything* it is true for the realm's rooms too. `aria-ui.sh`'s runs `shut` (line 207) and `unseen` (line 252) expect "Room 0, not visited" after such a load, so those lines change with the fix. No run has the realm's case.
 
+   *Done*: with each state the room picked is checked as the open one is, and the realm's room isn't kept outside the realm,
+   whatever is shown. `shut` and `unseen` now expect the player's own room (agreed with the user), `shut` also the very
+   picture of a save that was never elsewhere; `realmback` has the realm's case, with spoilers hidden and with *Show
+   everything*. The side panel's "Opens once you have been there" could no longer show, and is gone (*Deviations*).
+
 **Notes**
 
 1. `ui/src/kiwami/aria/pages.cpp:40`: Souls isn't drawn again when only the visited cells changed, but since `568f606b` its *Show on the map* button depends on them, and keeps the room and the choice of its last drawing. It takes a state with the same HP, MP, experience, gold, souls and beaten enemies, so it is rare. Seen headless with `met.ram` and a copy of it with the Study's room visited: loading the first after the second draws nothing, and the button then outlines the room not visited. The other way round it lights the area alone for a room that was visited. Working the room out at the tap would do.

@@ -423,13 +423,14 @@ runs as `git merge --no-ff --no-commit main`, so the resolutions, the fork's ada
    compile time; a rule upstream adds inside them (a held item, a ball) doesn't reach the Game Boy games, which take
    the fork's alone; a new upstream `switch` on `Gen` with no default falls through for the fork's values.
    `kiwami/tests/gbpk-units.cpp` checks the rules through upstream's entry points. And the same companion on the game
-   panel: Settings' `gbaPanel` (`settings.h`) is the fork's `kiwami::gbpk::PanelSwitch`, which holds upstream's
+   panel: Settings' `gbaPanel` (`settings.h`) is the fork's `kiwami::PanelSwitch`, which holds upstream's
    `gba::Panel` and the Game Boy one and forwards every member `settings_gamepanel.cpp` and `settings.h` call (upstream's
    first). A member upstream starts calling on `gbaPanel`, or a change to one's signature in `gba/panel.h`, fails to
-   compile until `ui/src/kiwami/gbpk/panel.h` forwards it. `Settings::gameButton`'s line after F's sends Back
+   compile until `ui/src/kiwami/companions.h` forwards it. `Settings::gameButton`'s line after F's sends Back
    (`BTN_Z`) to `compToggle()` while the Game Boy panel is open; if upstream gives the Game Boy systems a Companion
-   button of their own (their Buttons page, `gCompKeys` in `gameOpen`), the line goes. In `main.cpp`, the hooks follow the game's companion
-   wiring: `gbGame.open` after the block that makes the reply pipe for upstream's Pokémon and game companions (it
+   button of their own (their Buttons page, `gCompKeys` in `gameOpen`), the line goes. In `main.cpp`, the hooks call the fork's
+   dispatcher (`gbGame`, a `kiwami::Companions` of the same file, which hands each call to the fork's companion that has
+   the game, so a companion the fork adds needs no hook of its own), and follow the game's companion wiring: `gbGame.open` after the block that makes the reply pipe for upstream's Pokémon and game companions (it
    makes its own when they didn't), `attach` just before `gbaAttach`, the requests after upstream's `r = ...` line, the
    two feeds as an `if (...) {} else` before upstream's `if (companion.active())` (the replies of BananaFront's shared
    memory and of RetroArch's stdout), `release` after the game's pidfd closes and `close` beside `companion.close()`

@@ -45,7 +45,7 @@
 #include "gamesync.h"
 #include "gbarun.h"
 #include "kiwami/library.h"	// kiwami: the library, for Settings' RetroAchievements pages
-#include "kiwami/gbpk/game.h"	// kiwami: the GB Pokémon companion
+#include "kiwami/companions.h"	// kiwami: the fork's companions
 #include "kiwami/statusbar.h"	// kiwami: Tailscale's icon in the status bar
 
 #include <algorithm>
@@ -2151,7 +2151,7 @@ static int runHeadless(const Options& o, Host& lib, const std::string& variant, 
 			logf("bench: %d frames, %.2f ms average, %.2f ms worst (drawing %.2f / %.2f; the worker %.2f / %.2f), %d of %d screens unchanged, %.1f%% of pixels drawn again", n, total / n, worst,
 				draw / n, drawWorst, work / n, workWorst, be.skipped, 2 * n, 100.0 * be.redrawn / (2.0 * n * be.width() * be.height()));
 		}
-		else if (kiwami::gbpk::Game::script(op, cs, settings, o.headless, now)) {}	// kiwami: gbpanel, gbfeed, gbhost
+		else if (kiwami::Companions::script(op, cs, settings, o.headless, now)) {}	// kiwami: gbpanel, gbfeed, gbhost
 		else if (!op.empty()) { logf("unknown command %s", op.c_str()); return 2; }
 		if (settings.isOpen()) { settings.update(now); settings.update(now); }
 		if (gameEnd.check(now)) logf("notice: %s: %s", gameEnd.title.c_str(), gameEnd.body.c_str());
@@ -3039,7 +3039,7 @@ int main(int argc, char** argv)
 	double quietUntil = 0;	// no frame before this: the last one flipped nothing (see present below)
 	int lastMinute = -1;
 	pkmn::Companion companion;	// the game panel's Pokémon companion (pokemon.h), for the game running
-	kiwami::gbpk::Game gbGame;	// kiwami: the GB Pokémon companion, for the game running
+	kiwami::Companions gbGame;	// kiwami: the fork's companions, for the game running
 	std::string gameRomPath;	// the running game's file (the game panel's save states)
 	std::string gameSysId;		// its system (the game panel's achievements list)
 	CompLink compLink;	// the emulator's memory export (complink.h), when the emulator attaches to it (BananaFront, BananaDS)

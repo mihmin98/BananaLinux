@@ -41,6 +41,7 @@ int main(int argc, char** argv)
 		if (a + 1 < REALM) rooms.back().exits.push_back({ a + 3, 1, 0 });
 	}
 	rooms.push_back({ REALM, 10, 38, 3, 2, false, {}, { { 600, 300, ENT_ITEM, 4, 0, 52, 9 } }, {}, false, false });
+	rooms.push_back({ REALM, 13, 38, 1, 1, false, {}, {}, {}, false, false });
 	m.map(rooms);
 	m.edge(6, 20, true, Edge::BREAKABLE);
 	m.w8(0x081183B0 + 2 * 5, 6); m.w8(0x081183B1 + 2 * 5, (uint32_t)-20);
@@ -136,6 +137,7 @@ int main(int argc, char** argv)
 	moment("picked", [&](madeup::Ram& r) { castle(r); r.bit(0x360, 20); });	// (the first room's item)
 	moment("tall", [&](madeup::Ram& r) { castle(r); for (int y = 2; y < 18; y++) see(r, 48, y); r.playing(3, 0); at(r, 100, 256 * 9 + 100); });
 	moment("realm", [&](madeup::Ram& r) { castle(r); r.playing(REALM, 0); at(r, 300, 300); });
+	moment("realm-next", [&](madeup::Ram& r) { castle(r); r.playing(REALM, 1); at(r, 100, 100); });
 	moment("over", [&](madeup::Ram& r) { gear(r); for (int i = 0; i < 883; i++) see(r, i % 50, 3 + i / 50); r.w8(0x378, 0xFF); });	// (as many cells as the real castle has, the rooms of "castle" among them)
 	moment("full", [&](madeup::Ram& r)
 	{

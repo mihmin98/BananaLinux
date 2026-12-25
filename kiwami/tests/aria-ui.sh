@@ -217,6 +217,10 @@ gtouch 80 251; gshot pick2; gtouch 530 162; gshot wide; gtouch 447 28; wait 300;
 wait 300; ariafeed @G/castle.ram; gshot castle; gtouch 447 28; gshot whole"
         says room "Chaotic Realm, room 0"; silent castle "Chaotic Realm"; same near castle; same map whole
     done
+    # (nor does it stay open; in the realm, whose rooms the game's map doesn't know, one left isn't said to be not visited)
+    run realmopen "$ON\nkiwami_aria_spoilers = all" "$OPEN; ariafeed @G/castle.ram; gshot map; wait 300; ariafeed @G/realm.ram; gshot realm; gtouch 530 162; gshot room; wait 300; ariafeed @G/realm-next.ram; gshot next; \
+wait 300; ariafeed @G/castle.ram; gshot castle"
+    says next "Chaotic Realm, room 0"; says next "1 item left"; silent next "isited"; same map castle
 
     # Now: the boss that can be reached, what lies in the castle by kind, the souls by their odds; what lies past a boss
     # only once it is beaten, and no more line for it; one area from the map's list and back; an item's area on the map

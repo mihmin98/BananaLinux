@@ -64,9 +64,9 @@ namespace banana::kiwami::aria
 		else if (followFoes(old, *d.state) && (page == Page::ENEMIES || page == Page::RUSH)) changed = true;
 		if (playing())
 		{
-			// another save, where the room open or picked hasn't been visited; and the realm's has no place on the castle's map
+			// another save, where the room open or picked hasn't been visited
 			if (roomOpen >= 0 && !canOpen(roomOpen)) roomOpen = -1;
-			if (mapRoom >= 0 && (!canOpen(mapRoom) || (d.state->mode != Mode::REALM && d.rom->rooms[(size_t)mapRoom].area == REALM))) mapRoom = -1;
+			if (mapRoom >= 0 && !canOpen(mapRoom)) mapRoom = -1;
 		}
 		if (changed) return true;
 		if (mode(d) == Mode::WAITING) return d.noMemory != was.noMemory;

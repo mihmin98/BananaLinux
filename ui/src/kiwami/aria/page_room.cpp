@@ -40,10 +40,14 @@ namespace banana::kiwami::aria
 
 	bool Pages::canOpen(int room) const
 	{
-		return room >= 0 && playing() && d.state->mode != Mode::BOSS_RUSH && (room == d.state->room || d.spoilers == Spoilers::ALL || roomSeen(room));
+		if (room < 0 || !playing() || d.state->mode == Mode::BOSS_RUSH) return false;
+		if (room == d.state->room) return true;
+		// (the realm's rooms are no part of the castle's map)
+		if (d.rom->rooms[(size_t)room].area == REALM && d.state->mode != Mode::REALM) return false;
+		return d.spoilers == Spoilers::ALL || roomSeen(room);
 	}
 
-	// (a room not been in stays shut while spoilers are hidden: the map's side says so)
+	// (a room not been in stays shut while spoilers are hidden)
 	void Pages::openRoom(int room)
 	{
 		if (!canOpen(room)) return;
@@ -92,8 +96,8 @@ namespace banana::kiwami::aria
 			for (size_t i = 0; i < rom.placed.size(); i++)
 				if (rom.placed[i].room == roomOpen && s.there(rom.placed[i]) && !s.taken[(size_t)rom.placed[i].flag]) left.push_back(i);
 
-		std::string sub = lang::tr(here ? "You are here" : seen ? "Visited" : "Not visited");
-		if (s.mode != Mode::JULIUS) sub += ", " + (left.empty() ? lang::tr("nothing left") : std::to_string(left.size()) + " " + lang::tr(left.size() == 1 ? "item left" : "items left"));
+		std::string sub = here || r.area != REALM ? lang::tr(here ? "You are here" : seen ? "Visited" : "Not visited") : "";	// (the game's map doesn't have the realm)
+		if (s.mode != Mode::JULIUS) sub += (sub.empty() ? "" : ", ") + (left.empty() ? lang::tr("nothing left") : std::to_string(left.size()) + " " + lang::tr(left.size() == 1 ? "item left" : "items left"));
 		header(roomName(roomOpen), sub, true, 368);
 		c.box("slot", 392, 10, 110, 36);
 		c.textC("Map", true, 14, 447, 19, p.ink, false, 100);

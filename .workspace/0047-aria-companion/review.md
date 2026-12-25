@@ -141,6 +141,9 @@ Both are small, and neither gives anything away. They are here because of A16's 
    - Seen headless with the tests' made-up game, *Show everything*: `realm.ram`, *Look inside*, `castle.ram`. The view stays `pages:Room`, with "Chaotic Realm, room 0" and "Not visited, 1 item left" instead of the castle's map, until *Map* is tapped.
    - The label is also wrong without leaving the realm (from the code; the made-up game has one realm room). `seen` is `here || roomSeen(roomOpen)`, and the visited cells don't cover the realm's rows. The room just left would turn to "Not visited" when the player walks into the next one with the page open. The exits' line in the same function already leaves "not visited" out in the realm.
    - `realmback` taps *Map* before the castle is loaded, so it doesn't see this.
+   - *Done*: `canOpen` says no to a realm's room outside the realm, so neither the room open nor the one picked outlives it.
+     In the realm, a room left says nothing of having been visited, as the game's map doesn't have it. `aria-ui.sh`'s
+     `realmopen` has both, with a second realm room in the made-up game.
 2. `ui/src/kiwami/aria/page_map.cpp:97`: the area lit on Map in Soma's game stays lit in Julius' mode, where nothing says what it is and nothing can put it out. `mapArea` is only ever set (`page_map.cpp:285`, `page_now.cpp:32`), never cleared, and Julius' map has no list of areas.
    - Seen headless: `castle.ram`, a tap on "Study" in the list, `julius.ram`. The Study's cells are in the lighter colour the player's own area has no part in; the same state loaded on its own draws them plain.
    - The same happens within the castle once the lit area has nothing left to get. Its row goes, and when the list is empty nothing can put the light out (`castle.ram`, the tap, `everything.ram`).
@@ -150,6 +153,7 @@ Both are small, and neither gives anything away. They are here because of A16's 
 
 1. `ui/src/kiwami/aria/page_map.cpp:297`: once dragged, the near view stays where it was when another state is loaded. Seen headless: `castle.ram`, *Zoom in*, a drag to the lower right, `new.ram`. The view is blank, without the player, until *Zoom out* and *Zoom in*. Staying put while the player walks is meant and tested (`still`). A state in another mode, or one where the room picked was dropped, could go back to following the player.
 2. `ui/src/kiwami/aria/page_room.cpp:46`: the comment still says that the map's side says a room isn't open yet. That line went with `040c24e3`.
+   - *Done*, in the first finding's commit.
 3. The pull request's description still has to list the eight commits that aren't this feature's (round 1's note 2).
 
 **Not checked**

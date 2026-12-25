@@ -127,6 +127,28 @@ an older card stays exposed until it is flashed again.
 Upstream's repair tool, `tools/banana-gpt.py --recover`, only accepts the boot loaders of upstream's own releases, so
 it refuses every fork card. Let it take the boot loader of the build that flashed the card (its `u-boot-rockchip.bin`).
 
+## Home server: "game not matched on the server", and a save that isn't synced
+
+After a game, the menu can say "Save up to date: <game>: 1 game not matched on the server" (seen on 25 December 2026
+with a Game Boy Advance game as a `.7z` file). It doesn't mean that the server lacks the game. It is found there by its
+file's name, but its contents seem to be others, so **its save is not synced**, in either direction
+(`ui/src/sync_romm.cpp`, `resolve()`). `sync.log` says which game: "not synced, not the server's ROM (other bytes)".
+
+The likely cause, from the code and not yet confirmed on the card: a `.7z` can hardly ever match. RomM's MD5 of an
+archive is of what is inside it, while `fileMatches()` (`ui/src/save_paths.cpp`) looks inside a `.zip` only and takes the
+MD5 of any other file as it is. A `.7z` that banana-sync itself installed matches by the hash it kept; one copied by
+hand doesn't. `.7z` games on the cartridge systems are the fork's own addition, and the fork can already read the
+checksums inside one (`ui/src/kiwami/ra7z.cpp`).
+
+To do:
+
+- confirm it with `sync.log` and what the server lists for the game (`archive_members`, the MD5), and look for other
+  causes: another release or a patched ROM, an `.m3u`'s discs, a zip64;
+- match a `.7z` by its contents, as a `.zip` is, also where the fork finds renamed games (`hashes.h` leaves all
+  archives out);
+- have the menu say it as it is: "Save not synced", which game and why, never "Save up to date";
+- go through the sync's other messages for the same: a note that hides that something wasn't done.
+
 ## The fork's checks, faster
 
 `kiwami/tests/ci.sh` runs its checks, about forty, almost all one after another. It takes long mostly for that: the
@@ -140,13 +162,38 @@ folder of their own already. To keep:
 - no more at once than the computer has cores, and room for a build next to it;
 - tests that wait for a stand-in server mustn't fail because the computer is busy: run the whole several times over.
 
-Measure each check first: the longest one sets how fast the whole can get. Upstream's `ui/tests/run.sh` stays as it is,
-since its parts share one output folder and a change there would meet upstream's at each merge.
+Measure each check first: the longest one sets how fast the whole can get. `ui/tests/run.sh` is in the next
+part.
+
+## Faster reviews
+
+A review of a feature in the menu takes 18 to 20 minutes, and the Aria of Sorrow companion needed five. The reviewer
+runs the suites side by side, so it waits for the longest: `ui/tests/run.sh`, about 14 minutes, against about 10 and a
+half for `ci.sh` (25 December 2026). Faster checks of the fork alone (the part above) only help the reviews that leave
+the menu out. What would help, the cheapest first:
+
+- **Fewer rounds**: when a finding is one of a kind (something left from the state before, a case nobody thought of),
+  look for all of its kind before fixing it. Rounds 2 to 4 of the companion each found another one. A line in
+  `banana-develop`'s part on the review.
+- **Later rounds that check less**: a round after a fix runs the checks of what changed since the commit reviewed
+  last, and the whole suites once, at the round that passes. A line in `banana-reviewer` and `banana-develop`. The
+  risk: a fix that breaks something far away is seen one round later.
+- **A build that is reused**: each round builds banana-ui from nothing in its own worktree. A compiler cache
+  (`ccache`) would keep what didn't change, without the reviewer trusting the author's build. Measure how long the
+  build takes of the whole first.
+- **The menu suite in parts**: `ui/tests/run.sh` is one script of about 1500 lines, both screen sizes one after the
+  other, then the sync tests, which often sleep while a stand-in server answers. Its parts share `ui/tests/out` and
+  delete each other's files, so each needs a folder of its own before two can run at once; then the two sizes and the
+  sync tests are the first to separate. It is upstream's script: a change in the fork meets upstream's at each merge,
+  so it is better offered to upstream, or done from outside by a runner of the fork's that leaves the script alone.
+  All its checks must still run, and pass several times over on a busy computer.
 
 ## Smaller, or without an owner
 
 - The fork's icons (RetroAchievements' logo, the trophy, Tailscale, Power scaling) as 64-pixel ones in upstream's style:
   needs someone to draw them.
 - `make fuzz` with the fork's own sources.
+- Aria of Sorrow companion (`0047-aria-companion`, its last review's notes): an area lit from Souls with nothing left to
+  get can't be put out on Map, and Now stays on the one area it was opened for when another state is loaded.
 - Issue #21, per-system and per-game settings: upstream seems to have added most of it in 0.7.0. Compare the two, and
   close it or cut it down to what is missing.

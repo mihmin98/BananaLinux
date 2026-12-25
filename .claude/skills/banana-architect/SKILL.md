@@ -131,8 +131,8 @@ Before presenting it, fix the plan until each holds:
 
 Give the user, in the chat: the summary, the acceptance criteria, the steps (number, title, files, commit subject),
 the tests, the risks and the questions you asked with their answers, and the plan's path. Discuss and change the plan
-until the user approves it; then set Status to `approved`, `git add` the plan (and the investigation if step 1 changed
-it), and give a commit message (below). Stop. The next stage is `/banana-develop <NNNN>`, when the user says so.
+until the user approves it; then set Status to `approved` and commit the plan (and the investigation if step 1
+changed it; message below). Stop. The next stage is `/banana-develop <NNNN>`, when the user says so.
 
 ## Asking questions
 
@@ -176,4 +176,5 @@ saves, sleep and the N64's start time and memory.
 - Explore the code before designing; follow the patterns already there.
 - One step, one commit, the tree passing after each; the final check last.
 - Every step concrete: files, functions, settings and tests named, not described.
-- Never change anything but the plan (and the investigation's answered questions); never commit or switch branches.
+- Never change anything but the plan (and the investigation's answered questions); in git, only commit
+  those, on the feature's branch.

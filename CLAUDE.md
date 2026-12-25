@@ -28,15 +28,26 @@ or by its commit's short SHA.
 
 Upstream's own guidance for coding agents follows this file's sections, word for word as upstream wrote it (*BananaOS,
 for coding agents*, below). Where the two disagree, this file's sections win: the issue numbers its conventions ask for
-in comments and commit subjects are this fork's own issues only, and the commits are the user's (*Git*, below).
+in comments and commit subjects are this fork's own issues only, and git is used as *Git*, below, says.
 
-## Git: the user commits, not Claude
+## Git: Claude commits and branches, the user merges
 
-Never commit, amend, merge, rebase, cherry-pick, reset, checkout/switch branches, stash, tag, push, or otherwise
-change the repository's history, refs or branches; the user does all of that by hand. Read-only git (`status`,
-`diff`, `log`, `show`, `blame`) is fine, and so is `git add` to stage the files that belong in the commit. When a
-change is ready, stage it and give the user a commit message to use (subject line plus body, in the style described
-under *Conventions*), then stop. Commit messages carry no `Co-Authored-By` trailer or other AI attribution lines.
+Claude creates a feature's branch (`k/<NNNN>-<name>`, off `kiwami`) and commits on it without asking: that is part of
+handing work over for review. These need the user's yes, each time:
+
+- committing on `kiwami` (a small change, or anything outside a feature): summarise it first, then ask;
+- pushing. Once the user has approved a feature, Claude pushes its branch to this fork (`git push -u origin <branch>`),
+  never to upstream, never `main` or `kiwami`, never with force;
+- anything that rewrites or drops work: amend, rebase, reset, cherry-pick, stash, deleting a branch, tagging. A
+  correction to a commit already made is a new commit.
+
+Never commit on `main`. Merging stays the user's: a feature through its pull request, and upstream as the skill
+`banana-merge-upstream` says (the user runs that merge and commits it).
+
+Stage files by name, never `git add -A` or `.`, and look at `git diff --cached` before committing: only what belongs to
+the commit, none of the user's own uncommitted work. Before switching branches, `git status --short` shows nothing the
+switch would carry along; otherwise ask. Commit messages are in the style described under *Conventions*, and carry no
+`Co-Authored-By` trailer or other AI attribution lines.
 
 The GitHub CLI `gh` is installed and may be used, read-only: viewing and listing issues, pull requests, comments,
 commits, releases, workflow runs and logs (`gh issue view`, `gh pr list`, `gh run view --log`, ...), and `gh api`
@@ -48,22 +59,23 @@ upstream parent it can default to; upstream is read the same way, naming its rep
 
 ## Working on a change: the workflow
 
-Every stage waits for the user's approval; ask whenever something is unclear, at any stage, rather than guessing.
+The investigation and the plan each wait for the user's approval, and so does the finished feature; ask whenever
+something is unclear, at any stage, rather than guessing.
 
 **Small or feature.** At the start, say which it is and why, and propose where it goes: directly on `kiwami`, or a
 feature branch. The user approves or decides otherwise.
 
 - A *small* change (a fix, a setting, a doc) skips the investigation and the plan once the user approves skipping
-  them: describe it in a few lines with the files it touches, make it, stage it, give a commit message.
+  them: describe it in a few lines with the files it touches, make it, and once the user says yes, commit it.
 - A *feature* gets a GitHub issue, a branch and the stages below.
 
 Each stage of a feature has a skill in `.claude/skills/` that carries it out in detail: `banana-investigate` (the
 issue and stage 1), `banana-architect` (stage 2), `banana-develop` (stages 3 and 4). The rules below hold whether the
 skill is used or not.
 
-**Issue.** Write the issue's text (title, a short description of what and why); the user creates it by hand. Its
-number is the feature's ID: issue #7 about Tailscale is `0007-tailscale`, the branch `k/0007-tailscale` (the user
-creates it, off `kiwami`) and the folder `.workspace/0007-tailscale/`, committed with the feature.
+**Issue.** Write the issue's text (title, a short description of what and why); the user creates it by hand. Its number
+is the feature's ID: issue #7 about Tailscale is `0007-tailscale`, the branch `k/0007-tailscale` (Claude creates it,
+off `kiwami`, once the user gives the number) and the folder `.workspace/0007-tailscale/`, committed with the feature.
 
 **1. Investigation.** Find out the project's current state for the feature, what has to change, and what the user
 wants. Read the user's requirements critically: point out what they overlook (cases not covered, conflicts with
@@ -71,31 +83,32 @@ existing behaviour or with upstream, sleep, both boards, both panels, first boot
 cost in performance and footprint) and suggest what would make the feature better (simpler approaches, additions
 worth having, things worth leaving out). Write `.workspace/<NNNN>-<name>/investigation.md` from
 `.claude/skills/banana-investigate/investigation.md`, present it, refine it with the user until they're happy, then
-stage it and give a commit message. The user gives the go-ahead for planning.
+commit it. The user gives the go-ahead for planning.
 
 **2. Plan.** Work out the exact changes, step by step, each step one commit. Write `plan.md` next to the investigation
 from `.claude/skills/banana-architect/plan.md`: the acceptance criteria, the steps, the automated tests (the fork's
 tests live in `kiwami/tests/`), a manual test checklist for what headless tests can't reach (sleep, hardware, Wi-Fi),
 with what to collect from the device's logs for analysis, and the progress section. The last step is always the final
-check. Present it, discuss, and once it's approved stage it and give a commit message.
+check. Present it, discuss, and once it's approved commit it.
 
-**3. Implementation.** Ask permission to start. Then one step at a time: implement it, mark it done in the plan's
-progress section (in the same commit), stage the files, give a short overview and a commit message, and stop until
-the user has committed and says to go on. If a step turns out different from the plan, stop, explain why, and update
-the plan (its *Deviations* section) before going further.
+**3. Implementation.** Ask permission to start. Then all the steps, in order, one commit each: implement the step, run
+its checks, mark it done in the plan's progress section (in the same commit), commit it, and go on to the next. Stop
+earlier for a question, a check that keeps failing, a step that turns out different from the plan (explain why, and
+once the user agrees, update the plan's *Deviations* section before going further), or a manual test, which only the
+user can do. At the end, hand the whole branch to the user for review, with an overview of every step.
 
 Where a manual test needs information from the device, the feature logs to `/data/banana/logs/` (or the test says
 which existing log to read), and the checklist says what to fetch: over SSH/SFTP (Settings > Network > SSH) or from
 the card on a computer. The user passes the logs back for analysis, and the outcome goes in the plan's manual test
 table.
 
-**4. Merge.** The user merges the branch into `kiwami` through a pull request in GitHub's UI. Give the PR's title (it
-becomes the merge commit's subject) in a code block, and its description as GitHub Markdown in a ```` ```markdown ````
-block, ready to paste, ending with `Closes #<issue>`, and the link that opens it against this fork's `kiwami`,
-`https://github.com/<owner>/<repo>/compare/kiwami...k/<NNNN>-<name>` (the owner and repository from
-`git remote get-url origin`). Remind the user that the base must be this fork's `kiwami`, not upstream's repository
-(GitHub defaults to the parent; the link sets it), and to merge with "Create a merge commit", which keeps the step
-commits the plan's progress points to.
+**4. Merge.** Once the user approves the branch, push it. The user merges it into `kiwami` through a pull request in
+GitHub's UI. Give the PR's title (it becomes the merge commit's subject) in a code block, and its description as GitHub
+Markdown in a ```` ```markdown ```` block, ready to paste, ending with `Closes #<issue>`, and the link that opens it
+against this fork's `kiwami`, `https://github.com/<owner>/<repo>/compare/kiwami...k/<NNNN>-<name>` (the owner and
+repository from `git remote get-url origin`). Remind the user that the base must be this fork's `kiwami`, not
+upstream's repository (GitHub defaults to the parent; the link sets it), and to merge with "Create a merge commit",
+which keeps the step commits the plan's progress points to.
 
 ## The project
 

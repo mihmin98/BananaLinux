@@ -121,3 +121,44 @@ This is the second round and a must-fix finding remains: the author stops here a
 - Skipped by the suites for a missing ROM, server or tool: upstream's Emerald and Unbound panel tests, the real Pokémon ROM's checks, Romhost, a real RomM, the real Grout, archives with a password, file operations on FAT32 and exFAT (not root).
 
 This is the third round and a must-fix finding remains: the author stops here and hands over to the user.
+
+## Round 4: changes needed
+
+25 December 2026, `55fabaf8`
+
+**Checks**: `make ui` passed · `ui/tests/run.sh` passed · `kiwami/tests/ci.sh` passed (with `aria-units`, 550 checks plain and again with the sanitizers, `aria-ui.sh` at both sizes with its new `stale` and `realmback` runs, `aria-rules.sh --check`, `aria-definition.py`, `gbpk-ui.sh`) · `bshare-test.sh` passed · `fetch-test.sh` passed, its 7z and RAR checks skipped (no `7zz`) · `make -C ui` with ALSA passed · `tools/companions/validate.py -q` passed · `sh -n` passed on every `.sh` changed, `shellcheck` clean on `aria-rules.sh` and `aria-ui.sh` · `launchers-test.sh` 360 passed, 2 failed, the same two on `kiwami` · bananad and store not touched
+
+**Round 3's findings**: both are fixed as they were described.
+
+- The room picked on Map is dropped with a state where it can't be opened, and the realm's room outside the realm, whatever is shown (`ui/src/kiwami/aria/pages.cpp:69`).
+- *Show on the map* on Souls is worked out at the tap (`ui/src/kiwami/aria/page_souls.cpp:38`).
+
+**Must fix**
+
+Both are small, and neither gives anything away. They are here because of A16's "nothing of the state before stays", and because the panel then shows something wrong.
+
+1. `ui/src/kiwami/aria/pages.cpp:68` and `page_room.cpp:89`: with *Show everything*, the realm's room that is open outlives the realm, and is called "Not visited". The new check on the realm covers `mapRoom` only. `roomOpen` still asks `canOpen` alone, which is always true with *Show everything*.
+   - Seen headless with the tests' made-up game, *Show everything*: `realm.ram`, *Look inside*, `castle.ram`. The view stays `pages:Room`, with "Chaotic Realm, room 0" and "Not visited, 1 item left" instead of the castle's map, until *Map* is tapped.
+   - The label is also wrong without leaving the realm (from the code; the made-up game has one realm room). `seen` is `here || roomSeen(roomOpen)`, and the visited cells don't cover the realm's rows. The room just left would turn to "Not visited" when the player walks into the next one with the page open. The exits' line in the same function already leaves "not visited" out in the realm.
+   - `realmback` taps *Map* before the castle is loaded, so it doesn't see this.
+2. `ui/src/kiwami/aria/page_map.cpp:97`: the area lit on Map in Soma's game stays lit in Julius' mode, where nothing says what it is and nothing can put it out. `mapArea` is only ever set (`page_map.cpp:285`, `page_now.cpp:32`), never cleared, and Julius' map has no list of areas.
+   - Seen headless: `castle.ram`, a tap on "Study" in the list, `julius.ram`. The Study's cells are in the lighter colour the player's own area has no part in; the same state loaded on its own draws them plain.
+   - The same happens within the castle once the lit area has nothing left to get. Its row goes, and when the list is empty nothing can put the light out (`castle.ram`, the tap, `everything.ram`).
+   - No run of `aria-ui.sh` has an area lit when the state changes.
+
+**Notes**
+
+1. `ui/src/kiwami/aria/page_map.cpp:297`: once dragged, the near view stays where it was when another state is loaded. Seen headless: `castle.ram`, *Zoom in*, a drag to the lower right, `new.ram`. The view is blank, without the player, until *Zoom out* and *Zoom in*. Staying put while the player walks is meant and tested (`still`). A state in another mode, or one where the room picked was dropped, could go back to following the player.
+2. `ui/src/kiwami/aria/page_room.cpp:46`: the comment still says that the map's side says a room isn't open yet. That line went with `040c24e3`.
+3. The pull request's description still has to list the eight commits that aren't this feature's (round 1's note 2).
+
+**Not checked**
+
+- Anything that needs the game's ROM: the real tables, Now's committed lists for the two saves and a new game, Now's time under 1 ms, `aria-rules.sh --verify`. `aria-units` skips its part without `ARIA_ROM`. `--check` proves which sources made `rules.txt`, not that its rules are right. Of `aria-rules.cpp` this round read the second half: the sets tried, the corrections, the file written and the checks against the saves. It didn't read the movement again.
+- The memory layout of the live enemies, the fight bit and Boss Rush's clock against the running game: the tests' memory is made up from the same addresses the code reads.
+- The handheld: RetroArch's and BananaFront's replies, speed, touch, sleep, both boards (M1 to M8 are `not run`).
+- With the row off, the renders against `main`'s: step 15 has that comparison.
+- An image build and its growth, QEMU, and the tests that need root.
+- Skipped by the suites for a missing ROM, server or tool: upstream's Emerald and Unbound panel tests, the real Pokémon ROM's checks, Romhost, a real RomM, the real Grout, archives with a password, file operations on FAT32 and exFAT (not root).
+
+This is the fourth round and must-fix findings remain: the author stops here and hands over to the user.

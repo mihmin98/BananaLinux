@@ -76,6 +76,9 @@ namespace banana::kiwami::aria
 			page = beforeFight->page; roomOpen = beforeFight->room; nowArea = beforeFight->area;
 			if (roomOpen >= 0 && !canOpen(roomOpen)) roomOpen = -1;
 			beforeFight.reset();
+			// (a state of another mode loaded in the fight, with other pages: its first one)
+			const std::vector<Tab>& ts = tabs(playing() ? d.state->mode : Mode::WAITING);
+			if (!ts.empty() && std::none_of(ts.begin(), ts.end(), [&](const Tab& t) { return t.page == page; })) show(ts[0].page);
 		}
 		return true;
 	}

@@ -278,6 +278,12 @@ rush-later.ram: many, drawn, Fight;rush-over.ram: many, drawn, Fight;title.ram: 
     [ "$(texts rush | tr '\n' '|')" = "Boss Rush|No best time yet|Time|0:00.00|No fight right now|The time stands still until the next one starts.|Menu|Fight|" ] || bad "Boss Rush: $(texts rush | tr '\n' '|')"
     says fight "Best time 7:41.20"; says fight "3:08.55"; says fight "Enemy 106"; says fight "150 of 206 HP"; says later "3:09.55"; says later "30 of 206 HP"; says over "3:10.00"; says over "No fight right now"
     says title "Waiting for your save"; [ "$(texts castle | tail -n 7 | tr '\n' ' ')" = "Menu Map Now Souls Enemies Gear Progress " ] || bad "the castle's tabs again"
+    # a state of the other mode loaded during a fight: the page from before the fight isn't one of that mode's
+    run loaded "$ON" "$OPEN; ariafeed @G/castle.ram; $SOULS; wait 600; ariafeed @G/fight.ram; wait 600; ariafeed @G/julius.ram; gshot julius; wait 600; ariafeed @G/julius-hurt.ram; gtouch 521 448; wait 600; \
+ariafeed @G/julius-fight.ram; wait 600; ariafeed @G/castle.ram; gshot castle; $SOULS; wait 600; ariafeed @G/fight.ram; wait 600; ariafeed @G/julius-fight.ram; wait 600; ariafeed @G/julius.ram; gshot after"
+    drawn=$(grep -o 'view pages:[A-Z][a-z]*$' "$log" | uniq | sed 's/view pages://' | tr '\n' ' ')
+    [ "$drawn" = "Waiting Map Souls Enemies Map Bosses Enemies Map Souls Enemies Map " ] || bad "a state loaded in a fight: $drawn"
+    says julius "You are here"; says castle "To get now"; says after "Each boss beaten makes him"
     # Julius: his HP and MP on the map, ten bosses, and nothing of souls or items on any page
     run julius "$ON\nkiwami_aria_spoilers = all" "$OPEN; ariafeed @G/julius.ram; gshot map; wait 600; ariafeed @G/julius-hurt.ram; gshot hurt; gtouch 521 448; gshot bosses; wait 600; ariafeed @G/julius.ram; gtouch 300 104; gshot boss; \
 gtouch 118 448; gshot back; gtouch 533 162; gshot room; gtouch 521 448; wait 600; ariafeed @G/julius-fight.ram; wait 600; ariafeed @G/julius-fight.ram; gshot fight; wait 600; ariafeed @G/julius.ram; gshot after"

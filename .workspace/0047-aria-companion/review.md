@@ -13,6 +13,8 @@
    - The other way round, `julius.ram`, a tap on Bosses, `julius-fight.ram`, `castle.ram`: the same.
 
    This is A16's "a state is loaded". `aria-ui.sh` changes modes only outside a fight, so it needs this case too.
+
+   *Done*: the end of a fight goes to the mode's first page when the page from before isn't one of its own. `aria-ui.sh`'s run `loaded` has both cases, and a fight in each mode one after the other; it failed as described before the fix.
 2. `ui/src/main.cpp:484`: A3 (the pages show "whether *Game companion* is on or off") isn't met when GBA DS has taken over the Game Boy Advance list. `gbaRunFor` gives a companion's game the list's own RetroArch line only for `pokemon_companion` and `game_companion`; `kiwami_aria_companion` isn't looked at. The game then starts with GBA DS's line, which gets no game panel, so the companion is never opened and nothing in the log says why. *Game companion* is off by default, so turning on only the new row is the ordinary case. Seen with the headless verb `gbarun`, on a ROM with the game's header and GBA DS's line on the list:
    - `kiwami_aria_companion = on` alone: GBA DS's `banana-play.sh` line.
    - `game_companion = on`: `/usr/libexec/banana/run-retroarch gpsp %ROM%`.

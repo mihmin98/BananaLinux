@@ -350,7 +350,7 @@ page. Each step marks its own row in *Progress*.
 - `make test`, `make -C ui`, `make -C system/bananad CFLAGS="-O2 -Werror"`, `kiwami/tests/ci.sh .buildroot`.
 - The fork's tests in `kiwami/tests/`; `aria-units` with `ARIA_ROM`, and `aria-rules.sh --check <rom>` and `--verify
   <rom>`.
-- The hooks: `git diff --stat main...HEAD` and `git grep -n 'kiwami:'` agree; no new hook, five existing lines changed.
+- The hooks: `git diff --stat main...HEAD` and `git grep -n 'kiwami:'` agree; one new hook (*Deviations*), five existing lines changed.
 - With the fork's options off, `make test`'s renders in `ui/tests/out/` match `main`'s, but for the generic
   definition's fixed words.
 - The page's draw time (`bench 120` on Map and Now) and the image's growth, written in *Notes from the runs*.
@@ -424,6 +424,14 @@ Where the implementation turned out different from this plan, why, and what chan
   made-up ROM, its rules and copies of the game's memory as files instead, and the verbs take those: `ariapanel <screen>
   <settings.conf> <rom>`, `ariahost`, `ariafeed <memory file>`. banana-ui then holds nothing of the tests' game, and the
   SHA-1 check and the ROM's reading are run as they are on the device. Agreed with the user.
+- **25 December 2026, step 14: Julius' list has ten bosses.** The plan has eleven for the castle and says nothing of
+  Julius. His game ends when Graham falls (`graham.c:807` in the decompilation), so he never meets Chaos, and a count of
+  eleven could never be completed. Agreed with the user.
+- **25 December 2026, after the review's first round: one new hook in `main.cpp`.** The plan had none. With GBA DS on
+  the Game Boy Advance list, upstream's `gbaRunFor` gives only its own companions' games the list's RetroArch line, so
+  with the new row alone on the game started in GBA DS, which gets no game panel (A3). One line after upstream's asks
+  the fork's dispatcher too; GBA DS chosen on the game's page still wins. The final check expects one new hook and five
+  existing lines changed. Agreed with the user.
 
 ## Progress
 

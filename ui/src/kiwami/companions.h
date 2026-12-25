@@ -42,6 +42,9 @@ namespace banana::kiwami
 		// the game ended: the panel lets go of the companion under the lock, then the companion goes
 		void release(Settings& view, std::mutex& uiLock);
 		void close();
+		// the ROM is Aria of Sorrow's by its header: with its row on it starts in RetroArch though GBA DS has the Game Boy
+		// Advance list, as GBA DS's line gets no game panel (main.cpp's gbaRunFor)
+		static bool knowsAria(const std::string& rom);
 		// the headless script's verbs (true: op was one of them): gbpk/game.h, aria/game.h
 		static bool script(const std::string& op, std::istream& args, Settings& s, const std::string& out, double now);
 

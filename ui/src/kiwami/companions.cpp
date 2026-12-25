@@ -1,6 +1,7 @@
 // banana-ui (kiwami): the fork's companions behind upstream's hooks (companions.h).
 #include "companions.h"
 #include "aria/game.h"
+#include "aria/romfile.h"
 #include "gbpk/game.h"
 
 namespace banana::kiwami
@@ -21,6 +22,8 @@ namespace banana::kiwami
 	bool Companions::feed(const char* d, size_t n) { return gb->feed(d, n) || ar->feed(d, n); }
 	void Companions::release(Settings& view, std::mutex& uiLock) { gb->release(view, uiLock); ar->release(view, uiLock); }
 	void Companions::close() { gb->close(); ar->close(); }
+
+	bool Companions::knowsAria(const std::string& rom) { return aria::isAria(aria::readHeader(rom)); }
 
 	bool Companions::script(const std::string& op, std::istream& args, Settings& s, const std::string& out, double now)
 	{

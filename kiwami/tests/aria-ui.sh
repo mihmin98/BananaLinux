@@ -17,6 +17,7 @@
 # - Now, Souls, Enemies and Progress: their rows, order, odds and counts with spoilers hidden and with Show everything, and
 #   a boss's fight taking the page and giving it back, the enemies' memory asked for only then;
 # - Julius' pages, without a soul or an item, and Boss Rush's, one after another with the castle's and the title.
+# - with GBA DS on the Game Boy Advance list, the game starts in RetroArch while the row is on.
 # Needs ui/banana-ui (make ui), a C++ compiler and ImageMagick (the shots). Run by kiwami/tests/ci.sh when banana-ui is
 # built, or by hand:
 #   kiwami/tests/aria-ui.sh       (the shots and logs in $OUT, /tmp/kiwami-aria-ui by default)
@@ -42,6 +43,31 @@ run() {
         --banana "$UI/assets/banana" --systems "$PWD/system/rootfs/etc/banana/systems.conf" --roms "$card/roms" --data "$card/data" \
         --script "$(echo "$3" | sed "s|@ROM|$ROM|g; s|@C|$CONF|g; s|@G|$GAME|g")" 2> "$log" ||
         bad "banana-ui exited $?: $(tail -n 2 "$log")"
+}
+# with GBA DS's line on the Game Boy Advance list, the line a game starts with (upstream's run.sh has its own companions'):
+# the list's own while the row is on, as GBA DS's gets no game panel; GBA DS's for another game, with the row off, and
+# when it is the choice on the game's page
+gbads() {
+    size=any name=gbads dir=$OUT/gbads
+    mkdir -p "$dir/data" "$dir/roms/gba"
+    : > "$dir/launch.sh"
+    theirs="bash '$dir/banana-play.sh' %ROM%"
+    sed "/^\[gba\]/,/^\[/s#^run = .*#run = $theirs#" system/rootfs/etc/banana/systems.conf > "$dir/systems.conf"
+    printf '[gba]\n# gba-ds: run = own-line %%ROM%%\nrun = %s\n' "$theirs" > "$dir/data/systems.conf"
+    cp "$ROM" "$dir/roms/gba/Aria.gba"
+    head -c 512 /dev/zero > "$dir/roms/gba/Other.gba"
+    line on Aria "own-line %ROM%"
+    line off Aria "$theirs"
+    line on Other "$theirs"
+    echo "Aria.gba = gbads" > "$dir/data/gba-per-game.conf"
+    line on Aria "banana-perf performance >/dev/null 2>&1; exec bash '$dir/launch.sh' %ROM%"
+}
+# line <the row> <game> <line>
+line() {
+    echo "kiwami_aria_companion = $1" > "$dir/data/settings.conf"
+    got=$("$UI/banana-ui" --headless "$dir/" --size 640x480 --assets "$UI/assets/rnds" --systems "$dir/systems.conf" --roms "$dir/roms" \
+        --data "$dir/data" --script "gbarun $dir/roms/gba/$2.gba" 2>&1 | sed -n "s#^.*gbarun $dir/roms/gba/$2.gba: ##p")
+    [ "$got" = "$3" ] || bad "$2 with the row $1 starts with '$got', not '$3'"
 }
 bad() { echo "FAIL $size $name: $*"; echo "$name" >> "$OUT/$size.failed"; }
 logged() { grep -qE -- "$1" "$log" || bad "no '$1' in the log: $(grep -E 'aria(panel|host|feed)|gtouch' "$log" | tail -n 3 | tr '\n' ' ')"; }
@@ -347,7 +373,8 @@ for size in 640x480 1024x768; do
     k=$(echo $size | awk -Fx '{ print $2 / 480 }')
     checks > "$OUT/$size.out" 2>&1 &
 done
+(gbads) > "$OUT/any.out" 2>&1 || echo "FAIL gbads: exited $?" >> "$OUT/any.out"
 wait
-cat "$OUT/640x480.out" "$OUT/1024x768.out"
-[ ! -e "$OUT/640x480.failed" ] && [ ! -e "$OUT/1024x768.failed" ] && [ "$(grep -c 'all checks passed$' "$OUT/640x480.out" "$OUT/1024x768.out" | grep -c ':1$')" = 2 ] || exit 1
+cat "$OUT/any.out" "$OUT/640x480.out" "$OUT/1024x768.out"
+[ ! -s "$OUT/any.out" ] && [ ! -e "$OUT/640x480.failed" ] && [ ! -e "$OUT/1024x768.failed" ] && [ "$(grep -c 'all checks passed$' "$OUT/640x480.out" "$OUT/1024x768.out" | grep -c ':1$')" = 2 ] || exit 1
 echo "aria-ui: all checks passed ($OUT)"

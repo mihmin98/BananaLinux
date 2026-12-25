@@ -483,6 +483,7 @@ static std::string gbaRunFor(Settings& sv, const std::map<std::string, std::stri
 		comp = (on("pokemon_companion") && pkmn::Companion::knows(rom)) ||
 			(on("game_companion") && (!gcomp::findDef(data + "/companions", rom, nullptr, "gba").empty() ||
 				!gcomp::findDef("/usr/share/banana/companions", rom, nullptr, "gba").empty()));
+	comp = comp || (gbads && choice.empty() && on("kiwami_aria_companion") && kiwami::Companions::knowsAria(rom));	// kiwami: Aria of Sorrow's companion too
 	std::string own;
 	{
 		std::ifstream f(data + "/systems.conf");

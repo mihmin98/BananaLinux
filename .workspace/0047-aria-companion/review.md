@@ -21,6 +21,8 @@
 
    Mending it there takes a hook the plan said wouldn't be needed, so it also belongs in *Deviations* and in `docs/FORK.md`.
 
+   *Done*: one hook after upstream's line in `gbaRunFor`, agreed with the user, in *Deviations* and in `docs/FORK.md`. `aria-ui.sh`'s part `gbads` has the row on and off, another game, and GBA DS chosen on the game's page; the first failed as described before the fix.
+
 **Notes**
 
 1. `docs/FORK.md:63` and `ui/src/kiwami/kiwami.mk:35` say `aria/` includes nothing of `gbpk/`. Through another header it does: `ui/src/kiwami/aria/game.cpp:3` includes `../companions.h`, whose line 10 includes `gbpk/panel.h` (GPL-3.0); the compiler's dependency file for `game.cpp` lists it. No other file of `aria/` does. It is a note because `settings.h` already includes that header on `kiwami`. Either the text should say so, or `PanelSwitch::pending(aria::Host*)` could be declared in a small header of its own. `companions.h`, which took `PanelSwitch` over from a file with the GPL header, doesn't state its own licence; a line would settle it.

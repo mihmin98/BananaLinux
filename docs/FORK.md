@@ -431,7 +431,7 @@ runs as `git merge --no-ff --no-commit main`, so the resolutions, the fork's ada
    (`BTN_Z`) to `compToggle()` while the Game Boy panel is open; if upstream gives the Game Boy systems a Companion
    button of their own (their Buttons page, `gCompKeys` in `gameOpen`), the line goes. In `main.cpp`, the hooks call the fork's
    dispatcher (`gbGame`, a `kiwami::Companions` of the same file, which hands each call to the fork's companion that has
-   the game, so a companion the fork adds needs no hook of its own), and follow the game's companion wiring: `gbGame.open` after the block that makes the reply pipe for upstream's Pokémon and game companions (it
+   the game, so a companion the fork adds needs no hook of its own there), and follow the game's companion wiring: `gbGame.open` after the block that makes the reply pipe for upstream's Pokémon and game companions (it
    makes its own when they didn't), `attach` just before `gbaAttach`, the requests after upstream's `r = ...` line, the
    two feeds as an `if (...) {} else` before upstream's `if (companion.active())` (the replies of BananaFront's shared
    memory and of RetroArch's stdout), `release` after the game's pidfd closes and `close` beside `companion.close()`
@@ -443,7 +443,10 @@ runs as `git merge --no-ff --no-commit main`, so the resolutions, the fork's ada
    that one and takes over once the ROM's SHA-1 matched, the reads and replies in `main.cpp` through `gbGame.active()`
    and `feed()`, the panel by `PanelSwitch::update` setting Settings' `gameComp` to null (the reference `settings.h`
    gives `gbaPanel`), or upstream's pages would draw in place of the menu. If upstream renames `gameComp` or keeps it
-   elsewhere, that reference follows; `kiwami/tests/aria-ui.sh` (its run `both`) fails when the two show at once. And
+   elsewhere, that reference follows; `kiwami/tests/aria-ui.sh` (its run `both`) fails when the two show at once. It has
+   one hook of its own, in `main.cpp`'s `gbaRunFor` after upstream's `comp = ...`: with GBA DS on the Game Boy Advance
+   list and the companion's row on, the game starts with the list's own line, as upstream's companions' games do. It
+   takes upstream's `gbads`, `choice` and `on`; the same test's `gbads` part fails when the line no longer does it. And
    the Game Boy companion's pages: `ui/src/nds/pages.cpp`
    includes `ui/src/kiwami/gbpk/pages-decl.inc` as the last members of `struct Pages::Impl` and
    `pages-impl.inc` after the file's closing brace, and eight lines hand Gen I/II's blocks to them, each by the

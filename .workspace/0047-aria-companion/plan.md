@@ -1,6 +1,6 @@
 # 0047 A companion for Castlevania: Aria of Sorrow: plan
 
-Issue: #47 · Branch: `k/0047-aria-companion` · Investigation: [investigation.md](investigation.md) · Status: approved
+Issue: #47 · Branch: `k/0047-aria-companion` · Investigation: [investigation.md](investigation.md) · Status: done
 
 ## Summary
 
@@ -414,6 +414,22 @@ Notes from the runs (what the logs showed, what was fixed):
     a room is entered, and the counts were still the same at the last one.
   - **Skipped**: M2 (picking and dragging), M4 (a boss's fight), M5 (states), M6 (sleep), M7 (speed), M8 (BananaFront). The
     enemies' HP and the fight bit were never read from a running game.
+- **25 December 2026, the final check, on the code of `3ec6e016`** (only documents changed since).
+  - Passed: `make test`, `kiwami/tests/ci.sh .buildroot`, `make -C ui` with ALSA, bananad with `-Werror`, `aria-units` with
+    the real ROM (1654 checks, and with the sanitizers), `aria-rules.sh --check` and `--verify` with it (417 of 417 and
+    842 of 842 visited cells, 44 of 44 and 106 of 106 items picked up). Skipped for a missing tool or server: the 7z and
+    RAR checks of `fetch-test.sh`, the real Grout, Romhost and RomM.
+  - The hooks: one new (`main.cpp`, `gbaRunFor`), five existing lines changed; no other upstream code. The definition's
+    two files are the only others.
+  - The renders against `main`'s, both suites started together: 2987 in both, 74 with other pixels, and four
+    files that are no pictures (the stand-in server's covers). They are the clock and Settings' pages with rows of earlier
+    features, so `kiwami` before this feature was rendered too: 18 match neither, and each is a random PIN, the
+    checkout's path in a text, or a highlight or sprite caught on its way. None is this feature's.
+  - `bench 120` with the real ROM and the 49% save, on this PC: Map 0.18 ms average at 640x480 and 0.23 at 1024x768, Now
+    0.12 and 0.23; 236 of 240 screens unchanged.
+  - The image, against the one of 24 December: `rootfs.squashfs` 201 740 288 bytes, 184 320 more; `banana-ui` 6 217 464,
+    340 008 more.
+  - No binary file in the branch, and none of the ROM's texts (runs of three words or more) in what it adds.
 
 ## Deviations
 
@@ -443,6 +459,10 @@ Where the implementation turned out different from this plan, why, and what chan
   with the new row alone on the game started in GBA DS, which gets no game panel (A3). One line after upstream's asks
   the fork's dispatcher too; GBA DS chosen on the game's page still wins. The final check expects one new hook and five
   existing lines changed. Agreed with the user.
+- **25 December 2026: five rounds of review, the last after the manual tests.** The workflow has two. Each round past
+  them, and the order, was agreed with the user; the fifth passed.
+- **25 December 2026, the final check: the renders compared with `kiwami`'s too.** `main`'s alone can't tell this
+  feature's changes from the earlier ones'.
 - **25 December 2026, after the review's third round: Map's side panel no longer says that a room isn't open yet (step
   9).** Loading a state where the room picked wasn't visited kept it picked, with "Not visited" and "Opens once you have
   been there", and a test expected that. It is against A16 and showed the room on a blank part of the castle, so the
@@ -470,4 +490,4 @@ The agent's reviews, after the last step that changes code, are in `review.md`.
 | 12. Enemies and the boss being fought | done | `Aria of Sorrow companion: the bestiary and the boss being fought` |
 | 13. Progress | done | `Aria of Sorrow companion: progress and bosses` |
 | 14. Julius mode and Boss Rush | done | `Aria of Sorrow companion: pages for Julius mode and Boss Rush` |
-| 15. Final check | todo | |
+| 15. Final check | done | `Aria of Sorrow companion: the final check done` |

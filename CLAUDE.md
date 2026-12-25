@@ -248,6 +248,13 @@ manual dispatch.
   it can go to upstream (MIT). It plugs into upstream's DS companion (`ui/src/nds/`) through `kiwami:` hooks whose
   callees are header-only. Its data files are made by `kiwami/tools/pokedaisy-extract.py`, `pret-extract.py` and
   `gbpk-port.py`, never edited by hand; `kiwami/data/pokedaisy/` is reference data that isn't in the image.
+- `ui/src/kiwami/aria/` — the fork's companion for *Castlevania: Aria of Sorrow* (USA), on the game panel. MIT, with a
+  `NOTICE` for the decompilation its addresses come from: it takes nothing from `gbpk/`'s GPL files. Everything of the
+  game (names, rooms, odds) is read from the player's ROM and the running game's memory; none of it is committed, nor
+  used in tests, which have a made-up game (`kiwami/tests/aria/`). What can be reached with which souls is
+  `rules.txt` (`kiwami/rootfs/usr/share/banana/companions/aria/`), made from the ROM by `kiwami/tools/aria-rules.sh`
+  (`aria-rules.cpp`, and the corrections in `aria-fixes.txt`), never edited by hand. `ui/src/kiwami/companions.{h,cpp}`
+  is what upstream's hooks call: it picks this companion or the Game Boy Pokémon one.
 - `system/bananad/` — `bananad.c` (single C file: sleep/lid/power key, LEDs, ALSA routing, volume/brightness keys,
   battery guard, dimming) and `banana-panel-tune.c`. Config `/etc/banana/bananad.conf`, overridden by
   `/data/banana/bananad.conf`; reloaded on SIGHUP. Wakes banana-ui with SIGUSR1 after resume.

@@ -9,6 +9,13 @@ and what it is by default.
 
 ## On upstream's 0.7.0 (since 18 December 2026)
 
+- **Companion for Castlevania: Aria of Sorrow** (#47), the USA release, on the second screen while it plays in RetroArch
+  or BananaFront: the castle's map and a look inside its rooms, what can be got now with the souls you have, every soul
+  and its odds, the enemies with a boss's HP in its fight, gear and progress. Julius mode and Boss Rush have pages of
+  their own. Settings > Other systems > Second screen > *Castlevania: Aria of Sorrow*, off by default; it takes the
+  place of the Game companion's pages for this game. *Aria of Sorrow: spoilers* is *Hidden* by default: what you haven't
+  found or met shows as its kind and area alone.
+- **Game companion's pages for Aria of Sorrow**: they no longer describe another game's souls.
 - **Game Boy colours with SameBoy**: the *Game Boy palette* and *Colour correction* rows of Settings also apply when
   SameBoy is the emulator.
 - **RetroAchievements account**: the fork's RetroAchievements group takes the place of upstream's account row in System,

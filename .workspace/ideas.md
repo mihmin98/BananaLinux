@@ -23,6 +23,16 @@ logs.
 - [ ] FinalBurn Neo's systems
 - [ ] Battery with it off and on (M14)
 
+**Aria of Sorrow companion** (`0047-aria-companion`; M1 and M3 as quick checks on 25 December 2026)
+- [ ] A boss's fight: Enemies by itself, the HP falling, the page before back after it (M4). The enemies' memory was
+  never read from a running game
+- [ ] With *Game companion* off (M1); three items and two souls got from Now (M3)
+- [ ] Picking rooms, zooming and dragging with a finger (M2)
+- [ ] A state saved and loaded, another slot (M5); after a sleep (M6)
+- [ ] The game's speed with Enemies showing (M7)
+- [ ] BananaFront (M8)
+- [ ] A new game, Julius mode and Boss Rush: checked headless only, not planned on the device
+
 **RetroArch shaders** (`0040-shader-precision`)
 - [ ] LCD, Sharp and CRT from Settings (M1)
 - [ ] 60 fps with `zfast_crt_nogeo_svideo` and with LCD (M3)

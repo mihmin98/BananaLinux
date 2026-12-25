@@ -8,6 +8,8 @@
 #   stays as it was with nothing asked of the game;
 # - the corner, the Companion button (Back) and F switching to the menu and back; the menu, not the game companion's
 #   pages, behind it;
+# - Map: its cells' colours, a room picked, near and dragged to the castle's edges, an area lit, a breakable wall, the
+#   realm, what Show everything adds;
 # - waiting for a save, then Gear: its values, the most of everything, the longest names, scrolled to the end; Dark,
 #   Light and Glass; the same memory again draws nothing.
 # Needs ui/banana-ui (make ui), a C++ compiler and ImageMagick (the shots). Run by kiwami/tests/ci.sh when banana-ui is
@@ -50,7 +52,22 @@ shown() {
 differ() { ! cmp -s "$OUT/$size-$name-$1-bot.png" "$OUT/$size-$name-$2-bot.png" || bad "$1 and $2 are the same"; }
 same() { cmp -s "$OUT/$size-$name-$1-bot.png" "$OUT/$size-$name-$2-bot.png" || bad "$1 and $2 aren't the same"; }
 
+# the colour of a px of a shot (640x480's), and whether it is this one
+at() { convert "$OUT/$size-$name-$1-bot.png" -format "%[hex:p{$(awk -v k="$k" -v x="$2" -v y="$3" 'BEGIN { printf "%d,%d", x * k, y * k }')}]" info: 2>/dev/null | cut -c1-6 | tr A-F a-f; }
+is() { c=$(at "$1" "$2" "$3"); [ "$c" = "$4" ] || bad "$1 at $2,$3 is $c, not $4${5:+ ($5)}"; }
+# a cell of the castle map (whole, and near with the view's corner at $4,$5 px): a point in its lower right, off the marks
+cell() { is "$1" "$(awk -v c="$2" 'BEGIN { print 21 + 8 * c + 7.2 }')" "$(awk -v c="$3" 'BEGIN { print 87 + 8 * c + 7.2 }')" "$4" "cell $2,$3"; }
+near() { is "$1" "$(awk -v c="$2" -v o="$4" 'BEGIN { print 20 - o + 16 * c + 14.4 }')" "$(awk -v c="$3" -v o="$5" 'BEGIN { print 66 - o + 16 * c + 14.4 }')" "$6" "near, cell $2,$3"; }
+# a tap on one of the tabs
+tab() {
+    set -- "$1" Map Gear
+    n=$(($# - 1)) i=0 t=$1
+    while [ "$2" != "$t" ]; do shift; i=$((i + 1)); done
+    echo "gtouch $((18 + (604 * (2 * i + 1)) / (2 * n))) 448"
+}
+
 ON='kiwami_aria_companion = on'
+GEAR="gshot tabs; $(tab Gear)"		# (a frame first: a tap is on what was drawn)
 OPEN="home 0; ariapanel 1 @C @ROM; ariahost"
 
 checks() {
@@ -73,7 +90,7 @@ press down; press down; press down; press down; press down; wait 1; shot off; pr
 
     # on: the pages once the ROM is confirmed; waiting for a save; the castle; the same again draws nothing; a changed
     # number does; the title screen again leaves nothing of the game
-    run gear "$ON" "$OPEN; gshot wait; ariafeed @G/title.ram; gshot title; wait 300; ariafeed @G/gear.ram; gshot gear; \
+    run gear "$ON" "$OPEN; gshot wait; ariafeed @G/title.ram; gshot title; wait 300; ariafeed @G/gear.ram; $GEAR; gshot gear; \
 wait 300; ariafeed @G/gear.ram; gshot again; wait 300; ariafeed @G/hurt.ram; gshot hurt; wait 300; ariafeed @G/moved.ram; wait 300; ariafeed @G/moved.ram; \
 wait 300; ariafeed @G/full.ram; gshot full; gtouch 474 85; gshot armor; gtouch 572 85; gshot items; wait 300; ariafeed @G/new.ram; gshot new; \
 wait 300; ariafeed @G/title.ram; gshot left"
@@ -81,7 +98,7 @@ wait 300; ariafeed @G/title.ram; gshot left"
     logged "aria companion: confirmed$"
     logged "ariahost: 1 view pages:Waiting$"
     logged "ariafeed title.ram: asked [1-9][0-9]*, nothing new, view pages:Waiting$"
-    logged "ariafeed gear.ram: asked [1-9][0-9]*, drawn, view pages:Gear$"
+    logged "ariafeed gear.ram: asked [1-9][0-9]*, drawn, view pages:Map$"
     logged "ariafeed gear.ram: asked [1-9][0-9]*, nothing new, view pages:Gear$"
     logged "ariafeed hurt.ram: asked [1-9][0-9]*, drawn, view pages:Gear$"
     logged "ariafeed moved.ram: asked [1-9][0-9]*, nothing new, view pages:Gear$"		# (another cell: nothing of it on Gear)
@@ -98,13 +115,55 @@ wait 300; ariafeed @G/title.ram; gshot left"
     same left title
     for i in wait gear full armor items new; do shown $i; done
 
+    # Map, the first page: a save room, the player's room, the cells been in and not; the room picked and none by a tap
+    # away from the castle; an area lit and put out; another cell draws it anew, the same memory doesn't
+    seen=46608f lit=6d8cc4 save=c8504a
+    run map "$ON" "$OPEN; ariafeed @G/castle.ram; gshot map; wait 300; ariafeed @G/castle.ram; wait 300; ariafeed @G/walk.ram; gshot walk; \
+gtouch 66 249; gshot pick; gtouch 300 120; gshot none; gtouch 530 235; gshot area; gtouch 530 235; gshot out; wait 300; ariafeed @G/broken.ram; gshot broken; \
+wait 300; ariafeed @G/picked.ram; gshot picked; wait 300; ariafeed @G/tall.ram; gshot tall"
+    logged "ariafeed castle.ram: asked [1-9][0-9]*, drawn, view pages:Map$"
+    logged "ariafeed castle.ram: asked [1-9][0-9]*, nothing new, view pages:Map$"
+    logged "ariafeed walk.ram: asked [1-9][0-9]*, drawn, view pages:Map$"
+    says map "Castle Corridor"; says map "Castle 0.9%, items 0 of 6, souls 0 of 120"; says map "You are here"; says map "Room 0, visited"; says map "Weapon"
+    says map "To get now"; says map "2"; silent map "Can get now|Not yet|Weapon 5"
+    cell map 2 20 $save; cell map 3 20 $save; cell map 4 20 d8a838; cell map 5 20 $seen; cell map 6 20 $seen; cell map 9 20 $seen
+    cell map 10 20 "$(at map 300 120)"; cell map 2 18 "$(at map 300 120)"; cell map 48 5 "$(at map 300 120)"
+    is map 41 251 f6f3ff "the player"; is walk 49 251 f6f3ff "the player a cell on"; is walk 41 251 $save
+    says pick "Room picked"; says pick "Chapel"; says none "You are here"; same walk none
+    differ none area; cell area 2 20 $save; same none out
+    is map 69.6 251 "$(at map 300 120)" "the wall"; is broken 69.6 251 $seen "the wall broken"
+    says picked "Nothing left here"; says picked "Castle 0.9%, items 1 of 6, souls 0 of 120"
+    says tall "Dance Hall"; cell tall 48 2 $lit; cell tall 48 17 $lit; is tall 409 179 f6f3ff "the player"
+
+    # near: twice as large, on the player or the room picked, dragged no further than the castle's edges; kept on another
+    # page; the player followed until it is dragged
+    run near "$ON" "$OPEN; ariafeed @G/castle.ram; gshot whole; gtouch 447 28; gshot near; $GEAR; gshot gear; $(tab Map); gshot kept; gtouch 110 390; gshot off; gtouch 108 225; gshot pick; \
+$(drag 400 300 300 200); gshot drag; $(drags 500 380 60 90 4); gshot corner; $(drag 500 380 60 90); gshot last; wait 300; ariafeed @G/walk.ram; gshot still; gtouch 447 28; gshot back; \
+gtouch 447 28; gshot picked; gtouch 447 28; gtouch 300 120; wait 300; ariafeed @G/tall.ram; gtouch 447 28; gshot tall"
+    near near 2 20 0 167 $save; near near 5 20 0 167 $seen; differ near gear; same near kept
+    says pick "Chapel, room 0"; near drag 7 20 100 238 $seen; near drag 9 20 100 238 $seen
+    differ near drag; same corner last; same corner still
+    says back "Room picked"; differ picked near
+    near tall 48 5 200 23 $lit; near tall 48 17 200 23 $lit
+    # Show everything: the rooms not visited, what there is to get, the walls to break
+    run all "$ON\nkiwami_aria_spoilers = all" "$OPEN; ariafeed @G/castle.ram; gshot map; gtouch 410 150; gshot pick; wait 300; ariafeed @G/broken.ram; gshot broken"
+    says map "Can get now"; says map "Not yet"; says map "Weapon 5"
+    cell map 12 20 34323e; cell map 2 18 34323e; cell map 48 5 34323e; cell map 5 20 $seen
+    says pick "Dance Hall"; says pick "Room 0, not visited"; says pick "Item 3"
+    is map 69.6 251 f8c030 "the wall"; is broken 69.6 251 $seen "the wall broken"
+    # the realm: its current room alone, with no castle and no zoom
+    run realm "$ON" "$OPEN; ariafeed @G/realm.ram; gshot map"
+    says map "Chaotic Realm"; says map "You are here"; silent map "Zoom|Save"; is map 170 200 $lit; is map 250 230 $lit; is map 80 250 "$(at map 60 100)"
+    run saves "$ON" "$OPEN; ariafeed @G/49.ram; gshot half; wait 300; ariafeed @G/99.ram; gshot most"
+    says half "Castle 49.1%, items 5 of 7, souls 28 of 120"; says most "Castle 99.2%, items 6 of 6, souls 99 of 120"
+
     # the lists scrolled to their last rows, and no further
-    run scroll "$ON" "$OPEN; ariafeed @G/full.ram; gshot top; $(drag 470 390 470 110); gshot down; $(drags 470 390 470 110 12); gshot end; $(drag 470 390 470 110); gshot last"
+    run scroll "$ON" "$OPEN; ariafeed @G/full.ram; $GEAR; gshot top; $(drag 470 390 470 110); gshot down; $(drags 470 390 470 110 12); gshot end; $(drag 470 390 470 110); gshot last"
     differ top down; differ down end; same end last
     says end "Weapon 57 x9"; silent end "^Weapon 0 "
 
     # the corner, the Companion button and F
-    run switch "$ON" "$OPEN; ariafeed @G/gear.ram; gshot gear; gtouch 600 28; gshot menu; gtouch 600 28; gshot back; gbutton f; gbutton f; gbutton back; gbutton back"
+    run switch "$ON" "$OPEN; ariafeed @G/gear.ram; $GEAR; gshot gear; gtouch 600 28; gshot menu; gtouch 600 28; gshot back; gbutton f; gbutton f; gbutton back; gbutton back"
     logged "gtouch 600 28: action 0 keys 0 view game$"
     logged "gtouch 600 28: action 0 keys 0 view pages:Gear$"
     b=$(grep -E 'gbutton ' "$log" | sed 's/.*gbutton //' | tr '\n' ';')
@@ -114,13 +173,13 @@ wait 300; ariafeed @G/title.ram; gshot left"
     # upstream's game companion there too: its pages until the ROM is confirmed, for another ROM of that name for good
     # (nothing asked by this one); then this one's, with the menu behind them and not the other's pages
     run both "$ON" "home 0; gcpanel 1 $PWD/system/rootfs/usr/share/banana/companions @ROM; gshot theirs; ariapanel 1 @C @G/other.gba; ariahost; \
-gshot other; ariafeed @G/gear.ram; gcfeed -; gcpanel 1 $PWD/system/rootfs/usr/share/banana/companions @ROM; ariapanel 1 @C @ROM; ariahost; ariafeed @G/gear.ram; gshot gear; gbutton f; gshot menu"
+gshot other; ariafeed @G/gear.ram; gcfeed -; gcpanel 1 $PWD/system/rootfs/usr/share/banana/companions @ROM; ariapanel 1 @C @ROM; ariahost; ariafeed @G/gear.ram; $GEAR; gshot gear; gbutton f; gshot menu"
     logged "gcpanel .*: companion Castlevania: Aria of Sorrow$"
     logged "aria companion: not the USA release: [0-9a-f]{40}$"
     logged "ariahost: -2 view gc:status$"
     logged "ariafeed gear.ram: asked 0, .* view gc:status$"
     logged "ariahost: 1 view pages:Waiting$"
-    logged "ariafeed gear.ram: asked [1-9][0-9]*, drawn, view pages:Gear$"
+    logged "ariafeed gear.ram: asked [1-9][0-9]*, drawn, view pages:Map$"
     shown other; differ other gear
     cmp -s "$OUT/$size-both-menu-bot.png" "$OUT/$size-switch-menu-bot.png" || bad "the menu isn't the one without upstream's companion"
     # without it: the tiles, with nothing of a companion
@@ -138,8 +197,8 @@ gshot other; ariafeed @G/gear.ram; gcfeed -; gcpanel 1 $PWD/system/rootfs/usr/sh
     # Light and Glass
     for theme in light glass-dark plaza-light; do
         case $theme in light) v=light;; *) v=user:$theme;; esac
-        run $theme "$ON\ntheme = $v" "$OPEN; gshot wait; ariafeed @G/full.ram; gshot gear"
-        shown wait; shown gear
+        run $theme "$ON\ntheme = $v" "$OPEN; gshot wait; ariafeed @G/tall.ram; gshot map; ariafeed @G/full.ram; $GEAR; gshot gear"
+        shown wait; shown map; shown gear
         ! cmp -s "$OUT/$size-$theme-gear-bot.png" "$OUT/$size-gear-full-bot.png" || bad "Gear is Dark's"
     done
     [ -e "$OUT/$size.failed" ] || echo "aria-ui: $size: all checks passed"

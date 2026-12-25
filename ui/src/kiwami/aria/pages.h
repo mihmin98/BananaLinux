@@ -9,7 +9,7 @@
 
 namespace banana::kiwami::aria
 {
-	enum class Page : uint8_t { GEAR, COUNT };
+	enum class Page : uint8_t { MAP, GEAR, COUNT };
 
 	class Pages
 	{
@@ -37,14 +37,31 @@ namespace banana::kiwami::aria
 
 		Canvas c;
 		Data d;
-		Page page = Page::GEAR;
+		Page page = Page::MAP;
 		bool closing = false;
 		bool playing() const { return d.rom && d.state && d.state->mode != Mode::WAITING; }
 
-		void header(const std::string& title, const std::string& sub, bool rawTitle = false);
+		void header(const std::string& title, const std::string& sub, bool rawTitle = false, float width = 482);
 		void dock();
 		void waiting();
 		static int list(Page p, int area) { return (int)p * 4 + area; }	// a list's number (Canvas::beginList)
+
+		// Map (page_map.cpp)
+		void map();
+		void mapNearView();
+		void mapPicture();
+		void mapLegend(float x);
+		void castle(float x, float y, float w, float h, float fromX, float fromY);
+		void areaTapped(int area);
+		bool roomSeen(int room) const;			// a cell of it is on the game's map
+		bool cellShown(int x, int y) const;		// of the castle: been in, or everything is shown
+		int roomNear(float x, float y) const;	// Rom::rooms' index, -1 none
+		bool mapNear = false;
+		int mapRoom = -1, mapArea = -1;			// the room picked, the area lit
+		bool mapFollow = true, mapCentred = false;	// near: with the player until it is dragged; put on what it opens on
+		float mapX = 0, mapY = 0;				// near: the castle's px at the view's corner
+		rnds::TexPtr mapTex;
+		std::vector<uint64_t> mapKey;			// what mapTex was made from
 
 		// Gear (page_gear.cpp)
 		void gear();

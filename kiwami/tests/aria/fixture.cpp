@@ -24,7 +24,16 @@ int main(int argc, char** argv)
 	out = argv[1];
 	const std::string progress = std::string(argv[2]) + "/progress-";
 	madeup::MadeUp m;
-	m.map(madeup::four());
+	// the four rooms, and past the last of them the widest and the tallest shape a room can have, the first behind a
+	// breakable wall; and one of the Chaotic Realm, which has its own place under the castle's map
+	std::vector<madeup::Room> rooms = madeup::four();
+	rooms.push_back({ 2, 6, 20, 16, 1, true, {}, { { 2100, 180, ENT_ITEM, 3, 0, 50, 7 } }, {}, false, false });
+	rooms.push_back({ 3, 48, 2, 1, 16, false, {}, { { 90, 3000, ENT_ITEM, 2, 0, 51, 3 } }, {}, false, false });
+	for (int a = 4; a < REALM; a++) rooms.push_back({ a, 26 + a, 30, 1, 1, false, {}, {}, {}, false, false });	// (no area is empty in the game)
+	rooms.push_back({ REALM, 10, 38, 3, 2, false, {}, { { 600, 300, ENT_ITEM, 4, 0, 52, 9 } }, {}, false, false });
+	m.map(rooms);
+	m.edge(6, 20, true, Edge::BREAKABLE);
+	m.w8(0x081183B0 + 2 * 5, 6); m.w8(0x081183B1 + 2 * 5, (uint32_t)-20);
 	write("rom.gba", m.rom);
 	const std::string sha1 = banana::nds::nitro::sha1Hex(m.rom.data(), m.rom.size());
 	std::ofstream(out + "/sha1") << sha1 << "\n";
@@ -59,6 +68,20 @@ int main(int argc, char** argv)
 	moment("gear", gear);
 	moment("hurt", [&](madeup::Ram& r) { gear(r); r.w16(0x1327A, 60); });
 	moment("moved", [&](madeup::Ram& r) { gear(r); r.w32(0x1320C, 300 << 16); });	// (the first room's second screen)
+	// the castle: all of the first area but its second room, the two rooms after it, and four cells of the widest
+	const auto see = [](madeup::Ram& r, int x, int y)
+	{
+		const uint32_t a = 0xB4 + 8 * (uint32_t)(x < 32 ? y : CASTLE_H + y) + 4 + (uint32_t)(x % 32) / 8;
+		r.w8(a, (uint32_t)(r.b[a] | 1 << x % 8));
+	};
+	const auto castle = [&](madeup::Ram& r) { gear(r); for (int x = 2; x < 10; x++) see(r, x, 20); };
+	const auto at = [](madeup::Ram& r, int x, int y) { r.w32(0x1320C, (uint32_t)(x << 16)); r.w32(0x13210, (uint32_t)(y << 16)); };
+	moment("castle", castle);
+	moment("walk", [&](madeup::Ram& r) { castle(r); at(r, 300, 100); });
+	moment("broken", [&](madeup::Ram& r) { castle(r); r.bit(0x33C, 5); });
+	moment("picked", [&](madeup::Ram& r) { castle(r); r.bit(0x360, 20); });	// (the first room's item)
+	moment("tall", [&](madeup::Ram& r) { castle(r); for (int y = 2; y < 18; y++) see(r, 48, y); r.playing(3, 0); at(r, 100, 256 * 9 + 100); });
+	moment("realm", [&](madeup::Ram& r) { castle(r); r.playing(REALM, 0); at(r, 300, 300); });
 	moment("full", [&](madeup::Ram& r)
 	{
 		gear(r);

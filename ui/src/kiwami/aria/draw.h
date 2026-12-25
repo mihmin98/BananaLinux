@@ -45,6 +45,7 @@ namespace banana::kiwami::aria
 		float textR(const std::string& t, bool medium, float size, float right, float top, const Color& c, bool raw = false, float maxW = 0);
 		float textC(const std::string& t, bool medium, float size, float middle, float top, const Color& c, bool raw = false, float maxW = 0);
 		float measure(const std::string& t, bool medium, float size, bool raw = false);
+		float fitting(const std::string& t, bool medium, float size, float width, bool raw = false);	// size, or down to 11 for it to fit
 		// wrapped at spaces; returns the height it took
 		float wrap(const std::string& t, float size, float x, float top, float width, int maxLines, const Color& c, bool raw = false);
 		float chip(const std::string& label, uint32_t rgb, float x, float y, bool raw = false);	// returns its width
@@ -53,7 +54,7 @@ namespace banana::kiwami::aria
 		void button(const std::string& label, bool picked, float x, float y, float w, float h, std::function<void()> act);
 
 		// ---- touch
-		void hit(float x, float y, float w, float h, std::function<void()> act);
+		void hit(float x, float y, float w, float h, std::function<void()> act, bool lights = true);	// (lit while the finger is on it)
 		// a list: what is drawn between the two moves with the finger, clipped to the area. Returns where its top is now;
 		// bottom: where its content ended
 		float beginList(int id, float x, float y, float w, float h);
@@ -78,7 +79,7 @@ namespace banana::kiwami::aria
 	private:
 		struct Cached { rnds::TexPtr tex; int ox = 0, oy = 0; float w = 0; uint64_t used = 0; bool drawn = false; };
 		struct List { float y = 0, max = 0, vx = 0, vy = 0, vw = 0, vh = 0; bool shown = false; };
-		struct Hit { float x, y, w, h; std::function<void()> act; };
+		struct Hit { float x, y, w, h; std::function<void()> act; bool lights; };
 		struct Drag { float x = 0, y = 0, w = 0, h = 0; std::function<void(float, float)> moved; };
 		gba::Panel::Look look;
 		float s;

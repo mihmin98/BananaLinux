@@ -6,8 +6,9 @@ namespace banana::kiwami::aria
 {
 	const std::vector<Pages::Tab>& Pages::tabs(Mode m)
 	{
-		static const std::vector<Tab> CASTLE = { { Page::GEAR, "Gear", &Pages::gear } }, NONE;
-		return m == Mode::WAITING ? NONE : CASTLE;
+		static const std::vector<Tab> CASTLE = { { Page::MAP, "Map", &Pages::map }, { Page::GEAR, "Gear", &Pages::gear } },
+			RUSH = { { Page::GEAR, "Gear", &Pages::gear } }, NONE;
+		return m == Mode::WAITING ? NONE : m == Mode::BOSS_RUSH ? RUSH : CASTLE;
 	}
 
 	std::string grouped(long long n)
@@ -65,10 +66,10 @@ namespace banana::kiwami::aria
 		c.end();
 	}
 
-	void Pages::header(const std::string& title, const std::string& sub, bool rawTitle)
+	void Pages::header(const std::string& title, const std::string& sub, bool rawTitle, float width)
 	{
-		c.text(title, true, 20, 16, 9, c.pal().ink, rawTitle, 482);
-		c.text(sub, false, 12, 16, 35, c.pal().muted, true, 482);
+		c.text(title, true, 20, 16, 9, c.pal().ink, rawTitle, width);
+		c.text(sub, false, 12, 16, 35, c.pal().muted, true, width);
 	}
 
 	void Pages::dock()

@@ -300,6 +300,11 @@ namespace banana::kiwami::aria
 	{
 		return t.empty() ? 0 : line(t, medium, size, raw, 0, false).w;
 	}
+	float Canvas::fitting(const std::string& t, bool medium, float size, float width, bool raw)
+	{
+		while (size > 11 && measure(t, medium, size, raw) > width) size--;
+		return size;
+	}
 	float Canvas::textR(const std::string& t, bool medium, float size, float right, float top, const Color& c, bool raw, float maxW)
 	{
 		float w = measure(t, medium, size, raw);
@@ -365,19 +370,18 @@ namespace banana::kiwami::aria
 	{
 		box(picked ? "pick" : "slot", x, y, w, h);
 		// (a theme's own font can be wider: a little smaller before it is cut)
-		float size = 14;
-		while (size > 11 && measure(label, true, size) > w - 12) size--;
+		const float size = fitting(label, true, 14, w - 12);
 		textC(label, true, size, x + w / 2, y + h / 2 - size * 0.65f, picked ? p.onPick : p.ink, false, w - 12);
 		if (act) hit(x, y, w, h, std::move(act));
 	}
 
 	// ---- touch -----------------------------------------------------------------------------------------------------
 
-	void Canvas::hit(float x, float y, float w, float h, std::function<void()> act)
+	void Canvas::hit(float x, float y, float w, float h, std::function<void()> act, bool lights)
 	{
 		// (within what shows of the list being drawn)
 		const float y0 = std::max(y, clipY0), y1 = std::min(y + h, clipY1);
-		if (y1 > y0) hits.push_back({ x, y0, w, y1 - y0, std::move(act) });
+		if (y1 > y0) hits.push_back({ x, y0, w, y1 - y0, std::move(act), lights });
 	}
 
 	float Canvas::beginList(int id, float x, float y, float w, float h)
@@ -420,7 +424,7 @@ namespace banana::kiwami::aria
 		stopFling();
 		if (stopTap) return true;
 		for (size_t i = hits.size(); i-- > 0;)
-			if (in(hits[i].x, hits[i].y, hits[i].w, hits[i].h)) { press = hits[i]; return lit = !onArea; }
+			if (in(hits[i].x, hits[i].y, hits[i].w, hits[i].h)) { press = hits[i]; return lit = hits[i].lights; }
 		return false;
 	}
 

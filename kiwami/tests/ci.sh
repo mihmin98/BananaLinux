@@ -75,6 +75,19 @@ ${CXX:-g++} -std=c++17 -Wall -Werror -I ui/src -o "$T/gbpk-units" kiwami/tests/g
     ui/src/nds/logic.cpp ui/src/nds/guide.cpp ui/src/json.cpp ui/src/pokemon.cpp ui/src/pokemap.cpp \
     $(find ui/src/kiwami/third_party/lzma -name '*.kiwami.o') -lz -lpthread
 "$T/gbpk-units" kiwami/rootfs/usr/share/banana/companions/gb-pokemon kiwami/tests/gbpk
+# the Aria of Sorrow companion's tables, on a made-up ROM (kiwami/tests/aria/madeup.h), whole and damaged: once built as
+# banana-ui is and once with the sanitizers, side by side. ARIA_ROM=<the USA release> checks the real one too
+aria_units() {
+    out=$1; shift
+    ${CXX:-g++} -std=c++17 -Wall -Werror "$@" -I ui/src -o "$T/$out" kiwami/tests/aria-units.cpp \
+        ui/src/kiwami/aria/rom.cpp ui/src/kiwami/aria/romfile.cpp \
+        ui/src/kiwami/ra7z.cpp ui/src/zip.cpp ui/src/zipdir.cpp ui/src/nds/nitro.cpp \
+        $(find ui/src/kiwami/third_party/lzma -name '*.kiwami.o') -lz -lpthread || return 1
+    "$T/$out" kiwami/tests/aria
+}
+aria_units aria-units-san -g -fsanitize=address,undefined -fno-sanitize-recover=undefined > "$T/aria-san.log" 2>&1 & san=$!
+aria_units aria-units
+wait "$san" || { cat "$T/aria-san.log" >&2; exit 1; }
 # the stand-in RetroAchievements server the UI tests run against (its bytecode in $T, not beside it)
 PYTHONPYCACHEPREFIX="$T" python3 -m py_compile kiwami/tests/ra-server.py
 rm -rf "$T"

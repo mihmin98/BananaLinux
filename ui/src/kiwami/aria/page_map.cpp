@@ -184,6 +184,7 @@ namespace banana::kiwami::aria
 
 	void Pages::map()
 	{
+		if (roomOpen >= 0) { insideRoom(); return; }
 		const State& s = *d.state;
 		const Rom& rom = *d.rom;
 		const SPal& p = c.pal();
@@ -248,6 +249,8 @@ namespace banana::kiwami::aria
 				if (!left) c.text("Nothing left here", false, 12, 450, 121, p.muted, false, 166);
 				else c.text(first + (left > 1 ? " +" + std::to_string(left - 1) : ""), true, 12, 450, 121, c.accent(), true, 166);
 			}
+			if (canOpen(room)) c.button("Look inside", true, 450, 146, 166, 32, [this, room] { openRoom(room); });
+			else c.wrap("Opens once you have been there", 12, 450, 146, 166, 2, p.muted);
 		}
 
 		// the areas with something to get, the most first
@@ -294,13 +297,14 @@ namespace banana::kiwami::aria
 		keep();
 		c.box("bubble", 12, 58, 616, 358);
 		castle(X, Y, W, H, mapX, mapY);
-		c.hit(X, Y, W, H, [this] { mapRoom = roomNear((c.tapX() - X + mapX) / K, (c.tapY() - Y + mapY) / K); mapCentred = true; }, false);
+		c.hit(X, Y, W, H, [this] { openRoom(roomNear((c.tapX() - X + mapX) / K, (c.tapY() - Y + mapY) / K)); mapCentred = true; }, false);
 		c.drag(X, Y, W, H, [this, keep](float dx, float dy) { mapX -= dx; mapY -= dy; mapFollow = false; keep(); });
 		mapLegend(26);
 		if (mapRoom >= 0)
 		{
 			const Room& r = d.rom->rooms[(size_t)mapRoom];
-			c.textR(std::string(lang::tr(areaName(r.area))) + ", " + lang::tr("room") + " " + std::to_string(r.number), false, 12, 614, 393, c.pal().ink, true, 300);
+			c.textR(std::string(lang::tr(areaName(r.area))) + ", " + lang::tr("room") + " " + std::to_string(r.number), false, 12, 614, 393, c.pal().ink, true, 260);
 		}
+		else c.textR("Tap a room to look inside", false, 12, 614, 393, c.pal().muted, false, 260);
 	}
 }

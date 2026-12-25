@@ -10,6 +10,8 @@
 #   pages, behind it;
 # - Map: its cells' colours, a room picked, near and dragged to the castle's edges, an area lit, a breakable wall, the
 #   realm, what Show everything adds;
+# - a room looked into: its walls, ledges and water, the player, its items and exits, the widest and the tallest, one not
+#   visited;
 # - waiting for a save, then Gear: its values, the most of everything, the longest names, scrolled to the end; Dark,
 #   Light and Glass; the same memory again draws nothing.
 # Needs ui/banana-ui (make ui), a C++ compiler and ImageMagick (the shots). Run by kiwami/tests/ci.sh when banana-ui is
@@ -137,11 +139,12 @@ wait 300; ariafeed @G/picked.ram; gshot picked; wait 300; ariafeed @G/tall.ram; 
 
     # near: twice as large, on the player or the room picked, dragged no further than the castle's edges; kept on another
     # page; the player followed until it is dragged
-    run near "$ON" "$OPEN; ariafeed @G/castle.ram; gshot whole; gtouch 447 28; gshot near; $GEAR; gshot gear; $(tab Map); gshot kept; gtouch 110 390; gshot off; gtouch 108 225; gshot pick; \
+    run near "$ON" "$OPEN; ariafeed @G/castle.ram; gshot whole; gtouch 447 28; gshot near; $GEAR; gshot gear; $(tab Map); gshot kept; gtouch 110 390; gshot off; gtouch 108 225; gshot room; gtouch 447 28; gshot pick; \
 $(drag 400 300 300 200); gshot drag; $(drags 500 380 60 90 4); gshot corner; $(drag 500 380 60 90); gshot last; wait 300; ariafeed @G/walk.ram; gshot still; gtouch 447 28; gshot back; \
-gtouch 447 28; gshot picked; gtouch 447 28; gtouch 300 120; wait 300; ariafeed @G/tall.ram; gtouch 447 28; gshot tall"
+gtouch 447 28; gshot picked; gtouch 447 28; gshot whole2; gtouch 300 120; wait 300; ariafeed @G/tall.ram; gtouch 447 28; gshot tall"
     near near 2 20 0 167 $save; near near 5 20 0 167 $seen; differ near gear; same near kept
-    says pick "Chapel, room 0"; near drag 7 20 100 238 $seen; near drag 9 20 100 238 $seen
+    same off kept; says off "Tap a room to look inside"; says room "Chapel, room 0"; says room "Visited, nothing left"
+    says pick "Chapel, room 0"; says pick "Zoom out"; near drag 7 20 100 238 $seen; near drag 9 20 100 238 $seen
     differ near drag; same corner last; same corner still
     says back "Room picked"; differ picked near
     near tall 48 5 200 23 $lit; near tall 48 17 200 23 $lit
@@ -156,6 +159,29 @@ gtouch 447 28; gshot picked; gtouch 447 28; gtouch 300 120; wait 300; ariafeed @
     says map "Chaotic Realm"; says map "You are here"; silent map "Zoom|Save"; is map 170 200 $lit; is map 250 230 $lit; is map 80 250 "$(at map 60 100)"
     run saves "$ON" "$OPEN; ariafeed @G/49.ram; gshot half; wait 300; ariafeed @G/99.ram; gshot most"
     says half "Castle 49.1%, items 5 of 7, souls 28 of 120"; says most "Castle 99.2%, items 6 of 6, souls 99 of 120"
+
+    # inside a room: the one the player is in, its item, gone once taken, and the way back; one packed in the ROM, with a
+    # ledge, water and a slope; the widest and the tallest a room can be
+    run room "$ON" "$OPEN; ariafeed @G/castle.ram; gshot map; gtouch 530 162; gshot here; wait 300; ariafeed @G/castle.ram; wait 300; ariafeed @G/step.ram; gshot step; \
+wait 300; ariafeed @G/picked.ram; gshot picked; gtouch 447 28; gshot back; gtouch 59 251; gshot pick; gtouch 530 162; gshot packed; $(tab Map); gshot tab; \
+gtouch 80 251; gshot pick2; gtouch 530 162; gshot wide; gtouch 447 28; wait 300; ariafeed @G/tall.ram; gshot map2; gtouch 409 160; gshot pick3; gtouch 530 162; gshot tall"
+    logged "ariafeed castle.ram: asked [1-9][0-9]*, nothing new, view pages:Room$"
+    logged "ariafeed step.ram: asked [1-9][0-9]*, drawn, view pages:Room$"
+    says here "Castle Corridor, room 0"; says here "You are here, 1 item left"; says here "Weapon"; says here "You can get it now"; says here "Exits: Castle Corridor (up, not visited), Castle Corridor (right)"
+    says picked "You are here, nothing left"; silent picked "Weapon|get it now$"; differ here step; says back "Look inside"
+    says packed "Castle Corridor, room 2"; says packed "Visited, 1 item left"; says packed "Exits: Castle Corridor (left), Chapel (right)"; says tab "Look inside"
+    is packed 188 340 $seen "solid"; is packed 451 309 2a4063 "water"; is packed 430 199.7 9a94a8 "a ledge"; is packed 330 150 0d0c11 "air"
+    says wide "Study, room 0"; says wide "Visited, 1 item left"; is wide 200 197 $seen "solid"; is wide 200 210 0d0c11 "air"; is wide 40 197 $seen "its first screen"; is wide 600 197 $seen "its last"
+    says tall "Dance Hall, room 0"; says tall "You are here, 1 item left"; is tall 320 73 $seen "solid"; is tall 320 345 $seen "its last screen"; is tall 320 120 0d0c11 "air"
+    # not visited: shut while spoilers are hidden, and closed when another save hasn't been there; open with Show everything
+    run shut "$ON" "$OPEN; ariafeed @G/castle.ram; gshot map; gtouch 66 249; gshot pick; gtouch 530 162; gshot open; wait 300; ariafeed @G/gear.ram; gshot shut; gtouch 530 162"
+    says open "Chapel, room 0"; says shut "Room 0, not visited"; says shut "Opens once you have been"; silent shut "Look inside"
+    logged "ariafeed gear.ram: asked [1-9][0-9]*, drawn, view pages:Map$"
+    [ "$(grep -c 'gtouch 530 162: .* view pages:Map$' "$log")" = 1 ] || bad "a room not visited opened"
+    run open "$ON\nkiwami_aria_spoilers = all" "$OPEN; ariafeed @G/castle.ram; gshot map; gtouch 410 150; gshot pick; gtouch 530 162; gshot room"
+    says room "Dance Hall, room 0"; says room "Not visited, 1 item left"; says room "Item 3"; says room "Not within reach yet"
+    run realmroom "$ON" "$OPEN; ariafeed @G/realm.ram; gshot map; gtouch 530 162; gshot room"
+    says room "Chaotic Realm, room 0"; says room "Armor"
 
     # the lists scrolled to their last rows, and no further
     run scroll "$ON" "$OPEN; ariafeed @G/full.ram; $GEAR; gshot top; $(drag 470 390 470 110); gshot down; $(drags 470 390 470 110 12); gshot end; $(drag 470 390 470 110); gshot last"

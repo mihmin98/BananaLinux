@@ -78,6 +78,7 @@ int main(int argc, char** argv)
 	const auto at = [](madeup::Ram& r, int x, int y) { r.w32(0x1320C, (uint32_t)(x << 16)); r.w32(0x13210, (uint32_t)(y << 16)); };
 	moment("castle", castle);
 	moment("walk", [&](madeup::Ram& r) { castle(r); at(r, 300, 100); });
+	moment("step", [&](madeup::Ram& r) { castle(r); at(r, 40, 100); });	// (within the first screen)
 	moment("broken", [&](madeup::Ram& r) { castle(r); r.bit(0x33C, 5); });
 	moment("picked", [&](madeup::Ram& r) { castle(r); r.bit(0x360, 20); });	// (the first room's item)
 	moment("tall", [&](madeup::Ram& r) { castle(r); for (int y = 2; y < 18; y++) see(r, 48, y); r.playing(3, 0); at(r, 100, 256 * 9 + 100); });

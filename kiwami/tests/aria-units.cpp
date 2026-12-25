@@ -314,7 +314,7 @@ static void testState()
 	ram.w8(0x378, 0x81); ram.w16(0x37E, 0x8001);
 	ram.w32(0xB4 + 8 * 20 + 4, 0x0C); ram.w32(0xB4 + 8 * 20, 0xF0); ram.w32(0xB4 + 8 * 79 + 4, 0x80000000);
 	s = stateOf(ram, *rom);
-	CHECK(s.hard); CHECK(s.bossFight); IS(s.cellX, 3); IS(s.cellY, 20);
+	CHECK(s.hard); CHECK(s.bossFight); IS(s.cellX, 3); IS(s.cellY, 20); IS(s.x, 300); IS(s.y, 0);
 	IS(s.level, 34); IS(s.hp, 210); IS(s.mp, 90); IS(s.maxHp, 480); IS(s.maxMp, 200); IS(s.attack, 77); IS(s.defense, 41);
 	IS(s.stats[0], -2); IS(s.stats[3], 23); IS(s.exp, 123456); IS(s.gold, 65000); IS(s.status, 2);
 	IS(s.weapon, 5); IS(s.armor, 2); IS(s.accessory, SOUL_EATER_RING);

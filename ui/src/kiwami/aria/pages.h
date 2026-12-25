@@ -5,6 +5,7 @@
 #include "draw.h"
 #include "host.h"
 #include <string>
+#include <tuple>
 #include <vector>
 
 namespace banana::kiwami::aria
@@ -33,7 +34,7 @@ namespace banana::kiwami::aria
 	private:
 		struct Tab { Page page; const char* name; void (Pages::*draw)(); };
 		static const std::vector<Tab>& tabs(Mode m);	// a mode's pages, the first one first
-		static bool looksSame(Page p, const State& a, const State& b);	// the page draws both alike
+		bool looksSame(const State& a, const State& b) const;	// the page shown draws both alike
 
 		Canvas c;
 		Data d;
@@ -62,6 +63,16 @@ namespace banana::kiwami::aria
 		float mapX = 0, mapY = 0;				// near: the castle's px at the view's corner
 		rnds::TexPtr mapTex;
 		std::vector<uint64_t> mapKey;			// what mapTex was made from
+
+		// inside a room, over Map (page_room.cpp)
+		void insideRoom();
+		void openRoom(int room);
+		bool canOpen(int room) const;
+		void roomPicture(int width, int height, float k);
+		std::string needs(size_t placed) const;	// what getting an item takes, in words
+		int roomOpen = -1;						// Rom::rooms' index
+		rnds::TexPtr roomTex;
+		std::tuple<int, float, bool> roomKey;	// what roomTex was made from
 
 		// Gear (page_gear.cpp)
 		void gear();

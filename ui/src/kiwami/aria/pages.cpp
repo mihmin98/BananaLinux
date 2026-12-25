@@ -18,14 +18,15 @@ namespace banana::kiwami::aria
 		return t;
 	}
 
-	bool Pages::looksSame(Page p, const State& a, const State& b)
+	bool Pages::looksSame(const State& a, const State& b) const
 	{
 		State x = a, y = b;
 		for (State* s : { &x, &y })
 		{
 			s->foes.clear();
 			s->frames = 0;
-			if (p == Page::GEAR) { s->room = s->cellX = s->cellY = 0; s->visited.fill(0); s->bossFight = false; s->flags.reset(); }
+			if (page != Page::MAP || roomOpen != a.room) s->x = s->y = 0;
+			if (page == Page::GEAR) { s->room = s->cellX = s->cellY = 0; s->visited.fill(0); s->bossFight = false; s->flags.reset(); }
 			else { s->hp = s->mp = 0; s->exp = s->gold = 0; s->status = 0; }
 		}
 		return x == y;
@@ -44,13 +45,15 @@ namespace banana::kiwami::aria
 			return true;
 		}
 		if (mode(d) == Mode::WAITING) return d.noMemory != was.noMemory;
-		return !looksSame(page, *was.state, *d.state);
+		if (roomOpen >= 0 && !canOpen(roomOpen)) roomOpen = -1;		// (another save, where it hasn't been visited)
+		return !looksSame(*was.state, *d.state);
 	}
 
-	void Pages::show(Page p) { page = p; }
+	void Pages::show(Page p) { page = p; roomOpen = -1; }
 
 	std::string Pages::name() const
 	{
+		if (playing() && page == Page::MAP && roomOpen >= 0) return "Room";
 		if (playing())
 			for (const Tab& t : tabs(d.state->mode)) if (t.page == page) return t.name;
 		return "Waiting";

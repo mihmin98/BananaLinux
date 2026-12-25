@@ -32,13 +32,11 @@ namespace banana::kiwami::aria
 		if (s.mode == Mode::BOSS_RUSH) { s.frames = m.u32(RAM + 0xAC); s.bestFrames = m.u32(RAM + 0xB0); }
 
 		// the player's place is on the screen, the camera's in the room, both in 1/65536 px
-		const auto cell = [&](uint32_t player, uint32_t camera, int first, int size)
-		{
-			const int px = ((int32_t)m.u32(player) >> 16) + ((int32_t)m.u32(camera) >> 16);
-			return first + std::clamp(px >> 8, 0, size - 1);
-		};
-		s.cellX = cell(RAM + 0x1320C, RAM + 0xA098, room.mapX, room.w);
-		s.cellY = cell(RAM + 0x13210, RAM + 0xA09C, room.mapY, room.h);
+		const auto place = [&](uint32_t player, uint32_t camera) { return ((int32_t)m.u32(player) >> 16) + ((int32_t)m.u32(camera) >> 16); };
+		s.x = place(RAM + 0x1320C, RAM + 0xA098);
+		s.y = place(RAM + 0x13210, RAM + 0xA09C);
+		s.cellX = room.mapX + std::clamp(s.x >> 8, 0, room.w - 1);
+		s.cellY = room.mapY + std::clamp(s.y >> 8, 0, room.h - 1);
 
 		// (two columns of 32 cells; each row has the cells of this run, then all of them)
 		for (uint32_t y = 0; y < (uint32_t)CASTLE_H; y++)
@@ -97,7 +95,7 @@ namespace banana::kiwami::aria
 	{
 		const auto all = [](const State& s)
 		{
-			return std::tie(s.mode, s.room, s.cellX, s.cellY, s.hard, s.bossFight, s.frames, s.bestFrames, s.visited, s.flags, s.taken, s.warps, s.bosses,
+			return std::tie(s.mode, s.room, s.cellX, s.cellY, s.x, s.y, s.hard, s.bossFight, s.frames, s.bestFrames, s.visited, s.flags, s.taken, s.warps, s.bosses,
 				s.level, s.hp, s.mp, s.maxHp, s.maxMp, s.exp, s.gold, s.attack, s.defense, s.stats, s.status, s.weapon, s.armor, s.accessory, s.equipped,
 				s.items, s.weapons, s.armors, s.souls, s.defeated, s.dropped[0], s.dropped[1], s.foes);
 		};

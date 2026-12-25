@@ -30,6 +30,7 @@ namespace banana::kiwami::aria
 		Mode mode = Mode::WAITING;
 		int room = -1;				// Rom::rooms' index; -1 in Boss Rush
 		int cellX = 0, cellY = 0;	// where the player is on the map
+		int x = 0, y = 0;			// and in the room, in px: their feet
 		bool hard = false, bossFight = false;
 		uint32_t frames = 0, bestFrames = 0;	// Boss Rush's time so far and best time; 0 in the other modes
 		std::array<uint64_t, CASTLE_H> visited{};	// a bit for each cell of the map's rows

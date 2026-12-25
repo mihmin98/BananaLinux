@@ -197,3 +197,8 @@ running game), and so was writing them by hand (121 items and 13 walls, with two
 6. What of the saves may be committed? Progress facts only.
 7. The answers marked *Proposed* (oversights 3 to 11, and the live enemies)? Taken as proposed: the user accepted the
    report with them.
+8. What lies behind a boss not beaten yet? Not in "can get now"; the boss, when its door can be reached, has a line of
+   its own there. (Asked while planning, as are the next two.)
+9. Does a boss fight switch the page? Yes, to Enemies, and back afterwards unless another page was picked.
+10. Which device tests? A normal game part way, on the RG DS Plus, but not now: the user can't play on the device, and
+    the tests move to an issue of their own if they say so.

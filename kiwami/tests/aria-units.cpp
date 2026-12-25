@@ -1,13 +1,17 @@
 // The Castlevania: Aria of Sorrow companion's code that needs no screen (ui/src/kiwami/aria/), checked on its own: the
-// ROM's tables on a made-up ROM (aria/madeup.h), plain, in a .zip and in a .7z, and damaged in every way that matters.
-// With ARIA_ROM=<the USA release> the real ROM's tables too.
+// ROM's tables on a made-up ROM (aria/madeup.h), plain, in a .zip and in a .7z, and damaged in every way that matters;
+// the memory reader and what it makes of the game's memory, on a made-up one with two saves' progress in it
+// (aria/progress-*.txt); the odds, and what may be named. With ARIA_ROM=<the USA release> the real ROM's tables too.
 // Built and run by kiwami/tests/ci.sh with the host's g++ (the vendored C first, make -C ui kiwami-c, for the 7z
 // reader), once more with -fsanitize=address,undefined:
 //   g++ -std=c++17 -Wall -Werror -I ui/src kiwami/tests/aria-units.cpp <the sources ci.sh lists> -lz -lpthread
 //   ./aria-units kiwami/tests/aria
 #include "aria/madeup.h"
+#include "aria/ram.h"
 #include "kiwami/aria/rom.h"
 #include "kiwami/aria/romfile.h"
+#include "kiwami/aria/spoilers.h"
+#include "kiwami/aria/state.h"
 #include "nds/nitro.h"
 #include <algorithm>
 #include <cstdio>
@@ -194,6 +198,251 @@ static void testFile()
 	CHECK(!system(("rm -rf '" + t + "'").c_str()));
 }
 
+// the reader: what it asks for and when, and which replies it takes
+static void testReader()
+{
+	madeup::Ram ram;
+	Reader r;
+	EQ(r.requests(0), "");		// (not opened)
+	r.open();
+	const std::string first = r.requests(1000);
+	IS(std::count(first.begin(), first.end(), '\n'), 7);
+	CHECK(first.find("READ_CORE_MEMORY 200009c 740\n") != std::string::npos);
+	EQ(r.requests(1300), "");	// not the next before an answer
+	EQ(r.requests(10900), "");
+	EQ(r.requests(11000), first);	// (10 s without one: asked again)
+	const std::string all = ram.answer(first);
+	// another companion's replies, an address of its own with another length, RetroArch's other lines
+	r.feed("READ_CORE_MEMORY 2024284 01 02 03\nREAD_CORE_MEMORY 200009c 01 02\n[INFO] something\n", 82);
+	IS(r.serial(), 0);
+	for (size_t i = 0; i < all.size(); i += 777) { IS(r.serial(), 0); r.feed(all.data() + i, std::min<size_t>(777, all.size() - i)); }
+	IS(r.serial(), 1);
+	r.feed(all.data(), all.size());	// (the late answer to the first asking: nothing waits for it)
+	IS(r.serial(), 1);
+	EQ(r.error(), "");
+	EQ(r.requests(11200), "");
+	EQ(r.requests(11250), first);
+	// the slots, every other set, and kept in between
+	std::string a = ram.answer(first);
+	r.feed(a.data(), a.size());
+	CHECK(!r.memory().slots);
+	r.want(true);
+	const std::string more = r.requests(11500);
+	IS(std::count(more.begin(), more.end(), '\n'), 7 + 46);
+	CHECK(more.find("READ_CORE_MEMORY 20012d0 72\n") != std::string::npos);
+	a = ram.answer(more);
+	r.feed(a.data(), a.size());
+	CHECK(r.memory().slots);
+	EQ(r.requests(11750), first);
+	a = ram.answer(first);
+	r.feed(a.data(), a.size());
+	CHECK(r.memory().slots); CHECK(r.memory().at(0x020012D0, 72)); CHECK(!r.memory().at(0x020012D0, 73));
+	EQ(r.requests(12000), more);
+	r.want(false);
+	a = ram.answer(more);
+	r.feed(a.data(), a.size());
+	EQ(r.requests(12250), first);
+	a = ram.answer(first);
+	r.feed(a.data(), a.size());
+	CHECK(!r.memory().slots); CHECK(!r.memory().at(0x020012D0, 1));
+	// a read the emulator refuses: the reason, and no memory of before
+	CHECK(r.memory().at(0x02000010, 4));
+	r.requests(12500);
+	a = ram.answer(first);
+	a.replace(0, a.find('\n'), "READ_CORE_MEMORY 2000010 -1 no memory map defined");
+	r.feed(a.data(), a.size());
+	EQ(r.error(), "no data: READ_CORE_MEMORY 2000010 -1 no memory map defined");
+	CHECK(!r.memory().at(0x02000010, 4)); CHECK(!r.memory().at(0x0200009C, 1));
+	madeup::MadeUp m;
+	m.map(madeup::four());
+	auto rom = load(m.rom);
+	CHECK(rom && parse(r.memory(), *rom).mode == Mode::WAITING);
+	// a line with no end doesn't grow for ever, and the next set still comes
+	r.requests(12750);
+	const std::string junk(70000, 'x');
+	r.feed(junk.data(), junk.size());
+	r.feed("\n", 1);
+	a = ram.answer(first);
+	r.feed(a.data(), a.size());
+	EQ(r.error(), "");
+	r.close();
+	EQ(r.requests(99999), ""); IS(r.serial(), 0);
+}
+
+static State stateOf(const madeup::Ram& ram, const Rom& rom, bool slots = false)
+{
+	Reader r;
+	r.open();
+	r.want(slots);
+	const std::string a = ram.answer(r.requests(0));
+	r.feed(a.data(), a.size());
+	IS(r.serial(), 1);
+	return parse(r.memory(), rom);
+}
+
+static void testState()
+{
+	madeup::MadeUp m;
+	m.map(madeup::four());
+	auto rom = load(m.rom);
+	if (!rom) { CHECK(rom); return; }
+	madeup::Ram ram;
+	CHECK(stateOf(ram, *rom).mode == Mode::WAITING);	// (all zero: before the title screen)
+	ram.playing(0, 0);
+	State s = stateOf(ram, *rom);
+	CHECK(s.mode == Mode::CASTLE); IS(s.room, 0); CHECK(!s.hard); CHECK(!s.bossFight); IS(s.cells(), 0); IS(s.soulsOwned(), 0);
+	IS(s.weapon, -1); IS(s.armor, -1); IS(s.accessory, -1); IS(s.equipped[0], -1); IS(s.cellX, 2); IS(s.cellY, 20);
+	// every field
+	ram.w8(0xA1, 0x10);
+	ram.w32(0x42C, 0x103);
+	ram.w32(0x1320C, 100 << 16); ram.w32(0xA098, 200 << 16 | 0x8000);	// (300 px in: the second screen)
+	ram.w8(0x13279, 34); ram.w16(0x1327A, 210); ram.w16(0x1327C, 90); ram.w16(0x1327E, 480); ram.w16(0x13280, 200);
+	ram.w16(0x131EE, 77); ram.w16(0x131F0, 41);
+	for (uint32_t i = 0; i < 4; i++) ram.w16(0x131F2 + 2 * i, 20 + i);
+	ram.w16(0x131F2, 0xFFFE);		// (a curse's strength may be under 0)
+	ram.w32(0x1328C, 123456); ram.w32(0x13290, 65000); ram.w16(0x13270, 2);
+	ram.w8(0x13268, 5); ram.w8(0x13269, 3); ram.w8(0x1326A, 24); ram.w8(0x1326B, 35); ram.w8(0x1326C, 2); ram.w8(0x1326D, 40);
+	ram.w8(0x13294 + 31, 9); ram.w8(0x132B4 + 58, 1); ram.w8(0x132EF + 24, 2); ram.w8(0x13308, 3);
+	ram.w8(0x1331C + 1, 0x20); ram.w8(0x1331C + 28 + 1, 0x10);		// (the fourth bullet soul: 2 in one group, 1 in the other)
+	ram.w8(0x13354 + 11, 0x40); ram.w8(0x1336E + 17, 0x05); ram.w8(0x13396, 0x21);
+	ram.w8(0x133A0 + 14, 1); ram.w8(0x133B0 + 1, 2); ram.w8(0x133C0 + 1, 4);
+	ram.w8(0x33C + 0x7B / 8, 1 << (0x7B & 7)); ram.w8(0x33C + 31, 0x80); ram.w8(0x360 + 2, 0x10); ram.w8(0x360 + 23, 0x80);
+	ram.w8(0x378, 0x81); ram.w16(0x37E, 0x8001);
+	ram.w32(0xB4 + 8 * 20 + 4, 0x0C); ram.w32(0xB4 + 8 * 20, 0xF0); ram.w32(0xB4 + 8 * 79 + 4, 0x80000000);
+	s = stateOf(ram, *rom);
+	CHECK(s.hard); CHECK(s.bossFight); IS(s.cellX, 3); IS(s.cellY, 20);
+	IS(s.level, 34); IS(s.hp, 210); IS(s.mp, 90); IS(s.maxHp, 480); IS(s.maxMp, 200); IS(s.attack, 77); IS(s.defense, 41);
+	IS(s.stats[0], -2); IS(s.stats[3], 23); IS(s.exp, 123456); IS(s.gold, 65000); IS(s.status, 2);
+	IS(s.weapon, 5); IS(s.armor, 2); IS(s.accessory, SOUL_EATER_RING);
+	IS(s.equipped[0], 2); IS(s.equipped[1], 55 + 23); IS(s.equipped[2], 79 + 34);
+	IS(s.items[31], 9); IS(s.weapons[58], 1); IS(s.armors[24], 2); IS(s.armors[25], 3);
+	IS(s.souls[3], 3); IS(s.souls[55 + 23], 4); IS(s.souls[79 + 34], 5); CHECK(s.owns(ABILITY, 0)); CHECK(s.owns(ABILITY, 5)); CHECK(!s.owns(ABILITY, 1));
+	IS(s.soulsOwned(), 5);
+	CHECK(s.defeated[112]); IS(s.defeated.count(), 1); CHECK(s.dropped[0][9]); CHECK(s.dropped[1][10]); IS(s.dropped[0].count() + s.dropped[1].count(), 2);
+	CHECK(s.flags[0x7B]); CHECK(s.flags[255]); IS(s.flags.count(), 2); CHECK(s.taken[20]); CHECK(s.taken[191]); IS(s.taken.count(), 2);
+	IS(s.warps, 0x81); IS(s.bosses, 0x8001);
+	CHECK(s.seen(2, 20)); CHECK(s.seen(3, 20)); CHECK(!s.seen(4, 20)); CHECK(s.seen(63, 39)); CHECK(!s.seen(63, 40)); CHECK(!s.seen(-1, 0)); IS(s.cells(), 3);
+	IS(s.completion(), 3);
+	CHECK(s.there(rom->placed[2])); CHECK(!s.there(rom->placed[4]));
+	IS(s.frames, 0);
+	// the same memory, the same state; the clock running changes nothing outside Boss Rush, a hit does
+	ram.w32(0xAC, 5000);
+	CHECK(stateOf(ram, *rom) == s);
+	ram.w16(0x1327A, 0xFFFB);
+	const State hit = stateOf(ram, *rom);
+	CHECK(hit != s); IS(hit.hp, 0);
+	// the player beyond the room's edge, as in a door, stays on its cells
+	ram.w32(0x1320C, (uint32_t)-(40 << 16)); ram.w32(0xA098, 0);
+	IS(stateOf(ram, *rom).cellX, 2);
+	ram.w32(0x1320C, 250 << 16); ram.w32(0xA098, 300 << 16);
+	IS(stateOf(ram, *rom).cellX, 3);
+	// the modes
+	ram.w8(0x9F, 63); CHECK(stateOf(ram, *rom).mode == Mode::WAITING);	// no such room
+	ram.w8(0x9F, 0);
+	ram.w8(0x13266, 1); CHECK(stateOf(ram, *rom).mode == Mode::JULIUS);
+	ram.w8(0x4CC, 1); ram.w8(0x9E, 77); ram.w32(0xB0, 9000);
+	s = stateOf(ram, *rom);
+	CHECK(s.mode == Mode::BOSS_RUSH); IS(s.room, -1); IS(s.frames, 5000); IS(s.bestFrames, 9000);
+	ram.w8(0x10, 1); CHECK(stateOf(ram, *rom) == State());		// (the title screen: nothing of before)
+	std::vector<madeup::Room> rooms = madeup::four();
+	rooms[3].area = REALM;
+	madeup::MadeUp m2;
+	m2.map(rooms);
+	auto realm = load(m2.rom);
+	ram.clear();
+	ram.playing(REALM, 0);
+	CHECK(realm && stateOf(ram, *realm).mode == Mode::REALM);
+
+	// the enemies in the room: a slot counts with that enemy's own function, not its shots', nor one of another kind
+	ram.clear();
+	ram.playing(0, 1);
+	auto slot = [&](int i, uint32_t update, int enemy, int hp) { const uint32_t a = 0x4E4 + 0x84 * (uint32_t)(0x1B + i); ram.w32(a, update); ram.w8(a + 0x36, (uint8_t)enemy); ram.w16(a + 0x34, (uint32_t)hp); };
+	slot(0, 0x08002001 + 16 * 21, 21, 60000);
+	slot(3, 0x08002001 + 16 * 21, 22, 10);
+	slot(5, 0x08009999, 21, 0);
+	slot(7, 0, 0, 5);
+	slot(45, 0x08002001 + 16 * 7, 7, 107);
+	slot(9, 0x08002001, 200, 1);
+	CHECK(stateOf(ram, *rom).foes.empty());
+	s = stateOf(ram, *rom, true);
+	IS(s.foes.size(), 2);
+	if (s.foes.size() == 2) { IS(s.foes[0].enemy, 21); IS(s.foes[0].hp, 60000); IS(s.foes[1].slot, 45); IS(s.foes[1].hp, 107); }
+
+	// the two saves, one after the other in the same memory: what the first had doesn't stay
+	for (int i = 0; i < 3; i++)
+	{
+		const bool most = i != 1;
+		ram.clear();
+		ram.playing(0, 0);
+		CHECK(ram.progress(testDir + (most ? "/progress-99.txt" : "/progress-49.txt")));
+		s = stateOf(ram, *rom);
+		IS(s.cells(), most ? 842 : 417); IS(s.completion(), most ? 992 : 491);
+		IS(s.hard, !most); CHECK(s.owns(ABILITY, 3)); CHECK(!s.owns(ABILITY, 4)); IS(s.owns(ABILITY, 5), most);
+		IS(s.bosses, most ? 0x9C77 : 0x9C10);
+	}
+	IS(bosses().size(), 11);
+	int mask = 0;
+	for (const Boss& b : bosses()) mask |= 1 << b.bit;
+	IS(mask, 0x9CF7);
+}
+
+static void testOdds()
+{
+	Enemy merman;
+	merman.soulRate = 7; merman.soul = 3;
+	auto is = [&](const Odds& o, int hits, int range) { IS(o.hits, hits); IS(o.range, range); };
+	// 7 * 8 + 32 - 19 / 16 = 87
+	is(soulOdds(merman, 19, false, false, false), 6, 87);
+	is(soulOdds(merman, 19, false, true, false), 14, 87);
+	is(soulOdds(merman, 19, true, false, false), 3, 87);
+	is(soulOdds(merman, 19, true, true, true), 11, 87);
+	is(soulOdds(merman, 19, false, false, true), 7, 87);
+	is(soulOdds(merman, 0, false, false, false), 6, 88);
+	merman.soulRate = 1;
+	is(soulOdds(merman, 999, false, false, false), 6, 16);		// 8 + 32 - 62: never under 16
+	IS(kills({ 6, 87 }), 15); IS(kills({ 14, 87 }), 7); IS(kills({ 6, 16 }), 3);
+	merman.soulRate = 0;
+	is(soulOdds(merman, 19, false, false, false), 1, 1); IS(kills({ 1, 1 }), 1);
+	merman.soul = -1;
+	is(soulOdds(merman, 19, false, false, false), 0, 1); IS(kills({ 0, 1 }), 0);
+}
+
+static void testSpoilers()
+{
+	madeup::MadeUp m;
+	m.map(madeup::four());
+	auto rom = load(m.rom);
+	if (!rom) { CHECK(rom); return; }
+	State s;
+	const Spoilers no = Spoilers::HIDDEN, all = Spoilers::ALL;
+	EQ(itemLabel(rom->placed[0], s, *rom, no), "Weapon"); EQ(itemLabel(rom->placed[0], s, *rom, all), "Weapon 5");
+	EQ(itemLabel(rom->placed[1], s, *rom, no), "Ability soul"); EQ(itemLabel(rom->placed[1], s, *rom, all), "Ability 0");
+	EQ(itemLabel(rom->placed[2], s, *rom, no), "Accessory"); EQ(itemLabel(rom->placed[3], s, *rom, no), "Gold");
+	EQ(itemLabel(rom->placed[3], s, *rom, all), "500 gold");
+	s.taken[20] = true;
+	EQ(itemLabel(rom->placed[0], s, *rom, no), "Weapon 5");
+	EQ(enemyLabel(21, s, *rom, no), "???"); EQ(enemyLabel(21, s, *rom, all), "Enemy 21");
+	EQ(soulLabel(21, s, *rom, no), "???"); EQ(soulLabel(21, s, *rom, all), "Bullet 21");
+	s.defeated[21] = true;
+	EQ(enemyLabel(21, s, *rom, no), "Enemy 21"); EQ(soulLabel(21, s, *rom, no), "Bullet 21");
+	s.souls[22] = 1;		// (its soul from a trade)
+	EQ(enemyLabel(22, s, *rom, no), "Enemy 22"); EQ(soulLabel(22, s, *rom, no), "Bullet 22");
+	const Boss golem{ 12, 0x45 };
+	EQ(bossLabel(golem, s, *rom, no), "???"); EQ(bossLabel(golem, s, *rom, all), "Enemy 69");
+	s.foes = { { 0, 0x45, 10 } };
+	EQ(bossLabel(golem, s, *rom, no), "Enemy 69");
+	s.foes.clear();
+	s.bosses = 1 << 12;
+	EQ(bossLabel(golem, s, *rom, no), "Enemy 69"); EQ(enemyLabel(0x45, s, *rom, no), "???");
+	const int placed = Rom::soulIndex(ABILITY, 0);
+	EQ(soulLabel(placed, s, *rom, no), "???");
+	s.souls[(size_t)placed] = 1;
+	EQ(soulLabel(placed, s, *rom, no), "Ability 0");
+	CHECK(!wallShown(4, s, no)); CHECK(wallShown(4, s, all));
+	s.flags[4] = true;
+	CHECK(wallShown(4, s, no)); CHECK(!endingShown(no)); CHECK(endingShown(all));
+}
+
 // the real ROM's tables, when it is given: the counts the investigation found, by another reader
 static void testRealRom(const char* path)
 {
@@ -219,6 +468,9 @@ static void testRealRom(const char* path)
 	for (const Soul& s : r->souls) { dropped += !s.enemies.empty(); lying += s.placed >= 0; CHECK(!s.name.empty()); CHECK(!s.text.empty()); CHECK(s.enemies.empty() == (s.placed >= 0)); }
 	IS(without, 3); IS(dropped, 110); IS(lying, 10);
 	for (const WallEdge& w : r->walls) { const Cell& c = r->cell(w.x, w.y); CHECK((w.left ? c.left : c.top) == Edge::BREAKABLE); }
+	for (const Boss& b : bosses()) CHECK(!r->enemies[b.enemy].rooms.empty());
+	EQ(r->enemies[bosses()[0].enemy].name, "Creaking Skull"); EQ(r->enemies[bosses()[10].enemy].name, "Chaos");
+	EQ(r->item(ARMOR, SOUL_EATER_RING)->name, "Soul Eater Ring");
 	for (int i = 0; i < 343; i++) CHECK(r->collision(i).tiles.empty() == !r->rooms[(size_t)i].solid);
 	printf("aria-units: the USA release's tables checked\n");
 }
@@ -229,6 +481,10 @@ int main(int argc, char** argv)
 	testTables();
 	testDamaged();
 	testFile();
+	testReader();
+	testState();
+	testOdds();
+	testSpoilers();
 	const char* rom = getenv("ARIA_ROM");
 	if (rom && *rom) testRealRom(rom);
 	else printf("aria-units: the real ROM's tables skipped, no ARIA_ROM\n");

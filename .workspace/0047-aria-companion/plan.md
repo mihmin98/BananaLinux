@@ -424,7 +424,7 @@ The agent's reviews, after the last step that changes code, are in `review.md`.
 | 1. Today's definition: right for this game | done | `Aria of Sorrow companion: today's definition no longer describes Dawn of Sorrow's souls` |
 | 2. One dispatcher for the fork's companions | done | `Aria of Sorrow companion: the game hooks call a dispatcher outside the Game Boy companion's folder` |
 | 3. The ROM's tables | done | `Aria of Sorrow companion: the ROM's rooms, items, enemies and souls` |
-| 4. The game's memory, the odds and what is a spoiler | todo | |
+| 4. The game's memory, the odds and what is a spoiler | done | `Aria of Sorrow companion: the game's state read from its memory` |
 | 5. The rules: a tool that walks the castle | todo | |
 | 6. What can be got now | todo | |
 | 7. The companion on the panel: rows, takeover, Gear | todo | |

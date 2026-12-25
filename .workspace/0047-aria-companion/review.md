@@ -40,3 +40,37 @@
 - With the row off, the renders against `main`'s: step 15 has that comparison. That nothing of the companion is opened or read then was checked in the code and by `aria-ui.sh`.
 - An image build and its growth, QEMU, and the tests that need root.
 - Skipped by the suites for a missing ROM, server or tool: upstream's Emerald and Unbound panel tests, Romhost, a real RomM, the real Grout, archives with a password.
+
+## Round 2: changes needed
+
+25 December 2026, `8869239a`
+
+**Checks**: `make ui` passed · `ui/tests/run.sh` passed · `kiwami/tests/ci.sh` passed (with `aria-units`, plain and with the sanitizers, `aria-ui.sh` at both sizes with its new `loaded` and `gbads` parts, `aria-rules.sh --check`, `aria-definition.py`, `gbpk-ui.sh`) · `bshare-test.sh` passed · `fetch-test.sh` passed, its 7z and RAR checks skipped (no `7zz`) · `make -C ui` with ALSA passed · `tools/companions/validate.py -q` passed · `sh -n` passed on every script changed, `shellcheck` clean on `aria-rules.sh` and `aria-ui.sh` · `launchers-test.sh` 360 passed, 2 failed, the same two on `kiwami` · bananad and store not touched
+
+**Round 1's must-fix findings**: both are fixed.
+
+- The end of a fight goes to the new mode's first page when the page from before isn't one of its own (`ui/src/kiwami/aria/page_enemies.cpp:79`).
+- With GBA DS on the list, the row alone gives the game the list's own line (`ui/src/main.cpp:486`). GBA DS chosen on the game's page still wins, and with the row off the ROM isn't read there. The hook is in *Deviations* and `docs/FORK.md`.
+
+**Must fix**
+
+1. `ui/src/kiwami/aria/page_souls.cpp:107` (with `:111` and `:139`): with spoilers hidden, *Show on the map* on Souls gives away a room the player has never been in. `exact` is set as soon as one of the soul's enemies has been met anywhere. The room is the first one in the ROM's order that lists the enemy, or the first within reach when that one isn't. Whether it was visited is never asked. `showOnMap` then picks that room, and the map draws its outline, place and size, on the part of the castle that is still blank. The issue says unvisited rooms stay hidden by default, the investigation that something not found shows its area and not the exact cell, and `showOnMap`'s own comment (`page_now.cpp:26`) that the room shows only "where everything is shown, or it was come to anyway".
+   - When it goes wrong: an enemy is beaten in one room and also lives in another, not visited, that comes earlier in the ROM's list. A tap on its soul, then on *Show on the map*, outlines the other room, even when a visited one has the enemy too.
+   - Seen headless with the tests' made-up game, spoilers hidden, enemy 24 beaten and no cell visited: the map outlines the 16 cells of the Study's room, with "Room picked, Study, Room 0, not visited" beside it.
+   - `aria-ui.sh` has no case of a met enemy whose room wasn't visited.
+
+**Notes**
+
+1. `ui/src/kiwami/aria/pages.cpp:60`: a state of the castle in a boss's fight, loaded during a fight of Boss Rush, doesn't bring up Enemies. `followFight` compares only the two fight bits, which are both on, and doesn't see that the mode changed. Seen headless with `rush-fight.ram`, then `fight.ram`: `view pages:Map`, and it stays there for the rest of the fight. Nothing shown is wrong and a tap on Enemies gives the boss, so it is a note.
+2. The pull request's description still has to list the eight commits that aren't this feature's (round 1's note 2).
+
+**Not checked**
+
+- Anything that needs the game's ROM: the real tables, Now's committed lists for the two saves and a new game, Now's time under 1 ms, `aria-rules.sh --verify`. `aria-units` skips its part without `ARIA_ROM`. `--check` proves which sources made `rules.txt`, not that its rules are right. `aria-rules.cpp` was only read in part.
+- The memory layout of the live enemies, the fight bit and Boss Rush's clock against the running game: the tests' memory is made up from the same addresses the code reads.
+- The handheld: RetroArch's and BananaFront's replies, speed, touch, sleep, both boards (M1 to M8 are `not run`).
+- With the row off, the renders against `main`'s: step 15 has that comparison.
+- An image build and its growth, QEMU, and the tests that need root.
+- Skipped by the suites for a missing ROM, server or tool: upstream's Emerald and Unbound panel tests, the real Pokémon ROM's checks, Romhost, a real RomM, the real Grout, archives with a password, file operations on FAT32 and exFAT (not root).
+
+This is the second round and a must-fix finding remains: the author stops here and hands over to the user.

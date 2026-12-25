@@ -127,6 +127,22 @@ an older card stays exposed until it is flashed again.
 Upstream's repair tool, `tools/banana-gpt.py --recover`, only accepts the boot loaders of upstream's own releases, so
 it refuses every fork card. Let it take the boot loader of the build that flashed the card (its `u-boot-rockchip.bin`).
 
+## The fork's checks, faster
+
+`kiwami/tests/ci.sh` runs its checks, about forty, almost all one after another. It takes long mostly for that: the
+computer is nearly idle meanwhile (a load of 1.7 on 16 cores while it configured the boards, 25 December 2026).
+
+Run the ones that don't depend on each other side by side: the RomM and sync tests, the pages' tests (`*-ui.sh`), the
+unit tests with their compilers, and the three boards' configurations. The scripts mostly have a temporary or an output
+folder of their own already. To keep:
+
+- every check runs, a failure of any fails the whole, and each one's output stays together and names it;
+- no more at once than the computer has cores, and room for a build next to it;
+- tests that wait for a stand-in server mustn't fail because the computer is busy: run the whole several times over.
+
+Measure each check first: the longest one sets how fast the whole can get. Upstream's `ui/tests/run.sh` stays as it is,
+since its parts share one output folder and a change there would meet upstream's at each merge.
+
 ## Smaller, or without an owner
 
 - The fork's icons (RetroAchievements' logo, the trophy, Tailscale, Power scaling) as 64-pixel ones in upstream's style:

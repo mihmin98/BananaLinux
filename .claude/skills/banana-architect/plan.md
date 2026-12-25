@@ -41,12 +41,12 @@ Each step is one commit, and leaves the tree building and `make test` passing.
 - With the fork's options off, `make test`'s renders in `ui/tests/out/` match `main`'s.
 - `kiwami/DEPENDENCIES.md` lists every dependency the feature adds or bumps, with its version.
 - `docs/FORK.md`, `docs/ARCHITECTURE.md`, `CLAUDE.md` updated where the feature changes what they describe.
-- The manual tests below each have an honest outcome; what isn't `passed` is on the issue *What still needs real use on
-  the handheld*.
+- The manual tests below each have an honest outcome; what isn't `passed` is on the list *What still needs real use on
+  the handheld* (`.workspace/ideas.md` until it is an issue).
 - `kiwami/CHANGELOG.md` has what a user of the image notices.
-- Work found along the way: listed for the user, and an issue for each they agreed to.
+- Work found along the way: listed for the user, and an issue or an idea kept for each, as they chose.
 - Every acceptance criterion is met: each is listed by at least one automated or manual test, and those passed, or are
-  on that issue.
+  on that list.
 - This plan's Status is `done`.
 
 ## Automated tests

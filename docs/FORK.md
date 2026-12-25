@@ -64,7 +64,7 @@ The rule: a new file of the fork's own wherever the build allows one; an upstrea
 | Data kept for reference, not built or installed | `kiwami/data/` (PokeDaisy's reference data in `kiwami/data/pokedaisy/`), outside `kiwami/rootfs/` so nothing of it reaches the image |
 | Tests of the fork's features | `kiwami/tests/` (a one-line `kiwami:` hook if `make test` has to run them) |
 | A feature's investigation, plan, mockups and reviews | `.workspace/<NNNN>-<name>/` |
-| Work not started yet, and what was never proven on the handheld | this fork's GitHub issues |
+| Work not started yet | this fork's GitHub issues; before that, ideas kept for later in `.workspace/ideas.md`, with the list of what was never proven on the handheld |
 | What changed for someone using the fork's image | `kiwami/CHANGELOG.md` |
 | The skills of the feature workflow and of taking in upstream, and the reviewer | `.claude/skills/banana-*/`, `.claude/agents/banana-reviewer.md` |
 | The report of a merge from upstream | `.workspace/merges/<YYYY-MM-DD>-<main's short sha>.md` |

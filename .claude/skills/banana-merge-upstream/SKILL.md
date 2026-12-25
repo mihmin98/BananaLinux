@@ -181,9 +181,9 @@ weaken a test to get green.
 ## 9. Record and hand over
 
 1. Finish the report: what the merge gave, each resolution and adaptation as done, the checks' results, *Left for
-   later*; Status `merged`. For *Left for later*, show the user each item's title and what it is about, and create an
-   issue on this fork for those they agree to (`CLAUDE.md`, *Work found along the way*). `git add` it, and check `git
-   diff --cached --stat` holds only the merge's files.
+   later*; Status `merged`. For *Left for later*, show the user each item's title and what it is about, and make each
+   an issue on this fork or an idea in `.workspace/ideas.md`, as they choose (`CLAUDE.md`, *Work found along the way*).
+   `git add` it, and check `git diff --cached --stat` holds only the merge's files.
 2. Give the user a summary (conflicts resolved, adaptations, checks, what the unmerged branches will meet) and the
    merge commit's message in a code block: the subject `Merge branch 'main' into kiwami`, and a body in the
    repository's style (plain descriptive English, understood from `git log` alone, no `Co-Authored-By` or other AI

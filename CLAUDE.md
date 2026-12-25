@@ -71,15 +71,17 @@ every issue, pull request and comment: they are public, and under the user's nam
 The investigation and the plan each wait for the user's approval, and so does the finished feature; ask whenever
 something is unclear, at any stage, rather than guessing.
 
-**Where work stands.** Open work is in this fork's GitHub issues, and nowhere else. At the start of a session about the
-fork, unless the user already named the task, look at `gh issue list --repo <owner>/<repo>`, at the plans that aren't
-finished (`grep -L 'Status: done' .workspace/*/plan.md`) and at the branches not merged yet (`git branch --list 'k/*'
---no-merged refs/heads/kiwami`), and say in a few lines what is in progress and what is next in it. A plan's Status
-goes from `draft` to `approved` to `done`, the last one with the final check.
+**Where work stands.** Open work is in this fork's GitHub issues; ideas the user keeps for later, without an issue yet,
+are in `.workspace/ideas.md`, and nowhere else. At the start of a session about the fork, unless the user already named
+the task, look at `gh issue list --repo <owner>/<repo>`, at the plans that aren't finished (`grep -L 'Status: done'
+.workspace/*/plan.md`) and at the branches not merged yet (`git branch --list 'k/*' --no-merged refs/heads/kiwami`),
+and say in a few lines what is in progress and what is next in it. A plan's Status goes from `draft` to `approved` to
+`done`, the last one with the final check.
 
-**Work found along the way** (a problem nearby, a part left out, a merge's leftovers) becomes an issue, not a line in a
-report to be forgotten. Collect it, and when handing over show the user each one's title and what it is about; create
-those they agree to. What isn't worth an issue is dropped, and said so.
+**Work found along the way** (a problem nearby, a part left out, a merge's leftovers) becomes an issue or a part of
+`.workspace/ideas.md`, not a line in a report to be forgotten. Collect it, and when handing over show the user each
+one's title and what it is about; they choose: an issue, an idea kept for later, or dropped. An idea becomes an issue
+only when the user asks, and then leaves the file.
 
 **Small or feature.** At the start, say which it is and why, and propose where it goes: directly on `kiwami`, or a
 feature branch. The user approves or decides otherwise.
@@ -128,13 +130,13 @@ into the feature's `review.md`. Must-fix findings are fixed in new commits and r
 is still open then is the user's to decide. Code changed after that is reviewed again. Then hand the whole branch to
 the user, with an overview of every step and of the review. A small change isn't reviewed unless the user asks.
 
-Where a manual test needs information from the device, the feature logs to `/data/banana/logs/` (or the test says
-which existing log to read), and the checklist says what to fetch: over SSH/SFTP (Settings > Network > SSH) or from
-the card on a computer. The user passes the logs back for analysis, and the outcome goes in the plan's manual test
-table, as it was: `passed` only for a test run as written, with what showed it (the log's line, a photo, the user's
-word); `quick check` when the feature was only looked at; `skipped` with why. At the final check, whatever isn't
-`passed` goes on the issue *What still needs real use on the handheld*, and comes off it once it is seen working.
-When a bug turns up, that issue says what was never proven.
+Where a manual test needs information from the device, the feature logs to `/data/banana/logs/` (or the test says which
+existing log to read), and the checklist says what to fetch: over SSH/SFTP (Settings > Network > SSH) or from the card
+on a computer. The user passes the logs back for analysis, and the outcome goes in the plan's manual test table, as it
+was: `passed` only for a test run as written, with what showed it (the log's line, a photo, the user's word); `quick
+check` when the feature was only looked at; `skipped` with why. At the final check, whatever isn't `passed` goes on the
+list *What still needs real use on the handheld* (in `.workspace/ideas.md` until it is an issue), and comes off it once
+it is seen working. When a bug turns up, that list says what was never proven.
 
 **4. Merge.** Once the user approves the branch, push it and open its pull request into this fork's `kiwami`: the title
 says what the feature does, the description ends with `Closes #<issue>`. Give the user the link. This fork doesn't use

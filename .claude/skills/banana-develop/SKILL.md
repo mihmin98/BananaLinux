@@ -154,11 +154,11 @@ The plan's last step. Run everything it lists and record the results; it changes
 - `kiwami/DEPENDENCIES.md`, `docs/FORK.md`, `docs/ARCHITECTURE.md`, `CLAUDE.md` up to date with the feature.
 - `review.md`'s last round is *passed*, or the user has settled what it left open, and no code changed after it.
 - Every acceptance criterion met: each listed by at least one automated or manual test, and those passed, or are on the
-  issue *What still needs real use on the handheld*. Every manual test that isn't `passed` goes there: show the user the
-  lines, then add them (`gh issue edit`).
+  list *What still needs real use on the handheld* (`.workspace/ideas.md`, or its issue once there is one). Every manual
+  test that isn't `passed` goes there: show the user the lines, then add them.
 - `kiwami/CHANGELOG.md` has the feature, as someone using the image notices it.
-- Work found along the way: show the user each one's title and what it is about, and create an issue for those they agree
-  to (`CLAUDE.md`, *Work found along the way*).
+- Work found along the way: show the user each one's title and what it is about, and make each an issue or an
+  idea in `.workspace/ideas.md`, as they choose (`CLAUDE.md`, *Work found along the way*).
 
 If anything fails, say so plainly first, and stop: the user decides whether to fix it in a new step, change the plan
 or accept it. When it all holds, mark the final check done in *Progress*, set

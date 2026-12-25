@@ -1,7 +1,8 @@
 // The Castlevania: Aria of Sorrow companion's code that needs no screen (ui/src/kiwami/aria/), checked on its own: the
 // ROM's tables on a made-up ROM (aria/madeup.h), plain, in a .zip and in a .7z, and damaged in every way that matters;
 // the memory reader and what it makes of the game's memory, on a made-up one with two saves' progress in it
-// (aria/progress-*.txt); the odds, and what may be named. With ARIA_ROM=<the USA release> the real ROM's tables too.
+// (aria/progress-*.txt); the odds, and what may be named; and what can be got now, following made-up rules. With ARIA_ROM=<the USA release> the real ROM's tables too,
+// and Now's lists for a new game and the two saves (aria/now-*.txt; ARIA_NOW_OUT=<folder> writes what they are now).
 // Built and run by kiwami/tests/ci.sh with the host's g++ (the vendored C first, make -C ui kiwami-c, for the 7z
 // reader), once more with -fsanitize=address,undefined:
 //   g++ -std=c++17 -Wall -Werror -I ui/src kiwami/tests/aria-units.cpp <the sources ci.sh lists> -lz -lpthread
@@ -10,10 +11,12 @@
 #include "aria/ram.h"
 #include "kiwami/aria/rom.h"
 #include "kiwami/aria/romfile.h"
+#include "kiwami/aria/rules.h"
 #include "kiwami/aria/spoilers.h"
 #include "kiwami/aria/state.h"
 #include "nds/nitro.h"
 #include <algorithm>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -443,6 +446,232 @@ static void testSpoilers()
 	CHECK(wallShown(4, s, no)); CHECK(!endingShown(no)); CHECK(endingShown(all));
 }
 
+// what can be got now, by rules for the made-up castle: the start (0) with a tall room over it (1), then 2, then 3
+static const char MADE_UP_SHA1[] = "00000000000000000000000000000000000000aa";
+static std::shared_ptr<const Rules> rulesOf(const std::string& body, const Rom& rom, std::string* why = nullptr, const std::string& head = std::string("aria-rules 1\nrom ") + MADE_UP_SHA1 + "\nmade x y z\nfixes 0\n")
+{
+	char path[] = "/tmp/aria-rules.XXXXXX";
+	close(mkstemp(path));
+	std::ofstream(path) << "# made up\n" << head << body;
+	std::string w;
+	auto r = Rules::load(path, MADE_UP_SHA1, rom, &w);
+	unlink(path);
+	if (why) *why = w;
+	return r;
+}
+static int placedOf(const Rom& rom, int flag)
+{
+	for (size_t i = 0; i < rom.placed.size(); i++) if (rom.placed[i].flag == flag) return (int)i;
+	return -1;
+}
+
+static void testRules()
+{
+	madeup::MadeUp m;
+	m.map(madeup::four());
+	auto rom = load(m.rom);
+	if (!rom) { CHECK(rom); return; }
+	const int GOT = placedOf(*rom, 20), ABILITY_ITEM = placedOf(*rom, 1), HARD = placedOf(*rom, 40), COINS = placedOf(*rom, 41), LAST = placedOf(*rom, 42);
+	auto soul = [](State& s, SoulKind k, int n) { s.souls[(size_t)Rom::soulIndex(k, n)] = 1; };
+	auto has = [&](const Reach& r, int item) { return r.items[(size_t)item].reached; };
+	State none;
+	none.mode = Mode::CASTLE, none.room = 0;
+	// the ways: 0 the start, 1 up from it, 2 to the right, 3 down again, 4 back to it, 5 on to the last room, 6 back
+	const std::string back = "way 1 0 0 w1 w2 i20\nway 2 0 0 w1 w2 i20\n";
+	{
+		// one way only: from 2 to 3 but not back, which being there once doesn't change; a double jump up
+		auto r = rulesOf("way -1 0 0 w1:02 w2 i20\nway 0 0 1 w3 i1\nway 0 1 2 w4 w5 i40 i41\nway 1 0 0 w1:02 w2 i20\nway 2 0 0 w1:02 w2 i20\nway 2 1 3 i42\nway 3 0 2 w4\n", *rom);
+		if (!r) { CHECK(r); return; }
+		Reach a = r->reach(none);
+		CHECK(has(a, GOT)); CHECK(has(a, COINS)); CHECK(has(a, LAST)); CHECK(!has(a, ABILITY_ITEM)); CHECK(!a.rooms[1]); CHECK(a.rooms[3]);
+		State s = none;
+		soul(s, ABILITY, 1);
+		CHECK(!has(r->reach(s), ABILITY_ITEM));		// (the slide isn't the double jump)
+		soul(s, ABILITY, 2);
+		CHECK(has(r->reach(s), ABILITY_ITEM));
+		// where the player went without it: both cells of the way seen, not one of them
+		s = none;
+		s.visited[19] = 1ull << 2;
+		CHECK(!has(r->reach(s), ABILITY_ITEM));
+		s.visited[20] = 1ull << 2;
+		CHECK(has(r->reach(s), ABILITY_ITEM));
+		// Now: what is there and not taken, the ability soul first
+		Now n = now(r->reach(s), s, *rom);
+		IS(n.items.size(), 3); IS(n.items[0].placed, ABILITY_ITEM); IS(n.items[1].placed, GOT); IS(n.items[2].placed, COINS);
+		IS(n.itemsIn[0], 3); IS(n.itemsIn[1], 0);
+		s.hard = true;
+		IS(now(r->reach(s), s, *rom).items.size(), 4); IS(now(r->reach(s), s, *rom).items[2].placed, HARD);
+		s.taken[1] = s.taken[20] = true;
+		IS(now(r->reach(s), s, *rom).items.size(), 2);
+		for (auto& c : s.souls) c = 1;
+		IS(now(r->reach(s), s, *rom).items.size(), 3); IS(now(r->reach(s), s, *rom).itemsIn[1], 1);
+	}
+	{
+		// two souls at once, and what to equip: the least of it, along the whole way
+		auto r = rulesOf("way -1 0 0 w1:602a w2 i20:10\nway 0 0 1 i1\nway 0 1 2 w5:40 i41:03d0\nway 1 0 0\nway 2 0 0\nway 2 1 3 i42:10\nway 3 0 2\n", *rom);
+		if (!r) { CHECK(r); return; }
+		State s = none;
+		CHECK(!has(r->reach(s), GOT));
+		soul(s, ENCHANTED, 0);
+		CHECK(has(r->reach(s), GOT)); CHECK(!has(r->reach(s), LAST));
+		IS(equipOf(0x40), EQUIP_FLYING_ARMOR | EQUIP_UNDINE); IS(equipOf(0xD0), EQUIP_CHARGE | EQUIP_UNDINE); IS(equipOf(0x2A), EQUIP_SKULA); IS(equipOf(0x0F), 0);
+		soul(s, GUARDIAN, 0);
+		Reach a = r->reach(s);
+		CHECK(has(a, GOT)); IS(a.items[(size_t)GOT].equip, EQUIP_UNDINE);
+		IS(a.items[(size_t)LAST].equip, EQUIP_FLYING_ARMOR | EQUIP_UNDINE);
+		CHECK(!has(a, COINS));
+		soul(s, GUARDIAN, 19);						// Curly: one of the three that charge
+		IS(r->reach(s).items[(size_t)COINS].equip, EQUIP_CHARGE | EQUIP_UNDINE);
+		const auto e = equipSouls(EQUIP_CHARGE | EQUIP_UNDINE, s);
+		IS(e.size(), 2); IS(e[0], Rom::soulIndex(GUARDIAN, 19)); IS(e[1], Rom::soulIndex(ENCHANTED, 0));
+		soul(s, ABILITY, 1), soul(s, ABILITY, 2);		// (slide and double jump do too, with nothing to equip)
+		IS(r->reach(s).items[(size_t)COINS].equip, 0);
+		CHECK(!has(r->reach(s), ABILITY_ITEM));
+		soul(s, GUARDIAN, 1);
+		IS(r->reach(s).items[(size_t)ABILITY_ITEM].equip, EQUIP_GIANT_BAT);
+	}
+	{
+		// a boss holds the room he is in, with all that is behind it
+		auto r = rulesOf("gate 2 B 8\nway -1 0 0 w1 w2 i20\nway 0 0 1 w3 i1\nway 0 1 2 w4 w5 i41\n" + back + "way 2 1 3 i42\nway 3 0 2 w4\n", *rom);
+		if (!r) { CHECK(r); return; }
+		State s = none;
+		Reach a = r->reach(s);
+		CHECK(!has(a, COINS)); CHECK(!has(a, LAST)); CHECK(a.rooms[2]); CHECK(a.held[2]); IS(a.bosses, 8);
+		s.bosses = 8;
+		a = r->reach(s);
+		CHECK(has(a, COINS)); CHECK(has(a, LAST)); CHECK(!a.held[2]); IS(a.bosses, 0);
+	}
+	{
+		// an ability lets through a room; a flag's switch that can be stood on opens what it shuts
+		auto r = rulesOf("gate 1 A 5\ngate 2 F 112\nway -1 0 0 w1 w2 i20\nway 0 0 1 w3 i1\nway 0 1 2 w4 +w5 +i41\n" + back + "way 2 1 3 i42\nway 3 0 2 k:02\n", *rom);
+		if (!r) { CHECK(r); return; }
+		State s = none;
+		CHECK(!has(r->reach(s), ABILITY_ITEM)); CHECK(!has(r->reach(s), COINS)); CHECK(!has(r->reach(s), LAST));
+		soul(s, ABILITY, 5);
+		CHECK(has(r->reach(s), ABILITY_ITEM));
+		s.flags[112] = true;
+		CHECK(has(r->reach(s), COINS)); CHECK(has(r->reach(s), LAST));
+		s.flags[112] = false;
+		s.visited[20] = 3ull << 4;					// (been to the last room and back: the switch is on that side)
+		CHECK(!has(r->reach(s), COINS));
+		soul(s, ABILITY, 2);
+		CHECK(has(r->reach(s), COINS));
+		// getting to the switch takes Undine: so does what it opens, until it has been stood on
+		r = rulesOf("gate 2 F 112\nway -1 0 0 w1 w2 i20\nway 0 0 1 w3 i1\nway 0 1 2 w4 +i41\n" + back + "way 2 1 3 i42\nway 3 0 2 k:10\n", *rom);
+		soul(s, ENCHANTED, 0);
+		IS(r->reach(s).items[(size_t)COINS].equip, EQUIP_UNDINE); IS(r->reach(s).items[(size_t)GOT].equip, 0);
+		s.flags[112] = true;
+		IS(r->reach(s).items[(size_t)COINS].equip, 0);
+	}
+	{
+		// a breakable wall can be gone through, and what is behind it says so until it is broken
+		auto r = rulesOf("gate 2 W 7\nway -1 0 0 w1 w2 i20\nway 0 0 1 w3 i1\nway 0 1 2 w4 +w5 i41\n" + back + "way 2 1 3 i42\nway 3 0 2 w4\n", *rom);
+		if (!r) { CHECK(r); return; }
+		State s = none;
+		Reach a = r->reach(s);
+		CHECK(has(a, LAST)); IS(a.items[(size_t)LAST].wall, 7); IS(a.items[(size_t)COINS].wall, -1);
+		s.flags[7] = true;
+		IS(r->reach(s).items[(size_t)LAST].wall, -1);
+		// (either of two bosses opens the barrier's kind)
+		r = rulesOf("gate 2 D 5\nway -1 0 0 w1 w2 i20\nway 0 0 1 w3 i1\nway 0 1 2 w4 +w5 i41\n" + back + "way 2 1 3 i42\nway 3 0 2 w4\n", *rom);
+		CHECK(!has(r->reach(none), LAST)); IS(r->reach(none).bosses, 0);
+		for (int b : { 1, 4 }) { s = none; s.bosses = (uint16_t)b; CHECK(has(r->reach(s), LAST)); }
+	}
+	{
+		// the souls of enemies where the player can go, the best odds first
+		auto r = rulesOf("way -1 0 0 w1:02 w2 i20\nway 0 0 1 i1\nway 0 1 2\n", *rom);
+		State s = none;
+		Now n = now(r->reach(s), s, *rom);
+		IS(n.souls.size(), 1); IS(n.souls[0].enemy, 7); IS(n.souls[0].room, 0); IS(n.soulsIn[0], 1);
+		soul(s, ABILITY, 2);
+		IS(now(r->reach(s), s, *rom).souls.size(), 1);	// (the other one comes once a boss is beaten)
+		s.bosses = 1 << 8;
+		n = now(r->reach(s), s, *rom);
+		IS(n.souls.size(), 2);
+		CHECK(n.souls[0].odds.hits * n.souls[1].odds.range >= n.souls[1].odds.hits * n.souls[0].odds.range);
+		s.souls[(size_t)rom->enemies[7].soul] = 1;
+		IS(now(r->reach(s), s, *rom).souls.size(), 1);
+		// when the lists have to be made again
+		State o = s;
+		CHECK(!nowChanged(s, o));
+		o.hp = 5, o.gold = 9, o.cellX = 7;
+		CHECK(!nowChanged(s, o));
+		o.stats[3] = 9;
+		CHECK(nowChanged(s, o));
+		o = s; o.visited[3] = 1; CHECK(nowChanged(s, o));
+	}
+	// files that can't be used
+	const std::string whole = "way -1 0 0 w1 i20\nway 0 0 1 i1\n";
+	std::string why;
+	CHECK(rulesOf(whole, *rom, &why)); EQ(why, "");
+	auto bad = [&](const std::string& body, const char* says, const std::string& head = std::string("aria-rules 1\nrom ") + MADE_UP_SHA1 + "\n")
+	{
+		CHECK(!rulesOf(body, *rom, &why, head));
+		CHECK(why.find(says) != std::string::npos);
+	};
+	bad(whole, "another format", "aria-rules 2\n"); bad(whole, "isn't the companion's", ""); bad(whole, "another ROM", "aria-rules 1\nrom abc\n");
+	bad(whole, "cut short", "aria-rules 1\n"); bad("", "cut short"); bad("way -1 0 0 w1 i20\n", "cut short"); bad("way -1 0 9\n", "not a way"); bad("way 7 0 0\n", "not a way");
+	bad("way\n", "not a way"); bad("way -1 0 0 i77\n", "doesn't have"); bad("way -1 0 0 z\n", "not a target"); bad("way -1 0 0 +\n", "not a target");
+	bad("way -1 0 0 w0:\n", "needs"); bad("way -1 0 0 w0:1\n", "needs"); bad("way -1 0 0 w0:zz\n", "needs"); bad("way -1 0 0 w0:f0\n", "needs");
+	bad("gate 4 B 1\n", "not a gate"); bad("gate 0 Q 1\n", "not a gate"); bad("gate 0 W 13\n", "not a gate"); bad("gate 0 F 256\n", "not a gate");
+	CHECK(!Rules::load("/nonexistent/rules.txt", MADE_UP_SHA1, *rom, &why)); EQ(why, "no /nonexistent/rules.txt");
+}
+
+// Now with the real rules, for a new game and the two saves: held against the committed lists
+static void testRealNow(const Rom& rom)
+{
+	std::string why;
+	auto rules = Rules::load(testDir + "/../../rootfs/usr/share/banana/companions/aria/rules.txt", "abd71fe01ebb201bcc133074db1dd8c5253776c7", rom, &why);
+	EQ(why, "");
+	if (!rules) { CHECK(rules); return; }
+	double most = 0;
+	for (const char* name : { "new", "49", "99" })
+	{
+		madeup::Ram ram;
+		ram.playing(0, 0);
+		if (name[0] != 'n') CHECK(ram.progress(testDir + "/progress-" + name + ".txt"));
+		const State s = stateOf(ram, rom);
+		double best = 1e9;
+		Reach r;
+		Now n;
+		for (int i = 0; i < 20; i++)
+		{
+			const auto t = std::chrono::steady_clock::now();
+			r = rules->reach(s), n = now(r, s, rom);
+			best = std::min(best, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count());
+		}
+		most = std::max(most, best);
+		// numbers only: an item's flag, what to equip and the wall; a soul, its enemy and the odds; a boss's bit
+		std::string text = "# aria now 1\n";
+		for (const auto& i : n.items) text += "item " + std::to_string(rom.placed[(size_t)i.placed].flag) + " " + std::to_string(i.equip) + " " + std::to_string(i.wall) + "\n";
+		for (const auto& h : n.souls) text += "soul " + std::to_string(h.soul) + " " + std::to_string(h.enemy) + " " + std::to_string(h.odds.hits) + "/" + std::to_string(h.odds.range) + "\n";
+		for (const auto& b : n.bosses) text += "boss " + std::to_string(b.bit) + "\n";
+		const std::string file = std::string("/now-") + name + ".txt";
+		if (const char* out = getenv("ARIA_NOW_OUT")) std::ofstream(out + file) << text;
+		std::ifstream in(testDir + file);
+		CHECK(std::string(std::istreambuf_iterator<char>(in), {}) == text);
+
+		// a soul more never takes anything away
+		srand(47);
+		for (int round = 0; round < 200; round++)
+		{
+			State a = s;
+			for (int i = 55; i < SOULS; i++) a.souls[(size_t)i] = rand() & 1;
+			State b = a;
+			b.souls[(size_t)(55 + rand() % (SOULS - 55))] = 1;
+			const Reach x = rules->reach(a), y = rules->reach(b);
+			bool less = (x.bosses & ~y.bosses) != 0;
+			for (size_t i = 0; i < x.items.size(); i++) less |= x.items[i].reached && !y.items[i].reached;
+			for (size_t i = 0; i < x.rooms.size(); i++) less |= x.rooms[i] && !y.rooms[i];
+			if (less) { CHECK(!less); break; }
+		}
+	}
+#ifndef __SANITIZE_ADDRESS__
+	CHECK(most < 1);
+#endif
+	printf("aria-units: Now worked out in %.2f ms\n", most);
+}
+
 // the real ROM's tables, when it is given: the counts the investigation found, by another reader
 static void testRealRom(const char* path)
 {
@@ -473,6 +702,7 @@ static void testRealRom(const char* path)
 	EQ(r->item(ARMOR, SOUL_EATER_RING)->name, "Soul Eater Ring");
 	for (int i = 0; i < 343; i++) CHECK(r->collision(i).tiles.empty() == !r->rooms[(size_t)i].solid);
 	printf("aria-units: the USA release's tables checked\n");
+	testRealNow(*r);
 }
 
 int main(int argc, char** argv)
@@ -485,6 +715,7 @@ int main(int argc, char** argv)
 	testState();
 	testOdds();
 	testSpoilers();
+	testRules();
 	const char* rom = getenv("ARIA_ROM");
 	if (rom && *rom) testRealRom(rom);
 	else printf("aria-units: the real ROM's tables skipped, no ARIA_ROM\n");

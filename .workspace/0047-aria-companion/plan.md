@@ -432,7 +432,7 @@ The agent's reviews, after the last step that changes code, are in `review.md`.
 | 3. The ROM's tables | done | `Aria of Sorrow companion: the ROM's rooms, items, enemies and souls` |
 | 4. The game's memory, the odds and what is a spoiler | done | `Aria of Sorrow companion: the game's state read from its memory` |
 | 5. The rules: a tool that walks the castle | done | `Aria of Sorrow companion: the rules of what can be reached, made from the ROM` |
-| 6. What can be got now | todo | |
+| 6. What can be got now | done | `Aria of Sorrow companion: what can be got with the souls and progress so far` |
 | 7. The companion on the panel: rows, takeover, Gear | todo | |
 | 8. The map | todo | |
 | 9. Inside a room | todo | |

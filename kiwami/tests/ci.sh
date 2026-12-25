@@ -81,7 +81,7 @@ ${CXX:-g++} -std=c++17 -Wall -Werror -I ui/src -o "$T/gbpk-units" kiwami/tests/g
 aria_units() {
     out=$1; shift
     ${CXX:-g++} -std=c++17 -Wall -Werror "$@" -I ui/src -o "$T/$out" kiwami/tests/aria-units.cpp \
-        ui/src/kiwami/aria/rom.cpp ui/src/kiwami/aria/romfile.cpp ui/src/kiwami/aria/reader.cpp ui/src/kiwami/aria/state.cpp \
+        ui/src/kiwami/aria/rom.cpp ui/src/kiwami/aria/romfile.cpp ui/src/kiwami/aria/reader.cpp ui/src/kiwami/aria/state.cpp ui/src/kiwami/aria/rules.cpp \
         ui/src/kiwami/ra7z.cpp ui/src/zip.cpp ui/src/zipdir.cpp ui/src/nds/nitro.cpp ui/src/pokemon.cpp ui/src/pokemap.cpp \
         $(find ui/src/kiwami/third_party/lzma -name '*.kiwami.o') -lz -lpthread || return 1
     "$T/$out" kiwami/tests/aria

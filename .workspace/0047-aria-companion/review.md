@@ -170,3 +170,37 @@ Both are small, and neither gives anything away. They are here because of A16's 
 - Skipped by the suites for a missing ROM, server or tool: upstream's Emerald and Unbound panel tests, the real Pokémon ROM's checks, Romhost, a real RomM, the real Grout, archives with a password, file operations on FAT32 and exFAT (not root).
 
 This is the fourth round and must-fix findings remain: the author stops here and hands over to the user.
+
+## Round 5: passed
+
+25 December 2026, `7ad64427`
+
+**Checks**: `make ui` passed · `ui/tests/run.sh` passed · `kiwami/tests/ci.sh` passed (with `aria-units`, 550 checks plain and again with the sanitizers, `aria-ui.sh` at both sizes with its new `realmopen` and `others` runs, `aria-rules.sh --check`, `aria-definition.py`, `gbpk-ui.sh`) · `bshare-test.sh` passed · `fetch-test.sh` passed, its 7z and RAR checks skipped (no `7zz`) · `make -C ui` with ALSA passed · `tools/companions/validate.py -q` passed · `sh -n` passed on every `.sh` changed, `shellcheck` clean on `aria-rules.sh` and `aria-ui.sh` · `launchers-test.sh` 360 passed, 2 failed, the same two on `kiwami` (run there too) · bananad and store not touched
+
+**Round 4's findings**: both must-fix findings and the first two notes are fixed.
+
+- A room of the realm can be neither open nor picked outside the realm, whatever is shown, and one just left in the realm is no longer called "Not visited" (`ui/src/kiwami/aria/page_room.cpp:41`, `:99`).
+- The area lit goes out with another state, and when its last item or soul is got. The near view follows the player again with another state (`ui/src/kiwami/aria/pages.cpp:69`).
+
+Beyond the suites, two things were tried headless with the tests' made-up game:
+
+- One state loaded after another, with an area lit, a room picked, a room open, Now on one area, or the near view dragged: 19 first states and 11 second ones, with spoilers hidden and with *Show everything*. What stayed was a room visited in the new state too, a light or a dragged view where the new state has every cell of the old one, and note 2's. The first two are as the plan and the code's comments have it.
+- Six runs of 500 random taps, drags and loaded states on a build with the address and undefined behaviour sanitizers: no error reported.
+
+**Notes**
+
+1. `ui/src/kiwami/aria/page_now.cpp:32`: *Show on the map* on Souls also lights an area that has nothing left to get. That area has no row in Map's list, and the new check at `pages.cpp:76` puts a light out only when the count falls to nothing while it is lit. If the list is empty, nothing on the panel puts it out until another state is loaded or the mode changes. Seen headless: `everything.ram`, Souls, the first guardian soul, *Show on the map*. The Study stays in the lighter colour after a tap elsewhere on the map and after going to Now and back. The player asked for that light and it says nothing wrong, so it is a note.
+   - *Not changed*: nothing shown is wrong, and a change of code now would need another review. Kept in `.workspace/ideas.md`.
+2. `ui/src/kiwami/aria/pages.cpp:72`: another state puts out the area lit on Map, but Now stays on the one area it was opened for (`nowArea`). Seen headless: `castle.ram`, two taps on "Study" in Map's list, `new.ram`. Now says "Study", "0 items and 0 souls within reach" and "Nothing here for now", though the new state has something to get in the Castle Corridor. The title names the area and *All areas* is beside it, so nothing shown is wrong. Going back to all areas with another state would match what Map does now.
+   - *Not changed*: as note 1.
+3. The pull request's description still has to list the commits that aren't this feature's (round 1's note 2). They are nine now, with `8872d536`.
+
+**Not checked**
+
+- Anything that needs the game's ROM: the real tables, Now's committed lists for the two saves and a new game, Now's time under 1 ms, `aria-rules.sh --verify`. `aria-units` skips its part without `ARIA_ROM`. `--check` proves which sources made `rules.txt`, not that its rules are right. Of `aria-rules.cpp` only the first part was read this round.
+- The device's log behind M1's and M3's outcomes: it isn't in the branch. The counts the plan quotes from it (40 items, 76 souls, 3 bosses) are those of `now-49.txt`.
+- The memory layout of the live enemies, the fight bit and Boss Rush's clock against the running game: the tests' memory is made up from the same addresses the code reads, and M4 was skipped.
+- The rest on the handheld: picking and dragging with a finger, states, sleep, speed and BananaFront (M2 and M5 to M8 are `skipped`), and the RG DS.
+- With the row off, the renders against `main`'s: step 15 has that comparison.
+- An image build and its growth, QEMU, and the tests that need root.
+- Skipped by the suites for a missing ROM, server or tool: upstream's Emerald and Unbound panel tests, the real Pokémon ROM's checks, Romhost, a real RomM, the real Grout, archives with a password, file operations on FAT32 and exFAT (not root).

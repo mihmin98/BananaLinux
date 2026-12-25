@@ -54,7 +54,7 @@ command that writes names it: `--repo <owner>/<repo>`, from `git remote get-url 
 upstream parent). `gh`'s token can write to this fork alone; when it is refused or has expired, say so and give the user
 the text to post, never look for another way in.
 
-- Without asking: create a feature's issue once the user has agreed to its text; edit this fork's issues and comment on
+- Without asking: create an issue once the user has agreed to it; edit this fork's issues and comment on
   them, for the feature in hand; open a feature's pull request once the user has approved the branch and it is pushed;
   correct that pull request's text. Tell the user each time, with the link.
 - With the user's yes, each time: merge a pull request; close or reopen an issue or a pull request.
@@ -70,6 +70,16 @@ every issue, pull request and comment: they are public, and under the user's nam
 
 The investigation and the plan each wait for the user's approval, and so does the finished feature; ask whenever
 something is unclear, at any stage, rather than guessing.
+
+**Where work stands.** Open work is in this fork's GitHub issues, and nowhere else. At the start of a session about the
+fork, unless the user already named the task, look at `gh issue list --repo <owner>/<repo>`, at the plans that aren't
+finished (`grep -L 'Status: done' .workspace/*/plan.md`) and at the branches not merged yet (`git branch --list 'k/*'
+--no-merged refs/heads/kiwami`), and say in a few lines what is in progress and what is next in it. A plan's Status
+goes from `draft` to `approved` to `done`, the last one with the final check.
+
+**Work found along the way** (a problem nearby, a part left out, a merge's leftovers) becomes an issue, not a line in a
+report to be forgotten. Collect it, and when handing over show the user each one's title and what it is about; create
+those they agree to. What isn't worth an issue is dropped, and said so.
 
 **Small or feature.** At the start, say which it is and why, and propose where it goes: directly on `kiwami`, or a
 feature branch. The user approves or decides otherwise.
@@ -101,6 +111,10 @@ tests live in `kiwami/tests/`), a manual test checklist for what headless tests 
 with what to collect from the device's logs for analysis, and the progress section. The last step is always the final
 check. Present it, discuss, and once it's approved commit it.
 
+**Mockups.** A feature that adds or redraws a screen gets mockups while it is planned, before the plan is approved:
+each screen at both panel sizes (640x480 and 1024x768), in `.workspace/<NNNN>-<name>/mockups/`. The user picks, and the
+plan records the picks. They are the direction, not a specification to the pixel.
+
 **3. Implementation.** Ask permission to start. Then all the steps, in order, one commit each: implement the step, run
 its checks, mark it done in the plan's progress section (in the same commit), commit it, and go on to the next. Stop
 earlier for a question, a check that keeps failing, a step that turns out different from the plan (explain why, and
@@ -117,13 +131,36 @@ the user, with an overview of every step and of the review. A small change isn't
 Where a manual test needs information from the device, the feature logs to `/data/banana/logs/` (or the test says
 which existing log to read), and the checklist says what to fetch: over SSH/SFTP (Settings > Network > SSH) or from
 the card on a computer. The user passes the logs back for analysis, and the outcome goes in the plan's manual test
-table.
+table, as it was: `passed` only for a test run as written, with what showed it (the log's line, a photo, the user's
+word); `quick check` when the feature was only looked at; `skipped` with why. At the final check, whatever isn't
+`passed` goes on the issue *What still needs real use on the handheld*, and comes off it once it is seen working.
+When a bug turns up, that issue says what was never proven.
 
 **4. Merge.** Once the user approves the branch, push it and open its pull request into this fork's `kiwami`: the title
 says what the feature does, the description ends with `Closes #<issue>`. Give the user the link. This fork doesn't use
 GitHub's CI (the user's choice): the final check's local runs are what a merge rests on, so don't wait for checks
 there, nor suggest turning them on. Merge it only on the user's yes, with a merge commit (never squash or rebase),
 which keeps the step commits the plan's progress points to.
+
+**Changelog.** What a user of the fork's image notices goes in `kiwami/CHANGELOG.md`, in the feature's final check or in
+the small change's own commit: what is new or different, where its setting is and what it is by default.
+
+## Things that go wrong in the fork
+
+- `make <board>` on an existing output keeps an old banana-ui: Buildroot doesn't see that a local package's sources
+  changed. After changes in `ui/`, `make banana-ui-rebuild-<board>` first (`bananad-rebuild-<board>` for
+  `system/bananad/`), then `make <board>`, then look for something new in `output/<board>/target/usr/bin/banana-ui`
+  (`grep -a -c`) before giving the image out. A package whose patches changed needs `<package>-dirclean-<board>`:
+  `-rebuild` doesn't patch again.
+- `kiwami` is a branch and a folder: git refuses `git log kiwami` as ambiguous. `git log kiwami --`, or
+  `refs/heads/kiwami`.
+- Two runs of `ui/tests/run.sh` in one checkout delete each other's files (`ui/tests/out/`), and a killed run leaves its
+  `sync.sh` and stand-in servers behind, which do the same to the next one. It and `kiwami/tests/ci.sh` take ten to
+  fifteen minutes: run them in the background, side by side, each with a `TMPDIR` of its own.
+- As a user, `system/tests/launchers-test.sh` has two failures (its mounts need root). ShellCheck 0.12 warns about
+  `tools/import-rnds.sh`, upstream's.
+- The handheld's SSH has no SFTP server for a plain `scp`: `scp -O`, or `ssh ... cat`.
+- Only an RG DS Plus is there to test on: anything for the RG DS alone, or 640x480 on a real panel, is checked headless.
 
 ## The project
 

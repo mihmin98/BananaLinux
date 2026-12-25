@@ -134,13 +134,14 @@ plan reaches them:
 - When the user passes logs or outcomes back, analyse them against the expected behaviour, and say what they show
   with the lines that show it. A failure is diagnosed from the logs; a fix is a change to the plan agreed with the
   user (a *Deviation*, a new step or a correction to an earlier step), not a silent patch.
-- Record each outcome in the manual tests table (`passed`, `failed`, `skipped` with why) and what the logs showed in
-  its notes, dated, with the image's version and the commit it was built from. That change is committed
+- Record each outcome in the manual tests table as it was: `passed` only for a test run as written, with what showed it;
+  `quick check` when the user only looked at the feature; `failed`; `skipped` with why. What the logs showed goes in its
+  notes, dated, with the image's version and the commit it was built from. That change is committed
   like a step (`<Feature>: M3's outcome on the RG DS Plus`), unless it goes into the final check's commit.
 
 ## 7. The final check
 
-The plan's last step. Run everything it lists and record the results; it changes no code:
+The plan's last step. Run everything it lists and record the results; it changes no code, only the plan and documents:
 
 - `make test`, `make -C ui`, `make -C system/bananad CFLAGS="-O2 -Werror"`, `kiwami/tests/ci.sh .buildroot`.
 - The hooks: the two commands in `docs/FORK.md` (*Hooks in upstream's files*, with `main...HEAD` for this branch)
@@ -152,10 +153,16 @@ The plan's last step. Run everything it lists and record the results; it changes
   minute.
 - `kiwami/DEPENDENCIES.md`, `docs/FORK.md`, `docs/ARCHITECTURE.md`, `CLAUDE.md` up to date with the feature.
 - `review.md`'s last round is *passed*, or the user has settled what it left open, and no code changed after it.
-- Every acceptance criterion met: each listed by at least one automated or manual test, and those passed.
+- Every acceptance criterion met: each listed by at least one automated or manual test, and those passed, or are on the
+  issue *What still needs real use on the handheld*. Every manual test that isn't `passed` goes there: show the user the
+  lines, then add them (`gh issue edit`).
+- `kiwami/CHANGELOG.md` has the feature, as someone using the image notices it.
+- Work found along the way: show the user each one's title and what it is about, and create an issue for those they agree
+  to (`CLAUDE.md`, *Work found along the way*).
 
 If anything fails, say so plainly first, and stop: the user decides whether to fix it in a new step, change the plan
-or accept it. When it all holds, mark the final check done in *Progress* and commit `plan.md`
+or accept it. When it all holds, mark the final check done in *Progress*, set
+the plan's Status to `done` and commit it
 (`<Feature>: the final check done`, the body saying what passed and what was compared with what).
 
 ## 8. The pull request

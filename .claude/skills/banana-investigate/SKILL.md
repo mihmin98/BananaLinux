@@ -116,7 +116,8 @@ mean, what it costs and your proposed answer. Then ask with `AskUserQuestion`:
 - anything the deep analysis left ambiguous.
 
 If the answers open new questions, ask again. Stop when nothing blocking is left or the user doesn't want to answer
-more. Suggestions you don't ask about (unrelated problems found nearby) stay listed as proposals, outside the scope.
+more. Suggestions you don't ask about (unrelated problems found nearby) stay outside the scope: they are
+proposed to the user as issues of their own (`CLAUDE.md`, *Work found along the way*).
 
 ### 6. Write the report
 

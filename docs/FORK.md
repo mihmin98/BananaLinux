@@ -63,8 +63,10 @@ The rule: a new file of the fork's own wherever the build allows one; an upstrea
 | Scripts that make the fork's committed data | `kiwami/tools/` (`pokedaisy-extract.py`, `pret-extract.py`, `gbpk-port.py`), each with a `--check` that `kiwami/tests/ci.sh` runs against the `SOURCES` it writes |
 | Data kept for reference, not built or installed | `kiwami/data/` (PokeDaisy's reference data in `kiwami/data/pokedaisy/`), outside `kiwami/rootfs/` so nothing of it reaches the image |
 | Tests of the fork's features | `kiwami/tests/` (a one-line `kiwami:` hook if `make test` has to run them) |
-| A feature's investigation and plan | `.workspace/<NNNN>-<name>/` |
-| The skills of the feature workflow and of taking in upstream | `.claude/skills/banana-*/` |
+| A feature's investigation, plan, mockups and reviews | `.workspace/<NNNN>-<name>/` |
+| Work not started yet, and what was never proven on the handheld | this fork's GitHub issues |
+| What changed for someone using the fork's image | `kiwami/CHANGELOG.md` |
+| The skills of the feature workflow and of taking in upstream, and the reviewer | `.claude/skills/banana-*/`, `.claude/agents/banana-reviewer.md` |
 | The report of a merge from upstream | `.workspace/merges/<YYYY-MM-DD>-<main's short sha>.md` |
 | Settings only | `/data/banana/` on the card (`settings.conf`, `bananad.conf`, `systems.conf`): nothing in the repo |
 | External code and its versions | `kiwami/DEPENDENCIES.md`: every dependency the fork adds, its version and where it is pinned, updated in the commit that adds or bumps it; and upstream's that the fork's code relies on (Buildroot, its Go, Linux) |

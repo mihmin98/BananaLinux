@@ -90,7 +90,8 @@ differ, the documents win.
 - **Licences and what may be published**: GPL-3.0 code stays in `ui/src/kiwami/gbpk/` and code under another licence
   includes nothing of it; no game's text, graphics or ROM data committed; no personal data (names, paths, saves, keys).
 - **Dependencies**: each one added or bumped is in `kiwami/DEPENDENCIES.md`, pinned, in the same commit.
-- **Documents and history**: `docs/FORK.md` and whatever else the change makes wrong; commits in the repository's style,
+- **Documents and history**: `docs/FORK.md` and whatever else the change makes wrong (`kiwami/CHANGELOG.md` comes with the
+  final check, after you); commits in the repository's style,
   one topic each; no reference to another repository's issues or pull requests, no `@` mention, no AI attribution lines.
 
 Severity:

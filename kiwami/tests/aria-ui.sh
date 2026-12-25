@@ -221,6 +221,13 @@ wait 300; ariafeed @G/castle.ram; gshot castle; gtouch 447 28; gshot whole"
     run realmopen "$ON\nkiwami_aria_spoilers = all" "$OPEN; ariafeed @G/castle.ram; gshot map; wait 300; ariafeed @G/realm.ram; gshot realm; gtouch 530 162; gshot room; wait 300; ariafeed @G/realm-next.ram; gshot next; \
 wait 300; ariafeed @G/castle.ram; gshot castle"
     says next "Chaotic Realm, room 0"; says next "1 item left"; silent next "isited"; same map castle
+    # nothing of another save stays on the map: not the area lit, which goes out in the same one too once nothing is left
+    # in it, nor the place it was dragged to
+    run others "$ON" "$OPEN; ariafeed @G/julius.ram; gshot julius; wait 300; ariafeed @G/everything.ram; gshot none; wait 300; ariafeed @G/new.ram; gshot new; gtouch 447 28; gshot newnear; gtouch 447 28; \
+wait 300; ariafeed @G/castle.ram; gshot castle; gtouch 530 234; gshot lit; wait 300; ariafeed @G/beaten.ram; gshot still; wait 300; ariafeed @G/everything.ram; gshot none2; \
+wait 300; ariafeed @G/castle.ram; gshot again; gtouch 530 234; gshot lit2; wait 300; ariafeed @G/julius.ram; gshot julius2; \
+wait 300; ariafeed @G/castle.ram; gshot again2; gtouch 530 234; gtouch 447 28; gshot near; $(drags 500 380 60 90 4); gshot corner; wait 300; ariafeed @G/new.ram; gshot newnear2; gtouch 447 28; gshot new2"
+    differ castle lit; cell lit 7 20 $lit; cell still 7 20 $lit; same none none2; same castle again; same julius julius2; differ near corner; same newnear newnear2; same new new2
 
     # Now: the boss that can be reached, what lies in the castle by kind, the souls by their odds; what lies past a boss
     # only once it is beaten, and no more line for it; one area from the map's list and back; an item's area on the map

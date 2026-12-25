@@ -148,10 +148,14 @@ Both are small, and neither gives anything away. They are here because of A16's 
    - Seen headless: `castle.ram`, a tap on "Study" in the list, `julius.ram`. The Study's cells are in the lighter colour the player's own area has no part in; the same state loaded on its own draws them plain.
    - The same happens within the castle once the lit area has nothing left to get. Its row goes, and when the list is empty nothing can put the light out (`castle.ram`, the tap, `everything.ram`).
    - No run of `aria-ui.sh` has an area lit when the state changes.
+   - *Done*: the light goes out when nothing is left to get in the area, and with another state: one of another mode, or
+     one where a cell visited before no longer is, which a game under way never does. `aria-ui.sh`'s `others` has these.
+     What else the pages keep from one state to the next was gone through as well: only these, and note 1's, were wrong.
 
 **Notes**
 
 1. `ui/src/kiwami/aria/page_map.cpp:297`: once dragged, the near view stays where it was when another state is loaded. Seen headless: `castle.ram`, *Zoom in*, a drag to the lower right, `new.ram`. The view is blank, without the player, until *Zoom out* and *Zoom in*. Staying put while the player walks is meant and tested (`still`). A state in another mode, or one where the room picked was dropped, could go back to following the player.
+   - *Done*: it does with another state, known as above, whether a room was picked or not (`others`).
 2. `ui/src/kiwami/aria/page_room.cpp:46`: the comment still says that the map's side says a room isn't open yet. That line went with `040c24e3`.
    - *Done*, in the first finding's commit.
 3. The pull request's description still has to list the eight commits that aren't this feature's (round 1's note 2).

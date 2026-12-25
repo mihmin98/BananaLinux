@@ -67,6 +67,13 @@ namespace banana::kiwami::aria
 			// another save, where the room open or picked hasn't been visited
 			if (roomOpen >= 0 && !canOpen(roomOpen)) roomOpen = -1;
 			if (mapRoom >= 0 && !canOpen(mapRoom)) mapRoom = -1;
+			// (known by its mode, or by a cell no longer visited: a game under way only adds to them.) The map begins anew
+			bool other = mode(d) != mode(was);
+			for (size_t y = 0; !other && y < old->visited.size(); y++) other = old->visited[y] & ~d.state->visited[y];
+			if (other) { mapArea = -1; mapFollow = true; mapCentred = false; }
+			// the area lit has nothing left: its row, which puts it out, is gone
+			const auto left = [&](const Data& e) { return e.now ? e.now->itemsIn[(size_t)mapArea] + e.now->soulsIn[(size_t)mapArea] : 0; };
+			if (mapArea >= 0 && left(was) && !left(d)) mapArea = -1;
 		}
 		if (changed) return true;
 		if (mode(d) == Mode::WAITING) return d.noMemory != was.noMemory;

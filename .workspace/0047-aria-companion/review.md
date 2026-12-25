@@ -80,3 +80,38 @@
 - Skipped by the suites for a missing ROM, server or tool: upstream's Emerald and Unbound panel tests, the real Pokémon ROM's checks, Romhost, a real RomM, the real Grout, archives with a password, file operations on FAT32 and exFAT (not root).
 
 This is the second round and a must-fix finding remains: the author stops here and hands over to the user.
+
+## Round 3: changes needed
+
+25 December 2026, `2cc0dd3d`
+
+**Checks**: `make ui` passed · `ui/tests/run.sh` passed · `kiwami/tests/ci.sh` passed (with `aria-units`, plain and with the sanitizers, `aria-ui.sh` at both sizes with its new `unseen` and `rushed` runs, `aria-rules.sh --check`, `aria-definition.py`, `gbpk-ui.sh`) · `bshare-test.sh` passed · `fetch-test.sh` passed, its 7z and RAR checks skipped (no `7zz`) · `make -C ui` with ALSA passed · `tools/companions/validate.py -q` passed · `sh -n` passed on every `.sh` changed, `shellcheck` clean on `aria-rules.sh` and `aria-ui.sh` · `launchers-test.sh` 360 passed, 2 failed, the same two on `kiwami` · bananad and store not touched
+
+**Round 2's findings**: both are fixed.
+
+- *Show on the map* on Souls tells a room only when it was been in and what is there is known, or with *Show everything* (`ui/src/kiwami/aria/page_souls.cpp:97`). A room that may be told goes before one whose area alone may.
+- A castle's or Julius' fight loaded during one of Boss Rush brings up Enemies, and its end gives back the page before (`ui/src/kiwami/aria/pages.cpp:61`).
+
+**Must fix**
+
+1. `ui/src/kiwami/aria/pages.cpp:65` (drawn at `page_map.cpp:157`, `:234`, `:297` and `:308`): the room picked on Map outlives the state it was picked in. When the state changes, only the room that is open (`roomOpen`) is checked against the new one; `mapRoom` never is. This is A16's "nothing of the state before stays". With spoilers hidden it also shows what round 2's must-fix was about: the outline, place and size of a room on a part of the castle that is still blank. Both cases were seen headless with the tests' made-up game, spoilers hidden:
+   - A room is picked on Map, then an earlier state or another slot is loaded where it wasn't visited (`castle.ram`, a tap on the Study's room, `new.ram`). The map, with no visited cell on it, outlines the room's 16 cells, with "Room picked, Study, Room 0, not visited" beside it. *Zoom in* then centres on that room instead of the player, and names it.
+   - No state has to be loaded: with the map zoomed in, *Look inside* in the Chaotic Realm picks the realm's room (`page_room.cpp:51`), and it stays picked back in the castle (`castle.ram`, *Zoom in*, `realm.ram`, *Look inside*, *Map*, `castle.ram`). The near view names "Chaotic Realm, room 0" and is centred on a place below the castle's map, not on the player (A6). The whole view's side panel says "Room picked, Chaotic Realm, not visited" instead of where the player is.
+
+   `canOpen(mapRoom)` alone would mend the first case, and the second only while spoilers are hidden: with *Show everything* it is true for the realm's rooms too. `aria-ui.sh`'s runs `shut` (line 207) and `unseen` (line 252) expect "Room 0, not visited" after such a load, so those lines change with the fix. No run has the realm's case.
+
+**Notes**
+
+1. `ui/src/kiwami/aria/pages.cpp:40`: Souls isn't drawn again when only the visited cells changed, but since `568f606b` its *Show on the map* button depends on them, and keeps the room and the choice of its last drawing. It takes a state with the same HP, MP, experience, gold, souls and beaten enemies, so it is rare. Seen headless with `met.ram` and a copy of it with the Study's room visited: loading the first after the second draws nothing, and the button then outlines the room not visited. The other way round it lights the area alone for a room that was visited. Working the room out at the tap would do.
+2. The pull request's description still has to list the eight commits that aren't this feature's (round 1's note 2).
+
+**Not checked**
+
+- Anything that needs the game's ROM: the real tables, Now's committed lists for the two saves and a new game, Now's time under 1 ms, `aria-rules.sh --verify`. `aria-units` skips its part without `ARIA_ROM`. `--check` proves which sources made `rules.txt`, not that its rules are right. `aria-rules.cpp` was read in part: its movement, gates and graph, not its corrections and checks against the saves.
+- The memory layout of the live enemies, the fight bit and Boss Rush's clock against the running game: the tests' memory is made up from the same addresses the code reads.
+- The handheld: RetroArch's and BananaFront's replies, speed, touch, sleep, both boards (M1 to M8 are `not run`).
+- With the row off, the renders against `main`'s: step 15 has that comparison.
+- An image build and its growth, QEMU, and the tests that need root.
+- Skipped by the suites for a missing ROM, server or tool: upstream's Emerald and Unbound panel tests, the real Pokémon ROM's checks, Romhost, a real RomM, the real Grout, archives with a password, file operations on FAT32 and exFAT (not root).
+
+This is the third round and a must-fix finding remains: the author stops here and hands over to the user.

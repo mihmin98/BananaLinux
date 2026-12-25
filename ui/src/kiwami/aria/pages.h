@@ -85,6 +85,7 @@ namespace banana::kiwami::aria
 		// Souls (page_souls.cpp)
 		void souls();
 		void openSoul(int soul);
+		void soulOnMap(int soul);				// where it can be had
 		std::string areasOf(const std::vector<int>& rooms) const;
 		int soulKind = 0, soulPicked = 0;		// (Rom::souls' index)
 

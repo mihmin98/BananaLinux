@@ -32,6 +32,27 @@ namespace banana::kiwami::aria
 		return t;
 	}
 
+	// a room that may be told goes before one whose area alone may, then one within reach. A room is told once it was been
+	// in and what is there is known, or where everything is shown. (Worked out at the tap: Souls isn't drawn again for a
+	// room visited)
+	void Pages::soulOnMap(int soul)
+	{
+		const State& s = *d.state;
+		const Soul& u = d.rom->souls[(size_t)soul];
+		int room = -1, worth = -1;
+		bool exact = false;
+		const auto offer = [&](int r, bool there)
+		{
+			const bool told = d.spoilers == Spoilers::ALL || (there && (r == s.room || roomSeen(r)));
+			const int w = told * 2 + (d.reach && d.reach->rooms[(size_t)r]);
+			if (w > worth) worth = w, room = r, exact = told;
+		};
+		if (u.placed >= 0 && d.rom->placed[(size_t)u.placed].room >= 0) offer(d.rom->placed[(size_t)u.placed].room, s.souls[(size_t)soul] > 0);
+		for (int e : u.enemies)
+			for (int r : d.rom->enemies[(size_t)e].rooms) offer(r, met(e, s, *d.rom));
+		showOnMap(room, exact);
+	}
+
 	void Pages::souls()
 	{
 		const State& s = *d.state;
@@ -90,28 +111,18 @@ namespace banana::kiwami::aria
 			c.text(value, true, 14, 300, y, p.ink, true, 312);
 			y += 22;
 		};
-		// where it can be had, for the map: a room that may be told before one whose area alone may, then one within reach.
-		// A room is told once it was been in and what is there is known, or where everything is shown
-		int room = -1, worth = -1;
-		bool exact = false;
-		const auto offer = [&](int r, bool there)
-		{
-			const bool told = d.spoilers == Spoilers::ALL || (there && (r == s.room || roomSeen(r)));
-			const int w = told * 2 + (d.reach && d.reach->rooms[(size_t)r]);
-			if (w > worth) worth = w, room = r, exact = told;
-		};
 		std::string from;
 		std::vector<int> rooms;
 		if (u.placed >= 0)
 		{
 			const int r = rom.placed[(size_t)u.placed].room;
-			if (r >= 0) { rooms.push_back(r); offer(r, many > 0); }
+			if (r >= 0) rooms.push_back(r);
 		}
 		for (int e : u.enemies)
 		{
 			const std::string name = enemyLabel(e, s, rom, d.spoilers);
 			if (name != UNKNOWN || from.empty()) from += (from.empty() ? "" : ", ") + name;
-			for (int r : rom.enemies[(size_t)e].rooms) { rooms.push_back(r); offer(r, met(e, s, rom)); }
+			for (int r : rom.enemies[(size_t)e].rooms) rooms.push_back(r);
 		}
 		fact("From", from);
 		fact("Where", areasOf(rooms));
@@ -138,7 +149,7 @@ namespace banana::kiwami::aria
 			if (!ring && worn) row(worn->name + " " + lang::tr("worn"), odds(many > 0, true), c.good());
 			if (!many) row(lang::tr("For a second one"), odds(true, ring), c.warn());
 		}
-		if (room >= 0) c.button("Show on the map", true, 236, 364, 180, 36, [this, room, exact] { showOnMap(room, exact); });
+		if (!rooms.empty()) c.button("Show on the map", true, 236, 364, 180, 36, [this, soul = soulPicked] { soulOnMap(soul); });
 		if (!u.enemies.empty()) c.button("The enemy", false, 424, 364, 188, 36, [this, enemy = u.enemies[0]] { openEnemy(enemy); });
 	}
 }

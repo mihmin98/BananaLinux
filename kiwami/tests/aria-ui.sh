@@ -256,6 +256,11 @@ wait 300; ariafeed @G/noring.ram; $SOULS; gshot kinds; gtouch 85 75; gshot guard
     says soul "Bullet 24"; says soul "Study"; says map "You are here"; silent map "Room picked"
     says other "Bullet 26"; says visited "Room picked"; says visited "Dance Hall"; says visited "Room 0, visited"
     says picked "Study"; says picked "Room 0, visited"; says open "Study, room 0"; says julius "You are here"; silent julius "Exits|Room picked"
+    # (a state where only the visited rooms are others draws nothing on Souls; the tap goes by what it says)
+    run stale "$ON" "$OPEN; ariafeed @G/met-seen.ram; $SOULS; gshot first; $(drags 110 390 110 134 3); gshot rows; gtouch 110 174; gshot soul; wait 300; ariafeed @G/met.ram; gtouch 326 382; gshot unseen; \
+$SOULS; gshot again; wait 300; ariafeed @G/met-seen.ram; gtouch 326 382; gshot seen"
+    logged "ariafeed met.ram: asked [1-9][0-9]*, nothing new, view pages:Souls$"
+    says soul "Bullet 24"; says unseen "You are here"; silent unseen "Room picked"; says seen "Study"; says seen "Room 0, visited"
     run soul "$ON\nkiwami_aria_spoilers = all" "$OPEN; ariafeed @G/noring.ram; $SOULS; gshot first; $(drags 110 390 110 134 3); gshot rows; gtouch 110 174; gshot picked; wait 300; ariafeed @G/ring.ram; gshot ring; \
 gtouch 135 75; gshot enchanted; gtouch 185 75; gshot abilities; gtouch 110 262; gshot ability"
     says first "Bullet 0"; says first "What Bullet 0 does, by pressing Down + Jump."; says first "Chance a kill"; # (its rate 8, Luck 34: 6 of 94, with the ring 14, a second one 3)

@@ -108,6 +108,7 @@ This is the second round and a must-fix finding remains: the author stops here a
 **Notes**
 
 1. `ui/src/kiwami/aria/pages.cpp:40`: Souls isn't drawn again when only the visited cells changed, but since `568f606b` its *Show on the map* button depends on them, and keeps the room and the choice of its last drawing. It takes a state with the same HP, MP, experience, gold, souls and beaten enemies, so it is rare. Seen headless with `met.ram` and a copy of it with the Study's room visited: loading the first after the second draws nothing, and the button then outlines the room not visited. The other way round it lights the area alone for a room that was visited. Working the room out at the tap would do.
+   - *Done*: it is worked out at the tap. `aria-ui.sh`'s `stale` has both ways round.
 2. The pull request's description still has to list the eight commits that aren't this feature's (round 1's note 2).
 
 **Not checked**

@@ -93,7 +93,9 @@ int main(int argc, char** argv)
 	moment("walk", [&](madeup::Ram& r) { castle(r); at(r, 300, 100); });
 	moment("beaten", [&](madeup::Ram& r) { castle(r); r.w16(0x37E, 1 << 11); });
 	// two enemies beaten, the widest room, where both are, never been in; the second one's other room has been
-	moment("met", [&](madeup::Ram& r) { gear(r); see(r, 2, 20); see(r, 48, 10); r.w8(0x133A0 + 3, 1 << 0 | 1 << 2); });
+	const auto met = [&](madeup::Ram& r) { gear(r); see(r, 2, 20); see(r, 48, 10); r.w8(0x133A0 + 3, 1 << 0 | 1 << 2); };
+	moment("met", met);
+	moment("met-seen", [&](madeup::Ram& r) { met(r); see(r, 6, 20); });		// (the same, been in the widest room)
 	const auto souls = [&](madeup::Ram& r) { castle(r); r.w8(0x13354, 1); r.w8(0x1336E, 1); };		// (Flying Armor and Undine)
 	moment("souls", souls);
 	moment("ring", [&](madeup::Ram& r) { souls(r); r.w8(0x1326D, 40); r.w8(0x1331C + 12, 0x02); r.w8(0x133A0 + 7 / 8, 1 << 7); });	// (Bullet 24 twice, enemy 7 beaten)

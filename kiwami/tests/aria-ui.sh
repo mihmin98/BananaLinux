@@ -1,0 +1,159 @@
+#!/bin/sh
+# The Castlevania: Aria of Sorrow companion in banana-ui, headless at both panel sizes (ui/src/kiwami/aria/), on a
+# made-up ROM and copies of a made-up game's memory (aria/fixture.cpp writes them; nothing of the game is here):
+# - its two rows in Settings > Other systems > Second screen, after the Game Boy companion's: Off and Hidden on a fresh
+#   card, A writing kiwami_aria_companion = on and kiwami_aria_spoilers = all;
+# - with the row off nothing is opened; on, its pages take the panel once the ROM's SHA-1 matched, whether upstream's game
+#   companion has the game too or not, and until then, or with a ROM of the same header and another SHA-1, the panel
+#   stays as it was with nothing asked of the game;
+# - the corner, the Companion button (Back) and F switching to the menu and back; the menu, not the game companion's
+#   pages, behind it;
+# - waiting for a save, then Gear: its values, the most of everything, the longest names, scrolled to the end; Dark,
+#   Light and Glass; the same memory again draws nothing.
+# Needs ui/banana-ui (make ui), a C++ compiler and ImageMagick (the shots). Run by kiwami/tests/ci.sh when banana-ui is
+# built, or by hand:
+#   kiwami/tests/aria-ui.sh       (the shots and logs in $OUT, /tmp/kiwami-aria-ui by default)
+set -e
+cd "$(dirname "$0")/../.."
+UI=$PWD/ui
+OUT=${OUT:-${TMPDIR:-/tmp}/kiwami-aria-ui}
+GAME=$OUT/game
+ROM=$GAME/rom.gba
+rm -rf "$OUT"; mkdir -p "$GAME"
+${CXX:-g++} -std=c++17 -O1 -I ui/src -o "$OUT/fixture" kiwami/tests/aria/fixture.cpp ui/src/kiwami/aria/rom.cpp ui/src/nds/nitro.cpp
+"$OUT/fixture" "$GAME" kiwami/tests/aria
+KIWAMI_ARIA_SHA1=$(cat "$GAME/sha1")
+export KIWAMI_ARIA_SHA1 KIWAMI_ARIA_DIR="$GAME" BANANA_THEMES="$PWD/system/rootfs/usr/share/banana/themes"
+
+# run <name> <settings> <script>: one run of banana-ui on a fresh card with these lines in settings.conf (@C), its texts
+# drawn on the companion's pages in the log; @ROM the made-up ROM
+run() {
+    name=$1 log=$OUT/$size-$1.log card=$OUT/card-$size-$1 CONF=$OUT/card-$size-$1/data/settings.conf
+    "$UI/tests/fixture.sh" "$card" >/dev/null 2>&1
+    printf 'wifi = on\n%b\n' "$2" > "$CONF"
+    KIWAMI_ARIA_TRACE=1 "$UI/banana-ui" --headless "$OUT/$size-$name-" --size $size --assets "$UI/assets/rnds" \
+        --banana "$UI/assets/banana" --systems "$PWD/system/rootfs/etc/banana/systems.conf" --roms "$card/roms" --data "$card/data" \
+        --script "$(echo "$3" | sed "s|@ROM|$ROM|g; s|@C|$CONF|g; s|@G|$GAME|g")" 2> "$log" ||
+        bad "banana-ui exited $?: $(tail -n 2 "$log")"
+}
+bad() { echo "FAIL $size $name: $*"; echo "$name" >> "$OUT/$size.failed"; }
+logged() { grep -qE -- "$1" "$log" || bad "no '$1' in the log: $(grep -E 'aria(panel|host|feed)|gtouch' "$log" | tail -n 3 | tr '\n' ' ')"; }
+never() { ! grep -qE -- "$1" "$log" || bad "'$1' in the log"; }
+# the texts drawn in the page's last frame before the shot $1 (one a line), and whether $2 is one of them
+texts() { sed "/gshot $1\$/q" "$log" | awk '/aria text: ----$/ { t = "" ; next } /aria text: / { sub(/.*aria text: /, ""); t = t $0 "\n" } END { printf "%s", t }'; }
+says() { texts "$1" | grep -qxF -- "$2" || bad "$1 doesn't say '$2': $(texts "$1" | tr '\n' '|')"; }
+silent() { ! texts "$1" | grep -qE -- "$2" || bad "$1 says '$2'"; }
+shown() {
+    f=$OUT/$size-$name-$1-bot.png
+    [ -s "$f" ] && [ "$(convert "$f" -format '%[fx:standard_deviation>0.01]' info: 2>/dev/null)" = 1 ] || bad "$f missing or blank"
+}
+differ() { ! cmp -s "$OUT/$size-$name-$1-bot.png" "$OUT/$size-$name-$2-bot.png" || bad "$1 and $2 are the same"; }
+same() { cmp -s "$OUT/$size-$name-$1-bot.png" "$OUT/$size-$name-$2-bot.png" || bad "$1 and $2 aren't the same"; }
+
+ON='kiwami_aria_companion = on'
+OPEN="home 0; ariapanel 1 @C @ROM; ariahost"
+
+checks() {
+    # the rows: Settings open on Other systems' Second screen row, A its page; Down eight and nine more are the two
+    run rows "" "home 0; wait 2400; press start; row Other systems ra_second; press a; press down; press down; press down; \
+press down; press down; press down; press down; press down; wait 1; shot off; press a; wait 1; shot on; press down; wait 1; shot hidden; press a; wait 1; shot all"
+    logged "kiwami: rows in Second screen: kiwami_pokemon_companion_gb kiwami_pokemon_companion_gbc kiwami_aria_companion kiwami_aria_spoilers kiwami_panel_status$"
+    grep -qx 'kiwami_aria_companion *= *"*on"*' "$CONF" || bad "no kiwami_aria_companion = on: $(grep aria "$CONF")"
+    grep -qx 'kiwami_aria_spoilers *= *"*all"*' "$CONF" || bad "no kiwami_aria_spoilers = all: $(grep aria "$CONF")"
+    [ "$(grep -c kiwami_ "$CONF")" = 2 ] || bad "more than the two rows written: $(grep kiwami_ "$CONF" | tr '\n' ' ')"
+    shown off; differ off on; differ hidden all
+
+    # the row off, or not in the file: nothing opened, nothing asked
+    for v in "" "kiwami_aria_companion = off"; do
+        run off "$v" "$OPEN; ariafeed @G/gear.ram; gtouch 570 28"
+        logged "ariapanel: companion none$"
+        logged "ariafeed gear.ram: asked 0, .* view $"
+        never "aria companion:"
+    done
+
+    # on: the pages once the ROM is confirmed; waiting for a save; the castle; the same again draws nothing; a changed
+    # number does; the title screen again leaves nothing of the game
+    run gear "$ON" "$OPEN; gshot wait; ariafeed @G/title.ram; gshot title; wait 300; ariafeed @G/gear.ram; gshot gear; \
+wait 300; ariafeed @G/gear.ram; gshot again; wait 300; ariafeed @G/hurt.ram; gshot hurt; wait 300; ariafeed @G/moved.ram; wait 300; ariafeed @G/moved.ram; \
+wait 300; ariafeed @G/full.ram; gshot full; gtouch 474 85; gshot armor; gtouch 572 85; gshot items; wait 300; ariafeed @G/new.ram; gshot new; \
+wait 300; ariafeed @G/title.ram; gshot left"
+    logged "aria companion: Castlevania: Aria of Sorrow$"
+    logged "aria companion: confirmed$"
+    logged "ariahost: 1 view pages:Waiting$"
+    logged "ariafeed title.ram: asked [1-9][0-9]*, nothing new, view pages:Waiting$"
+    logged "ariafeed gear.ram: asked [1-9][0-9]*, drawn, view pages:Gear$"
+    logged "ariafeed gear.ram: asked [1-9][0-9]*, nothing new, view pages:Gear$"
+    logged "ariafeed hurt.ram: asked [1-9][0-9]*, drawn, view pages:Gear$"
+    logged "ariafeed moved.ram: asked [1-9][0-9]*, nothing new, view pages:Gear$"		# (another cell: nothing of it on Gear)
+    logged "ariafeed new.ram: asked [1-9][0-9]*, drawn, view pages:Gear$"
+    logged "aria companion: room 0/0: 1 items, 1 souls, 0 bosses within reach$"
+    says wait "Waiting for your save"; same wait title
+    says gear "Level 34, 14 520 gold"; says gear "210 / 480"; says gear "90 / 200"; says gear "8 380 left"
+    for t in 77 41 31 32 33 34 "Weapon Seventeen!" "Armor 3" "Armor 40" "Bullet 2" "Guardian 2" "Enchanted 0" "Weapons 3" "Items 2" \
+        "worn, +68 ATK" "Weapon 5 x2" "+15 ATK"; do says gear "$t"; done
+    same gear again; differ gear hurt; says hurt "60 / 480"
+    says full "Level 99, 9 999 999 gold"; says full "9 999 / 9 999"; says full "Weapons 59"; says full "Weapon Seventeen! x9"
+    says armor "Armor 3 x9"; says armor "worn, +4 DEF, +1 STR"; says items "Item 0"; says items "x9"
+    says new "Level 1, 0 gold"; says new "None yet"; says new "Nothing"; silent new "Seventeen"
+    same left title
+    for i in wait gear full armor items new; do shown $i; done
+
+    # the lists scrolled to their last rows, and no further
+    run scroll "$ON" "$OPEN; ariafeed @G/full.ram; gshot top; $(drag 470 390 470 110); gshot down; $(drags 470 390 470 110 12); gshot end; $(drag 470 390 470 110); gshot last"
+    differ top down; differ down end; same end last
+    says end "Weapon 57 x9"; silent end "^Weapon 0 "
+
+    # the corner, the Companion button and F
+    run switch "$ON" "$OPEN; ariafeed @G/gear.ram; gshot gear; gtouch 600 28; gshot menu; gtouch 600 28; gshot back; gbutton f; gbutton f; gbutton back; gbutton back"
+    logged "gtouch 600 28: action 0 keys 0 view game$"
+    logged "gtouch 600 28: action 0 keys 0 view pages:Gear$"
+    b=$(grep -E 'gbutton ' "$log" | sed 's/.*gbutton //' | tr '\n' ';')
+    [ "$b" = "f: switched view game;f: nothing view game;back: switched view pages:Gear;back: switched view game;" ] || bad "the buttons: $b"
+    differ gear menu; same gear back
+
+    # upstream's game companion there too: its pages until the ROM is confirmed, for another ROM of that name for good
+    # (nothing asked by this one); then this one's, with the menu behind them and not the other's pages
+    run both "$ON" "home 0; gcpanel 1 $PWD/system/rootfs/usr/share/banana/companions @ROM; gshot theirs; ariapanel 1 @C @G/other.gba; ariahost; \
+gshot other; ariafeed @G/gear.ram; gcfeed -; gcpanel 1 $PWD/system/rootfs/usr/share/banana/companions @ROM; ariapanel 1 @C @ROM; ariahost; ariafeed @G/gear.ram; gshot gear; gbutton f; gshot menu"
+    logged "gcpanel .*: companion Castlevania: Aria of Sorrow$"
+    logged "aria companion: not the USA release: [0-9a-f]{40}$"
+    logged "ariahost: -2 view gc:status$"
+    logged "ariafeed gear.ram: asked 0, .* view gc:status$"
+    logged "ariahost: 1 view pages:Waiting$"
+    logged "ariafeed gear.ram: asked [1-9][0-9]*, drawn, view pages:Gear$"
+    shown other; differ other gear
+    cmp -s "$OUT/$size-both-menu-bot.png" "$OUT/$size-switch-menu-bot.png" || bad "the menu isn't the one without upstream's companion"
+    # without it: the tiles, with nothing of a companion
+    run other "$ON" "home 0; ariapanel 1 @C @G/other.gba; ariahost; ariafeed @G/gear.ram; gtouch 600 28"
+    logged "ariahost: -2 view $"; logged "ariafeed gear.ram: asked 0, .* view $"
+    # and one that can't be read
+    run none "$ON" "home 0; ariapanel 1 @C /nonexistent.gba; ariahost"
+    logged "ariapanel: companion none$"
+
+    # the game panel after it is upstream's again
+    run after "$ON" "$OPEN; ariafeed @G/gear.ram; gamepanel 1 /nonexistent.gba; gtouch 300 300; gshot tiles"
+    logged "gamepanel /nonexistent.gba: companion none"
+    logged "gtouch 300 300: action [0-9]+ keys 0 view $"
+
+    # Light and Glass
+    for theme in light glass-dark plaza-light; do
+        case $theme in light) v=light;; *) v=user:$theme;; esac
+        run $theme "$ON\ntheme = $v" "$OPEN; gshot wait; ariafeed @G/full.ram; gshot gear"
+        shown wait; shown gear
+        ! cmp -s "$OUT/$size-$theme-gear-bot.png" "$OUT/$size-gear-full-bot.png" || bad "Gear is Dark's"
+    done
+    [ -e "$OUT/$size.failed" ] || echo "aria-ui: $size: all checks passed"
+}
+# a finger from one point to another, in px of a 640x480 panel; and that a few times
+drag() { echo "gbdrag $(echo "$*" | awk -v k="$k" '{ for (i = 1; i <= 4; i++) printf "%s%d", (i > 1 ? " " : ""), $i * k }')"; }
+drags() { d=$(drag "$1" "$2" "$3" "$4"); i=1; while [ $i -lt "$5" ]; do printf '%s; ' "$d"; i=$((i + 1)); done; echo "$d"; }
+
+# the two sizes side by side, each with files of its own
+for size in 640x480 1024x768; do
+    k=$(echo $size | awk -Fx '{ print $2 / 480 }')
+    checks > "$OUT/$size.out" 2>&1 &
+done
+wait
+cat "$OUT/640x480.out" "$OUT/1024x768.out"
+[ ! -e "$OUT/640x480.failed" ] && [ ! -e "$OUT/1024x768.failed" ] && [ "$(grep -c 'all checks passed$' "$OUT/640x480.out" "$OUT/1024x768.out" | grep -c ':1$')" = 2 ] || exit 1
+echo "aria-ui: all checks passed ($OUT)"

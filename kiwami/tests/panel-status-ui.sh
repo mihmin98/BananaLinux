@@ -99,7 +99,7 @@ for size in 640x480 1024x768; do
     # A sets it On
     run $size row "wifi = on" "home 0; wait 2400; press start; row Other systems ra_second; press a; \
 press down; press down; press down; press down; wait 1; shot off; press a; wait 1; shot on"
-    logged "banana-ui: kiwami: rows in Second screen: kiwami_pokemon_companion_gb kiwami_pokemon_companion_gbc kiwami_panel_status$"
+    logged "banana-ui: kiwami: rows in Second screen: kiwami_pokemon_companion_gb kiwami_pokemon_companion_gbc kiwami_aria_companion kiwami_aria_spoilers kiwami_panel_status$"
     grep -qx 'kiwami_panel_status *= *"*on"*' "$CONF" || { echo "FAIL $size row: no kiwami_panel_status = on: $(grep kiwami_panel "$CONF")"; fail=1; }
     differ row-off row-on
 

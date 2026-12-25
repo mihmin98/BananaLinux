@@ -295,6 +295,7 @@ static void testState()
 	State s = stateOf(ram, *rom);
 	CHECK(s.mode == Mode::CASTLE); IS(s.room, 0); CHECK(!s.hard); CHECK(!s.bossFight); IS(s.cells(), 0); IS(s.soulsOwned(), 0);
 	IS(s.weapon, -1); IS(s.armor, -1); IS(s.accessory, -1); IS(s.equipped[0], -1); IS(s.cellX, 2); IS(s.cellY, 20);
+	IS(expForLevel(1), 0); IS(expForLevel(2), 84); IS(expForLevel(99), 99 * 100 * 305);
 	// every field
 	ram.w8(0xA1, 0x10);
 	ram.w32(0x42C, 0x103);

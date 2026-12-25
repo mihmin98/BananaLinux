@@ -66,6 +66,9 @@ namespace banana::kiwami::aria
 
 	State parse(const Memory& m, const Rom& rom);
 
+	constexpr int MAX_LEVEL = 99;
+	uint32_t expForLevel(int level);				// the experience a level starts at
+
 	const std::array<Boss, BOSSES>& bosses();		// about the order they are met in
 
 	// the chance of a soul from an enemy: hits in range. 0 in 1 for one that has none, 1 in 1 for a boss that always

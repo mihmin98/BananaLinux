@@ -104,6 +104,8 @@ namespace banana::kiwami::aria
 		return all(*this) == all(o);
 	}
 
+	uint32_t expForLevel(int level) { return level <= 1 ? 0 : (uint32_t)(level * (level + 1) * (3 * level + 8)); }
+
 	int State::cells() const
 	{
 		int n = 0;

@@ -1,0 +1,107 @@
+#include "pages.h"
+#include "../../lang.h"
+#include <algorithm>
+
+namespace banana::kiwami::aria
+{
+	const std::vector<Pages::Tab>& Pages::tabs(Mode m)
+	{
+		static const std::vector<Tab> CASTLE = { { Page::GEAR, "Gear", &Pages::gear } }, NONE;
+		return m == Mode::WAITING ? NONE : CASTLE;
+	}
+
+	std::string grouped(long long n)
+	{
+		std::string t = std::to_string(n);
+		for (int i = (int)t.size() - 3; i > (n < 0 ? 1 : 0); i -= 3) t.insert((size_t)i, " ");
+		return t;
+	}
+
+	bool Pages::looksSame(Page p, const State& a, const State& b)
+	{
+		State x = a, y = b;
+		for (State* s : { &x, &y })
+		{
+			s->foes.clear();
+			s->frames = 0;
+			if (p == Page::GEAR) { s->room = s->cellX = s->cellY = 0; s->visited.fill(0); s->bossFight = false; s->flags.reset(); }
+			else { s->hp = s->mp = 0; s->exp = s->gold = 0; s->status = 0; }
+		}
+		return x == y;
+	}
+
+	bool Pages::setData(const Data& data)
+	{
+		const Data was = std::move(d);
+		d = data;
+		const auto mode = [](const Data& e) { return e.rom && e.state ? e.state->mode : Mode::WAITING; };
+		const std::vector<Tab>& ts = tabs(mode(d));
+		if (mode(d) != mode(was))
+		{
+			// another set of pages: its first one, unless the page shown is in it too
+			if (!ts.empty() && std::none_of(ts.begin(), ts.end(), [&](const Tab& t) { return t.page == page; })) show(ts[0].page);
+			return true;
+		}
+		if (mode(d) == Mode::WAITING) return d.noMemory != was.noMemory;
+		return !looksSame(page, *was.state, *d.state);
+	}
+
+	void Pages::show(Page p) { page = p; }
+
+	std::string Pages::name() const
+	{
+		if (playing())
+			for (const Tab& t : tabs(d.state->mode)) if (t.page == page) return t.name;
+		return "Waiting";
+	}
+
+	void Pages::draw()
+	{
+		c.begin();
+		if (!playing()) waiting();
+		else
+			for (const Tab& t : tabs(d.state->mode)) if (t.page == page) (this->*t.draw)();
+		dock();
+		c.end();
+	}
+
+	void Pages::header(const std::string& title, const std::string& sub, bool rawTitle)
+	{
+		c.text(title, true, 20, 16, 9, c.pal().ink, rawTitle, 482);
+		c.text(sub, false, 12, 16, 35, c.pal().muted, true, 482);
+	}
+
+	void Pages::dock()
+	{
+		// Menu where the menu has the companion's icon: the same spot switches
+		c.box("back", 512, 6, 116, 44);
+		c.textC("Menu", true, 14, 570, 18, c.pal().onPick, false, 100);
+		c.hit(500, 0, 140, 54, [this] { closing = true; });
+		const std::vector<Tab>& ts = tabs(playing() ? d.state->mode : Mode::WAITING);
+		if (ts.empty()) return;
+		c.box("dock", 12, 424, 616, 48);
+		const float w = 604.0f / (float)ts.size();
+		for (size_t i = 0; i < ts.size(); i++)
+		{
+			const float x = 18 + (float)i * w;
+			const bool on = ts[i].page == page;
+			if (on) c.box("tab", x + 1, 430, w - 2, 36);
+			c.textC(ts[i].name, true, 14, x + w / 2, 439, on ? c.pal().onPick : c.pal().ink, false, w - 8);
+			c.hit(x, 424, w, 56, [this, p = ts[i].page] { show(p); });
+		}
+	}
+
+	void Pages::waiting()
+	{
+		header("Aria of Sorrow", lang::tr("No game under way"));
+		c.box("hero", 60, 110, 520, 190);
+		if (d.noMemory)
+		{
+			c.text("No look at the game", true, 22, 88, 136, c.pal().ink, false, 464);
+			c.wrap("The emulator doesn't let the companion read the game's memory. The game plays on as usual.", 14, 88, 178, 464, 4, c.pal().muted);
+			return;
+		}
+		c.text("Waiting for your save", true, 22, 88, 136, c.pal().ink, false, 464);
+		c.wrap("Start or load a game: your companion shows up once the castle is on the screen.", 14, 88, 178, 464, 4, c.pal().muted);
+	}
+}

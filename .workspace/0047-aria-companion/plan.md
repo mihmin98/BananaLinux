@@ -419,6 +419,11 @@ Where the implementation turned out different from this plan, why, and what chan
   Underground Reservoir's waterfall, which only Undine with a charging form (Devil, Curly or Manticore) gets through.
   The rules name that fourth guardian choice, *charge*, for it. With it, 121 of 121 items, 417 of 417 and 842 of 842
   cells. Agreed with the user.
+- **25 December 2026, step 7: the made-up game comes from a test program, not from banana-ui.** The plan had the
+  headless verbs carry the made-up ROM's tables and read the progress files. `kiwami/tests/aria/fixture.cpp` writes the
+  made-up ROM, its rules and copies of the game's memory as files instead, and the verbs take those: `ariapanel <screen>
+  <settings.conf> <rom>`, `ariahost`, `ariafeed <memory file>`. banana-ui then holds nothing of the tests' game, and the
+  SHA-1 check and the ROM's reading are run as they are on the device. Agreed with the user.
 
 ## Progress
 
@@ -433,7 +438,7 @@ The agent's reviews, after the last step that changes code, are in `review.md`.
 | 4. The game's memory, the odds and what is a spoiler | done | `Aria of Sorrow companion: the game's state read from its memory` |
 | 5. The rules: a tool that walks the castle | done | `Aria of Sorrow companion: the rules of what can be reached, made from the ROM` |
 | 6. What can be got now | done | `Aria of Sorrow companion: what can be got with the souls and progress so far` |
-| 7. The companion on the panel: rows, takeover, Gear | todo | |
+| 7. The companion on the panel: rows, takeover, Gear | done | `Aria of Sorrow companion: its pages on the game panel, with Gear` |
 | 8. The map | todo | |
 | 9. Inside a room | todo | |
 | 10. Now | todo | |

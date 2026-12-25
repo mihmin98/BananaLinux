@@ -332,6 +332,10 @@ if [ -x ui/banana-ui ]; then kiwami/tests/ra-ui.sh; else echo "ra-ui: skipped, n
 # pages for Crystal fed PokeDaisy's captures, a ROM it doesn't know, upstream's panel after it
 if [ -x ui/banana-ui ]; then kiwami/tests/gbpk-ui.sh; else echo "gbpk-ui: skipped, no ui/banana-ui (make ui)"; fi
 
+# the Castlevania: Aria of Sorrow companion in banana-ui, headless, when banana-ui is built: its Settings rows, its pages
+# on a made-up game taking the panel once the ROM is known, beside upstream's game companion and without it
+if [ -x ui/banana-ui ]; then kiwami/tests/aria-ui.sh; else echo "aria-ui: skipped, no ui/banana-ui (make ui)"; fi
+
 # Power scaling's row in Settings > Other systems, headless, when banana-ui is built: after Frontend, Off, A writes it
 if [ -x ui/banana-ui ]; then kiwami/tests/power-scaling-ui.sh; else echo "power-scaling-ui: skipped, no ui/banana-ui (make ui)"; fi
 

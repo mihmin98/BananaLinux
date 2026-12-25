@@ -438,7 +438,13 @@ runs as `git merge --no-ff --no-commit main`, so the resolutions, the fork's ada
    at the game's end, and the headless verbs before the script's `unknown command`. If upstream moves the pipe or the
    feeds, or a third companion joins them, the hooks move with them; `kiwami/tests/gbpk-ui.sh` drives the panel through
    the headless verbs, and the Settings rows (the hook after upstream's Pokémon companion row in Second screen, a page
-   not in `ORDER`, so the rows stay where they are added). And the same companion's pages: `ui/src/nds/pages.cpp`
+   not in `ORDER`, so the rows stay where they are added). *Castlevania: Aria of Sorrow*'s companion
+   (`ui/src/kiwami/aria/`) is behind the same hooks, in a game that upstream's game companion has too: it opens beside
+   that one and takes over once the ROM's SHA-1 matched, the reads and replies in `main.cpp` through `gbGame.active()`
+   and `feed()`, the panel by `PanelSwitch::update` setting Settings' `gameComp` to null (the reference `settings.h`
+   gives `gbaPanel`), or upstream's pages would draw in place of the menu. If upstream renames `gameComp` or keeps it
+   elsewhere, that reference follows; `kiwami/tests/aria-ui.sh` (its run `both`) fails when the two show at once. And
+   the Game Boy companion's pages: `ui/src/nds/pages.cpp`
    includes `ui/src/kiwami/gbpk/pages-decl.inc` as the last members of `struct Pages::Impl` and
    `pages-impl.inc` after the file's closing brace, and eight lines hand Gen I/II's blocks to them, each by the
    statement it sits beside: the Battle page's wild box (`if (kiwamiWild(...)) return;` before its

@@ -5,6 +5,8 @@
 // that has the game. PanelSwitch is the type of Settings' gbaPanel: upstream's gba::Panel with the fork's panels beside
 // it, every member upstream calls going to whichever is open (upstream's first). A panel of the fork's opens when
 // Settings attaches the game's panel (gbaAttach) with a host handed over just before (pending), once.
+// PanelSwitch came from gbpk/panel.h and keeps its licence, this file and companions.cpp with it: GNU GPL version 3 with
+// PokeDaisy's additional term under section 7(b), gbpk/LICENSE and gbpk/NOTICE. SPDX-License-Identifier: GPL-3.0-only
 #include "../gba/panel.h"
 #include "aria/panel.h"
 #include "gbpk/panel.h"

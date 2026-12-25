@@ -32,7 +32,7 @@ SRC += $(KIWAMI_O)
 # Makefile's src/kiwami/*.cpp doesn't reach; its headers make the one call build again, as src/kiwami/'s do
 SRC += $(wildcard src/kiwami/gbpk/*.cpp)
 banana-ui: $(wildcard src/kiwami/gbpk/*.h src/kiwami/gbpk/*.inc)
-# the Aria of Sorrow companion (MIT), in its own folder too; it includes nothing of gbpk/
+# the Aria of Sorrow companion (MIT), in its own folder too; its files take nothing from gbpk/
 SRC += $(wildcard src/kiwami/aria/*.cpp)
 banana-ui: $(wildcard src/kiwami/aria/*.h)
 

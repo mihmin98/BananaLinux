@@ -1,4 +1,5 @@
-// banana-ui (kiwami): the fork's companions behind upstream's hooks (companions.h).
+// banana-ui (kiwami): the fork's companions behind upstream's hooks (companions.h, which says its licence).
+// SPDX-License-Identifier: GPL-3.0-only
 #include "companions.h"
 #include "aria/game.h"
 #include "aria/romfile.h"

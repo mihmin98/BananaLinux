@@ -26,7 +26,11 @@
 **Notes**
 
 1. `docs/FORK.md:63` and `ui/src/kiwami/kiwami.mk:35` say `aria/` includes nothing of `gbpk/`. Through another header it does: `ui/src/kiwami/aria/game.cpp:3` includes `../companions.h`, whose line 10 includes `gbpk/panel.h` (GPL-3.0); the compiler's dependency file for `game.cpp` lists it. No other file of `aria/` does. It is a note because `settings.h` already includes that header on `kiwami`. Either the text should say so, or `PanelSwitch::pending(aria::Host*)` could be declared in a small header of its own. `companions.h`, which took `PanelSwitch` over from a file with the GPL header, doesn't state its own licence; a line would settle it.
+
+   *Done*: the two texts say what is so. A header of its own for `pending` wouldn't change it, as `game.cpp` needs `settings.h`, which includes `companions.h`. `companions.h` and `companions.cpp` state the licence `PanelSwitch` had in `gbpk/panel.h`.
 2. The branch also carries eight commits that aren't this feature's: the workflow, the reviewer, the changelog so far, the older plans' status and `.workspace/ideas.md` (`37919578`, `7641e7d4`, `e6a68cc3`, `2ea78e9b`, `595727f4`, `609d1fd7`, `b9c64527`, `95cf183d`). They aren't on `kiwami`, so the pull request will bring them in; its description should say so.
+
+   *Done* when the pull request is written: its description will list them.
 
 **Not checked**
 

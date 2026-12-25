@@ -1,0 +1,12 @@
+# Corrections to the rules kiwami/tools/aria-rules.cpp works out for the Aria of Sorrow companion (which ways through the
+# castle need which souls). After a change: kiwami/tools/aria-rules.sh <rom>, and commit rules.txt with it.
+#
+# One a line, six parts with a | between them:
+#   what      allow (these souls do it too), need (only these do), deny (it can't be done)
+#   room      its area and number, as the tool's --verify names them
+#   entrance  "any", or "from " and the room it is entered from
+#   target    "exit " and the room it leads to, or "item " and the item's flag number
+#   needs     souls with a + between them, "-" for none: slide, double-jump, kick, high-jump; one of flying-armor,
+#             giant-bat, black-panther, charge (Devil, Curly or Manticore); one of undine, skula
+#   why       in words
+allow | Underground Reservoir 33 | from Underground Reservoir 20 | exit Underground Reservoir 27 | undine+charge | The waterfall throws back whoever is under water in it. Standing on the lake with Undine and charging as Devil, Curly or Manticore isn't under water, and gets through to the Forbidden Area. The walk doesn't have the charge.

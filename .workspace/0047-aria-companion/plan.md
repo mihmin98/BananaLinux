@@ -413,6 +413,12 @@ Where the implementation turned out different from this plan, why, and what chan
   (no boss parameter, no door that waits for their flags); Man-Eater is a boss in Boss Rush's own rooms alone, and the
   99% save has neither flag. A count of 13 could never pass 11, so upstream's list, mask and total stay as they are, and
   Progress lists the same 11. Agreed with the user.
+- **25 December 2026, step 5: one correction, another than the three the plan names.** The Chaotic Realm's 4 items, the
+  2 past the Top Floor's last boss room and Yasutsuna need none: the tool follows the realm's portals, the exits that
+  lie inside a room's rectangle, and the bat's real height (16 px), which the prototype didn't. The one correction is the
+  Underground Reservoir's waterfall, which only Undine with a charging form (Devil, Curly or Manticore) gets through.
+  The rules name that fourth guardian choice, *charge*, for it. With it, 121 of 121 items, 417 of 417 and 842 of 842
+  cells. Agreed with the user.
 
 ## Progress
 
@@ -425,7 +431,7 @@ The agent's reviews, after the last step that changes code, are in `review.md`.
 | 2. One dispatcher for the fork's companions | done | `Aria of Sorrow companion: the game hooks call a dispatcher outside the Game Boy companion's folder` |
 | 3. The ROM's tables | done | `Aria of Sorrow companion: the ROM's rooms, items, enemies and souls` |
 | 4. The game's memory, the odds and what is a spoiler | done | `Aria of Sorrow companion: the game's state read from its memory` |
-| 5. The rules: a tool that walks the castle | todo | |
+| 5. The rules: a tool that walks the castle | done | `Aria of Sorrow companion: the rules of what can be reached, made from the ROM` |
 | 6. What can be got now | todo | |
 | 7. The companion on the panel: rows, takeover, Gear | todo | |
 | 8. The map | todo | |

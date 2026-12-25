@@ -89,6 +89,8 @@ aria_units() {
 aria_units aria-units-san -g -fsanitize=address,undefined -fno-sanitize-recover=undefined > "$T/aria-san.log" 2>&1 & san=$!
 aria_units aria-units
 wait "$san" || { cat "$T/aria-san.log" >&2; exit 1; }
+# its rules file was made by the committed tool, ROM reader and corrections (the ROM isn't needed to tell), under 64 KB
+kiwami/tools/aria-rules.sh --check
 # the stand-in RetroAchievements server the UI tests run against (its bytecode in $T, not beside it)
 PYTHONPYCACHEPREFIX="$T" python3 -m py_compile kiwami/tests/ra-server.py
 rm -rf "$T"

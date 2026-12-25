@@ -66,6 +66,8 @@
 **Notes**
 
 1. `ui/src/kiwami/aria/pages.cpp:60`: a state of the castle in a boss's fight, loaded during a fight of Boss Rush, doesn't bring up Enemies. `followFight` compares only the two fight bits, which are both on, and doesn't see that the mode changed. Seen headless with `rush-fight.ram`, then `fight.ram`: `view pages:Map`, and it stays there for the rest of the fight. Nothing shown is wrong and a tap on Enemies gives the boss, so it is a note.
+   - *Done*: a fight of Boss Rush no longer counts as one the castle's pages already follow, so the loaded fight brings up
+     Enemies, and its end the castle's page. `aria-ui.sh`'s `rushed` has it, both ways round and with Julius.
 2. The pull request's description still has to list the eight commits that aren't this feature's (round 1's note 2).
 
 **Not checked**

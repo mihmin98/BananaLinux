@@ -317,6 +317,12 @@ ariafeed @G/julius-fight.ram; wait 600; ariafeed @G/castle.ram; gshot castle; $S
     drawn=$(grep -o 'view pages:[A-Z][a-z]*$' "$log" | uniq | sed 's/view pages://' | tr '\n' ' ')
     [ "$drawn" = "Waiting Map Souls Enemies Map Bosses Enemies Map Souls Enemies Map " ] || bad "a state loaded in a fight: $drawn"
     says julius "You are here"; says castle "To get now"; says after "Each boss beaten makes him"
+    # and a castle's fight loaded during one of Boss Rush, or the other way round: each has its page
+    run rushed "$ON" "$OPEN; ariafeed @G/rush-fight.ram; wait 600; ariafeed @G/fight.ram; wait 600; ariafeed @G/fight.ram; gshot fight; wait 600; ariafeed @G/castle.ram; gshot over; wait 600; \
+ariafeed @G/fight.ram; wait 600; ariafeed @G/rush-fight.ram; wait 600; ariafeed @G/julius-fight.ram; wait 600; ariafeed @G/julius.ram"
+    drawn=$(grep -o 'view pages:[A-Z][a-z]*$' "$log" | uniq | sed 's/view pages://' | tr '\n' ' ')
+    [ "$drawn" = "Waiting Fight Enemies Map Enemies Fight Enemies Map " ] || bad "a fight loaded in Boss Rush: $drawn"
+    says fight "Fighting Enemy 33"; says over "To get now"
     # Julius: his HP and MP on the map, ten bosses, and nothing of souls or items on any page
     run julius "$ON\nkiwami_aria_spoilers = all" "$OPEN; ariafeed @G/julius.ram; gshot map; wait 600; ariafeed @G/julius-hurt.ram; gshot hurt; gtouch 521 448; gshot bosses; wait 600; ariafeed @G/julius.ram; gtouch 300 104; gshot boss; \
 gtouch 118 448; gshot back; gtouch 533 162; gshot room; gtouch 521 448; wait 600; ariafeed @G/julius-fight.ram; wait 600; ariafeed @G/julius-fight.ram; gshot fight; wait 600; ariafeed @G/julius.ram; gshot after"

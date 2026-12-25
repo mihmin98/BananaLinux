@@ -57,7 +57,9 @@ namespace banana::kiwami::aria
 		}
 		const State* old = mode(was) != Mode::WAITING ? was.state.get() : nullptr;
 		bool changed = mode(d) != mode(was);
-		if (has(Page::ENEMIES) || beforeFight) changed |= followFight(old && old->bossFight, playing() && d.state->bossFight);
+		// (a fight of Boss Rush isn't one here: a castle's loaded during it starts its own)
+		const bool fought = old && old->bossFight && old->mode != Mode::BOSS_RUSH;
+		if (has(Page::ENEMIES) || beforeFight) changed |= followFight(fought, playing() && d.state->bossFight);
 		if (!playing()) foe.reset();
 		else if (followFoes(old, *d.state) && (page == Page::ENEMIES || page == Page::RUSH)) changed = true;
 		if (playing() && roomOpen >= 0 && !canOpen(roomOpen)) roomOpen = -1;		// (another save, where it hasn't been visited)

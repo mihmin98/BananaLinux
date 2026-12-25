@@ -159,6 +159,18 @@ To do:
 - have the menu say it as it is: "Save not synced", which game and why, never "Save up to date";
 - go through the sync's other messages for the same: a note that hides that something wasn't done.
 
+## RetroArch on an RG DS Plus gets the other model's controller profile
+
+Each game started in RetroArch logs `run-retroarch: line 328: /usr/libexec/banana/board: Permission denied` (seen on an
+RG DS Plus, 25 December 2026, in `/data/banana/logs/banana-ui.log`). The script `system/rootfs/usr/libexec/banana/board`
+says which handheld this is, but it isn't marked executable in git (mode 100644), on `main` as well: it is upstream's.
+Without its answer `joypad_dir()` in `run-retroarch` takes the profile of the RG DS, with two sticks, instead of the
+one-stick one, for every system but the Nintendo 64, which has the one-stick one anyway.
+
+Mark it executable, with a check that every script that is run by its path is. What the wrong profile does in a game isn't
+known: compare the right stick and the hotkeys before and after. PortMaster's `mod_BananaOS.txt` runs the same script.
+As an upstream file it stays changed until upstream does the same; it could be offered to them.
+
 ## The fork's checks, faster
 
 `kiwami/tests/ci.sh` runs its checks, about forty, almost all one after another. It takes long mostly for that: the

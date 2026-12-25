@@ -7,7 +7,7 @@ namespace banana::kiwami::aria
 	const std::vector<Pages::Tab>& Pages::tabs(Mode m)
 	{
 		static const std::vector<Tab> CASTLE = { { Page::MAP, "Map", &Pages::map }, { Page::NOW, "Now", &Pages::now }, { Page::SOULS, "Souls", &Pages::souls },
-				{ Page::ENEMIES, "Enemies", &Pages::enemies }, { Page::GEAR, "Gear", &Pages::gear } },
+				{ Page::ENEMIES, "Enemies", &Pages::enemies }, { Page::GEAR, "Gear", &Pages::gear }, { Page::PROGRESS, "Progress", &Pages::progress } },
 			JULIUS = { { Page::MAP, "Map", &Pages::map }, { Page::ENEMIES, "Enemies", &Pages::enemies }, { Page::GEAR, "Gear", &Pages::gear } },
 			RUSH = { { Page::GEAR, "Gear", &Pages::gear } }, NONE;
 		return m == Mode::WAITING ? NONE : m == Mode::BOSS_RUSH ? RUSH : m == Mode::JULIUS ? JULIUS : CASTLE;
@@ -24,7 +24,7 @@ namespace banana::kiwami::aria
 	{
 		if (page == Page::NOW) return a.mode == b.mode && !nowChanged(a, b) && a.defeated == b.defeated && a.foes == b.foes;
 		if (page == Page::ENEMIES)
-			return a.mode == b.mode && a.hard == b.hard && a.bossFight == b.bossFight && a.defeated == b.defeated && a.dropped[0] == b.dropped[0] &&
+			return a.mode == b.mode && a.hard == b.hard && a.bossFight == b.bossFight && a.defeated == b.defeated && a.bosses == b.bosses && a.dropped[0] == b.dropped[0] &&
 				a.dropped[1] == b.dropped[1] && a.souls == b.souls && a.stats[3] == b.stats[3] && a.accessory == b.accessory &&
 				// (who is there, as an enemy in front of the player is known; the HP that shows is followFoes')
 				std::equal(a.foes.begin(), a.foes.end(), b.foes.begin(), b.foes.end(), [](const Foe& x, const Foe& y) { return x.enemy == y.enemy; });
@@ -35,7 +35,8 @@ namespace banana::kiwami::aria
 			s->foes.clear();
 			s->frames = 0;
 			if (page != Page::MAP || roomOpen != a.room) s->x = s->y = 0;
-			if (page == Page::GEAR || page == Page::SOULS) { s->room = s->cellX = s->cellY = 0; s->visited.fill(0); s->bossFight = false; s->flags.reset(); }
+			if (page != Page::MAP) s->room = s->cellX = s->cellY = 0;
+			if (page == Page::GEAR || page == Page::SOULS) { s->visited.fill(0); s->bossFight = false; s->flags.reset(); }
 			else { s->hp = s->mp = 0; s->exp = s->gold = 0; s->status = 0; }
 		}
 		return x == y;

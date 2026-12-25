@@ -450,7 +450,9 @@ static void testSpoilers()
 	EQ(bossLabel(golem, s, *rom, no), "Enemy 69");
 	s.foes.clear();
 	s.bosses = 1 << 12;
-	EQ(bossLabel(golem, s, *rom, no), "Enemy 69"); EQ(enemyLabel(0x45, s, *rom, no), "???");
+	// (beaten is met on every page, its soul's too: Julius' kills don't set the bestiary's flag)
+	EQ(bossLabel(golem, s, *rom, no), "Enemy 69"); EQ(enemyLabel(0x45, s, *rom, no), "Enemy 69"); EQ(enemyLabel(0x36, s, *rom, no), "???");
+	if (const int its = rom->enemies[0x45].soul; its >= 0) CHECK(soulLabel(its, s, *rom, no) != "???");
 	const int placed = Rom::soulIndex(ABILITY, 0);
 	EQ(soulLabel(placed, s, *rom, no), "???");
 	s.souls[(size_t)placed] = 1;

@@ -121,6 +121,7 @@ int main(int argc, char** argv)
 	moment("picked", [&](madeup::Ram& r) { castle(r); r.bit(0x360, 20); });	// (the first room's item)
 	moment("tall", [&](madeup::Ram& r) { castle(r); for (int y = 2; y < 18; y++) see(r, 48, y); r.playing(3, 0); at(r, 100, 256 * 9 + 100); });
 	moment("realm", [&](madeup::Ram& r) { castle(r); r.playing(REALM, 0); at(r, 300, 300); });
+	moment("over", [&](madeup::Ram& r) { gear(r); for (int i = 0; i < 883; i++) see(r, i % 50, 3 + i / 50); r.w8(0x378, 0xFF); });	// (as many cells as the real castle has, the rooms of "castle" among them)
 	moment("full", [&](madeup::Ram& r)
 	{
 		gear(r);

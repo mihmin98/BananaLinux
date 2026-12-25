@@ -444,6 +444,6 @@ The agent's reviews, after the last step that changes code, are in `review.md`.
 | 10. Now | done | `Aria of Sorrow companion: what you can get now` |
 | 11. Souls | done | `Aria of Sorrow companion: the 120 souls` |
 | 12. Enemies and the boss being fought | done | `Aria of Sorrow companion: the bestiary and the boss being fought` |
-| 13. Progress | todo | |
+| 13. Progress | done | `Aria of Sorrow companion: progress and bosses` |
 | 14. Julius mode and Boss Rush | todo | |
 | 15. Final check | todo | |

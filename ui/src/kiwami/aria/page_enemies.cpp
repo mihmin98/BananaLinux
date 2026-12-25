@@ -86,9 +86,9 @@ namespace banana::kiwami::aria
 		const Rom& rom = *d.rom;
 		const SPal& p = c.pal();
 		const bool live = foe && foe->enemy == enemyPicked;
-		const std::string beaten = std::to_string(s.defeated.count()) + " " + lang::tr("of") + " " + std::to_string(ENEMIES) + " " + lang::tr("enemies beaten");
-		if (s.bossFight && foe) header(std::string(lang::tr("Fighting")) + " " + rom.enemies[(size_t)foe->enemy].name, beaten, true);
-		else header(s.bossFight ? "A boss fight" : "Enemies", beaten);
+		const std::string count = std::to_string(s.defeated.count()) + " " + lang::tr("of") + " " + std::to_string(ENEMIES) + " " + lang::tr("enemies beaten");
+		if (s.bossFight && foe) header(std::string(lang::tr("Fighting")) + " " + rom.enemies[(size_t)foe->enemy].name, count, true);
+		else header(s.bossFight ? "A boss fight" : "Enemies", count);
 
 		c.box("bubble", 12, 58, 196, 358);
 		const int id = list(Page::ENEMIES, 0);
@@ -193,6 +193,6 @@ namespace banana::kiwami::aria
 			y += 4;
 		}
 		fact("Where", areasOf(e.rooms));
-		fact("Beaten before", lang::tr(s.defeated[(size_t)enemyPicked] ? "Yes" : "No"));
+		fact("Beaten before", lang::tr(beaten(enemyPicked, s) ? "Yes" : "No"));
 	}
 }

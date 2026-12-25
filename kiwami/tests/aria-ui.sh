@@ -62,7 +62,7 @@ cell() { is "$1" "$(awk -v c="$2" 'BEGIN { print 21 + 8 * c + 7.2 }')" "$(awk -v
 near() { is "$1" "$(awk -v c="$2" -v o="$4" 'BEGIN { print 20 - o + 16 * c + 14.4 }')" "$(awk -v c="$3" -v o="$5" 'BEGIN { print 66 - o + 16 * c + 14.4 }')" "$6" "near, cell $2,$3"; }
 # a tap on one of the tabs
 tab() {
-    set -- "$1" Map Now Souls Enemies Gear
+    set -- "$1" Map Now Souls Enemies Gear Progress
     n=$(($# - 1)) i=0 t=$1
     while [ "$2" != "$t" ]; do shift; i=$((i + 1)); done
     echo "gtouch $((18 + (604 * (2 * i + 1)) / (2 * n))) 448"
@@ -244,6 +244,26 @@ wait 600; ariafeed @G/foes.ram; wait 600; ariafeed @G/hit.ram; gshot kept; $ENEM
     drawn=$(texts enemy | tr '\n' '|')
     case $drawn in *"|Enemy 24|Attack 20, defense 5|124 HP|Weak to|Poison|Resists|Thunder|Leaves|"*"|1 in 31|Bullet 24, a soul|x2|1 in 38|Item 24|not had yet|1 in 134|Weapon 6|not had yet|Where|Study|Beaten before|No|"*) ;; *) bad "an enemy: $drawn";; esac
     says last "Longest Enemy Name"
+
+    # Progress: the two saves' numbers, a hard game's items and a normal one's, the bosses beaten, within reach and not
+    # met, more than 100% of the castle, and the ending told with Show everything alone
+    PROGRESS="gshot tabs; $(tab Progress)"
+    run progress "$ON" "$OPEN; ariafeed @G/castle.ram; $PROGRESS; gshot start; wait 300; ariafeed @G/walk.ram; wait 300; ariafeed @G/49.ram; gshot half; wait 300; ariafeed @G/99.ram; gshot most; wait 300; ariafeed @G/over.ram; gshot over; \
+wait 300; ariafeed @G/beaten.ram; gshot beaten; gtouch 470 104; gshot boss"
+    logged "ariafeed walk.ram: asked [1-9][0-9]*, nothing new, view pages:Progress$"
+    drawn=$(texts start | tr '\n' '|')
+    case $drawn in "Progress|Normal game|Castle|0.9%|Items|0 of 24|Souls|0 of 120|Enemies|0 of 113|Warp rooms|0 of 8|The ending|"*"|Books found: 0 of 3|Bosses|0 of 11|within reach|???, Dance Hall|???|"*) ;; *) bad "the start: $drawn";; esac
+    drawn=$(texts half | tr '\n' '|')
+    case $drawn in "Progress|Hard game|Castle|49.1%|Items|10 of 25|Souls|28 of 120|Enemies|0 of 113|Warp rooms|4 of 8|"*"|Bosses|5 of 11|beaten|Enemy 33|beaten|"*) ;; *) bad "the first save: $drawn";; esac
+    drawn=$(texts most | tr '\n' '|')
+    case $drawn in "Progress|Normal game|Castle|99.2%|Items|20 of 24|Souls|99 of 120|Enemies|0 of 113|Warp rooms|8 of 8|"*"|Bosses|10 of 11|"*) ;; *) bad "the second save: $drawn";; esac
+    says over "104.1%"; says over "within reach"; is over 214 83 58d068 "its bar"; is over 222 83 "$(at start 222 83)" "past its bar"; is start 214 83 "$(at half 214 83)" "the bar's empty part"
+    says beaten "1 of 11"; says beaten "Enemy 33"; says boss "Enemy 33"; says boss "133 HP"; says boss "Yes"
+    never "aria text: .*(Bullet 43|Guardian 1|Enchanted 6|Graham)"
+    run ending "$ON\nkiwami_aria_spoilers = all" "$OPEN; ariafeed @G/49.ram; $PROGRESS; gshot half; wait 300; ariafeed @G/99.ram; gshot most; gtouch 100 288; gshot soul"
+    drawn=$(texts half | tr '\n' '|'); case $drawn in *"|The ending|Bullet 43|not owned|Guardian 1|not owned|Enchanted 6|not owned|Have all three "*) ;; *) bad "the ending: $drawn";; esac
+    drawn=$(texts most | tr '\n' '|'); case $drawn in *"|The ending|Bullet 43|owned|Guardian 1|owned|Enchanted 6|owned|Have all three "*) ;; *) bad "the ending, its souls owned: $drawn";; esac
+    silent half "[?][?][?]"; says soul "Bullet 43"
 
     # the lists scrolled to their last rows, and no further
     run scroll "$ON" "$OPEN; ariafeed @G/full.ram; $GEAR; gshot top; $(drag 470 390 470 110); gshot down; $(drags 470 390 470 110 12); gshot end; $(drag 470 390 470 110); gshot last"

@@ -33,11 +33,17 @@ namespace banana::kiwami::aria
 		return sp == Spoilers::ALL || s.taken[(size_t)p.flag] ? itemName(p, rom) : itemKind(p);
 	}
 
+	// (a boss by the castle's own bit too: Julius' kills don't set the bestiary's flag)
+	inline bool beaten(int enemy, const State& s)
+	{
+		return s.defeated[(size_t)enemy] ||
+			std::any_of(bosses().begin(), bosses().end(), [&](const Boss& b) { return b.enemy == enemy && (s.bosses >> b.bit & 1); });
+	}
 	// beaten once, had its soul from, or in front of the player
 	inline bool met(int enemy, const State& s, const Rom& rom)
 	{
 		const Enemy& e = rom.enemies[(size_t)enemy];
-		return s.defeated[(size_t)enemy] || (e.soul >= 0 && s.souls[(size_t)e.soul]) ||
+		return beaten(enemy, s) || (e.soul >= 0 && s.souls[(size_t)e.soul]) ||
 			std::any_of(s.foes.begin(), s.foes.end(), [&](const Foe& f) { return f.enemy == enemy; });
 	}
 	inline std::string enemyLabel(int enemy, const State& s, const Rom& rom, Spoilers sp)
@@ -52,7 +58,7 @@ namespace banana::kiwami::aria
 	}
 	inline std::string bossLabel(const Boss& b, const State& s, const Rom& rom, Spoilers sp)
 	{
-		return s.bosses >> b.bit & 1 ? rom.enemies[b.enemy].name : enemyLabel(b.enemy, s, rom, sp);
+		return enemyLabel(b.enemy, s, rom, sp);
 	}
 	inline bool wallShown(int wall, const State& s, Spoilers sp) { return sp == Spoilers::ALL || s.flags[(size_t)wall]; }
 	inline bool endingShown(Spoilers sp) { return sp == Spoilers::ALL; }

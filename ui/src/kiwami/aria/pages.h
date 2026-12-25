@@ -11,7 +11,7 @@
 
 namespace banana::kiwami::aria
 {
-	enum class Page : uint8_t { MAP, NOW, SOULS, ENEMIES, GEAR, COUNT };
+	enum class Page : uint8_t { MAP, NOW, SOULS, ENEMIES, GEAR, PROGRESS, COUNT };
 
 	class Pages
 	{
@@ -103,6 +103,10 @@ namespace banana::kiwami::aria
 		// Gear (page_gear.cpp)
 		void gear();
 		int gearTab = 0;		// weapons, armor, items
+
+		// Progress (page_progress.cpp)
+		void progress();
+		void bossList(float x, float y, float w, float h);
 	};
 
 	// numbers as the pages write them: 14 520

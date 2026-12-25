@@ -1,6 +1,6 @@
 # 0026 Build speed: plan
 
-Issue: #26 · Branch: `k/0026-build-speed` · Investigation: [investigation.md](investigation.md) · Status: approved
+Issue: #26 · Branch: `k/0026-build-speed` · Investigation: [investigation.md](investigation.md) · Status: done
 
 ## Summary
 

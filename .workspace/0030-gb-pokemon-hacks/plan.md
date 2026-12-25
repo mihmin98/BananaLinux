@@ -1,6 +1,6 @@
 # 0030 Pokémon companion for the Game Boy ROM hacks: plan
 
-Issue: #30 · Branch: `k/0030-gb-pokemon-hacks` · Investigation: [investigation.md](investigation.md) · Status: approved
+Issue: #30 · Branch: `k/0030-gb-pokemon-hacks` · Investigation: [investigation.md](investigation.md) · Status: done
 
 ## Summary
 

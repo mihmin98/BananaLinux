@@ -1,6 +1,6 @@
 # 0039 RomM home server: plan
 
-Issue: #39 · Branch: `k/0039-romm-home-server` · Investigation: [investigation.md](investigation.md) · Status: approved
+Issue: #39 · Branch: `k/0039-romm-home-server` · Investigation: [investigation.md](investigation.md) · Status: done
 
 ## Summary
 

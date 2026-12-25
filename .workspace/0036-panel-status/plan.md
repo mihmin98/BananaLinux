@@ -1,6 +1,6 @@
 # 0036 Status on the game panel: plan
 
-Issue: #36 · Branch: `k/0036-panel-status` · Investigation: [investigation.md](investigation.md) · Status: approved
+Issue: #36 · Branch: `k/0036-panel-status` · Investigation: [investigation.md](investigation.md) · Status: done
 
 ## Summary
 

@@ -1,6 +1,6 @@
 # 0003 7z ROMs: plan
 
-Issue: #3 · Branch: `k/0003-7z-roms` · Investigation: [investigation.md](investigation.md) · Status: approved
+Issue: #3 · Branch: `k/0003-7z-roms` · Investigation: [investigation.md](investigation.md) · Status: done
 
 ## Summary
 

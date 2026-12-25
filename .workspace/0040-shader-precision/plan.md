@@ -1,6 +1,6 @@
 # 0040 Shader precision: plan
 
-Issue: #40 · Branch: `k/0040-shader-precision` · Investigation: [investigation.md](investigation.md) · Status: approved
+Issue: #40 · Branch: `k/0040-shader-precision` · Investigation: [investigation.md](investigation.md) · Status: done
 
 ## Summary
 

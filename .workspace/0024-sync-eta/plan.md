@@ -1,6 +1,6 @@
 # 0024 Sync times: plan
 
-Issue: #24 · Branch: `k/0024-sync-eta` · Investigation: [investigation.md](investigation.md) · Status: approved
+Issue: #24 · Branch: `k/0024-sync-eta` · Investigation: [investigation.md](investigation.md) · Status: done
 
 ## Summary
 

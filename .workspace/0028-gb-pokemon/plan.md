@@ -1,6 +1,6 @@
 # 0028 Pokémon companion for the Game Boy and Game Boy Color: plan
 
-Issue: #28 · Branch: `k/0028-gb-pokemon` · Investigation: [investigation.md](investigation.md) · Status: approved
+Issue: #28 · Branch: `k/0028-gb-pokemon` · Investigation: [investigation.md](investigation.md) · Status: done
 
 ## Summary
 

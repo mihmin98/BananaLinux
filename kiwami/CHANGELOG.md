@@ -13,8 +13,6 @@ and what it is by default.
   SameBoy is the emulator.
 - **RetroAchievements account**: the fork's RetroAchievements group takes the place of upstream's account row in System,
   so there is one place to sign in.
-- **Updates over the network** are off, as upstream's would replace the fork's image. Update packages copied to the card
-  still install.
 
 ## On 0.5.3.4 (13 to 18 November 2026)
 
@@ -39,8 +37,10 @@ and what it is by default.
   times*, off by default.
 - **Large RomM libraries** (#22): a sync no longer uses up the handheld's memory and freezes it.
 
-## On 0.5.0.1 (2 November 2026)
+## On 0.5.0.1 (31 October to 2 November 2026)
 
+- **Updates over the network** are off, as upstream's would replace the fork's image. Update packages copied to the card
+  still install.
 - Games on the second SD card are found when the card is mounted during the boot animation.
 
 ## On 0.4.2 (24 October 2026)

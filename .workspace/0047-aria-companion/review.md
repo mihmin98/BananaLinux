@@ -1,0 +1,34 @@
+# 0047 Aria of Sorrow companion: reviews
+
+## Round 1: changes needed
+
+25 December 2026, `e84d4a49`
+
+**Checks**: `make ui` passed · `ui/tests/run.sh` passed · `kiwami/tests/ci.sh` passed (with `aria-units`, plain and with the sanitizers, `aria-ui.sh` at both sizes, `aria-rules.sh --check`, `aria-definition.py`, `gbpk-ui.sh`) · `bshare-test.sh` passed · `fetch-test.sh` passed, its 7z and RAR checks skipped (no `7zz`) · `make -C ui` with ALSA passed · `tools/companions/validate.py -q` passed · `sh -n` and `shellcheck` on `aria-rules.sh` and `aria-ui.sh` passed · `launchers-test.sh` 360 passed, 2 failed, the same two on `kiwami` · bananad and store not touched
+
+**Must fix**
+
+1. `ui/src/kiwami/aria/page_enemies.cpp:76` (called from `pages.cpp:60`): the end of a boss's fight puts back the page from before it without asking whether the mode being played now has that page. `Pages::setData` checks the page against the new mode first (`pages.cpp:56`). Enemies is a page of both the castle and Julius mode, so it passes that check, and `followFight` then sets a page the new mode doesn't have. No tab matches, and the panel is blank but for Menu and the tabs, until one is tapped. It goes wrong when a state of the other mode, with no fight on, is loaded during a fight. Seen headless with the test's own memory files:
+   - `castle.ram`, a tap on Souls, `fight.ram`, `julius.ram`: `view pages:Waiting`, with only "Menu", "Map", "Enemies" and "Bosses" drawn. It stays so at the next set (`julius-hurt.ram`).
+   - The other way round, `julius.ram`, a tap on Bosses, `julius-fight.ram`, `castle.ram`: the same.
+
+   This is A16's "a state is loaded". `aria-ui.sh` changes modes only outside a fight, so it needs this case too.
+2. `ui/src/main.cpp:484`: A3 (the pages show "whether *Game companion* is on or off") isn't met when GBA DS has taken over the Game Boy Advance list. `gbaRunFor` gives a companion's game the list's own RetroArch line only for `pokemon_companion` and `game_companion`; `kiwami_aria_companion` isn't looked at. The game then starts with GBA DS's line, which gets no game panel, so the companion is never opened and nothing in the log says why. *Game companion* is off by default, so turning on only the new row is the ordinary case. Seen with the headless verb `gbarun`, on a ROM with the game's header and GBA DS's line on the list:
+   - `kiwami_aria_companion = on` alone: GBA DS's `banana-play.sh` line.
+   - `game_companion = on`: `/usr/libexec/banana/run-retroarch gpsp %ROM%`.
+
+   Mending it there takes a hook the plan said wouldn't be needed, so it also belongs in *Deviations* and in `docs/FORK.md`.
+
+**Notes**
+
+1. `docs/FORK.md:63` and `ui/src/kiwami/kiwami.mk:35` say `aria/` includes nothing of `gbpk/`. Through another header it does: `ui/src/kiwami/aria/game.cpp:3` includes `../companions.h`, whose line 10 includes `gbpk/panel.h` (GPL-3.0); the compiler's dependency file for `game.cpp` lists it. No other file of `aria/` does. It is a note because `settings.h` already includes that header on `kiwami`. Either the text should say so, or `PanelSwitch::pending(aria::Host*)` could be declared in a small header of its own. `companions.h`, which took `PanelSwitch` over from a file with the GPL header, doesn't state its own licence; a line would settle it.
+2. The branch also carries eight commits that aren't this feature's: the workflow, the reviewer, the changelog so far, the older plans' status and `.workspace/ideas.md` (`37919578`, `7641e7d4`, `e6a68cc3`, `2ea78e9b`, `595727f4`, `609d1fd7`, `b9c64527`, `95cf183d`). They aren't on `kiwami`, so the pull request will bring them in; its description should say so.
+
+**Not checked**
+
+- Anything that needs the game's ROM: the real tables, Now's committed lists for the two saves and a new game, Now's time under 1 ms, `aria-rules.sh --verify`. `aria-units` skips its part without `ARIA_ROM`. `--check` proves which sources made `rules.txt`, not that its rules are right.
+- The memory layout of the live enemies, the fight bit and Boss Rush's clock against the running game: the tests' memory is made up from the same addresses the code reads.
+- The handheld: RetroArch's and BananaFront's replies, speed, touch, sleep, both boards (M1 to M8 are `not run`).
+- With the row off, the renders against `main`'s: step 15 has that comparison. That nothing of the companion is opened or read then was checked in the code and by `aria-ui.sh`.
+- An image build and its growth, QEMU, and the tests that need root.
+- Skipped by the suites for a missing ROM, server or tool: upstream's Emerald and Unbound panel tests, Romhost, a real RomM, the real Grout, archives with a password.

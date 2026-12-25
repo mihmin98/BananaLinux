@@ -254,6 +254,7 @@ namespace banana::kiwami::aria
 		}
 
 		// the areas with something to get, the most first
+		if (s.mode == Mode::JULIUS) { juliusPanel(); return; }
 		if (!castleOn && !realm) return;
 		c.text("To get now", true, 15, 444, 198, p.ink, false, 180);
 		struct Row { int area, count; };

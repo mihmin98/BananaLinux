@@ -29,7 +29,13 @@ namespace banana::kiwami::aria
 		s.mode = bossRush ? Mode::BOSS_RUSH : m.u8(RAM + 0x13266) ? Mode::JULIUS : area == REALM ? Mode::REALM : Mode::CASTLE;
 		s.hard = m.u8(RAM + 0xA1) >> 4;
 		s.bossFight = m.u32(RAM + 0x42C) & BOSS_FIGHT;
-		if (s.mode == Mode::BOSS_RUSH) { s.frames = m.u32(RAM + 0xAC); s.bestFrames = m.u32(RAM + 0xB0); }
+		if (s.mode == Mode::BOSS_RUSH)
+		{
+			// (the slot is another object's until the first fight; the game stops the clock at 0x34BBE, an hour)
+			s.frames = m.u32(CLOCK_AT);
+			if (s.frames > 0x34BBE) s.frames = 0;
+			s.bestFrames = m.u32(RAM + 0xB0);
+		}
 
 		// the player's place is on the screen, the camera's in the room, both in 1/65536 px
 		const auto place = [&](uint32_t player, uint32_t camera) { return ((int32_t)m.u32(player) >> 16) + ((int32_t)m.u32(camera) >> 16); };

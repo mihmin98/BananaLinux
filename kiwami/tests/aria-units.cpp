@@ -231,7 +231,8 @@ static void testReader()
 	CHECK(!r.memory().slots);
 	r.want(true);
 	const std::string more = r.requests(11500);
-	IS(std::count(more.begin(), more.end(), '\n'), 7 + 46);
+	IS(std::count(more.begin(), more.end(), '\n'), 7 + 47);
+	CHECK(more.find("READ_CORE_MEMORY 2001260 4\n") != std::string::npos);
 	CHECK(more.find("READ_CORE_MEMORY 20012d0 72\n") != std::string::npos);
 	a = ram.answer(more);
 	r.feed(a.data(), a.size());
@@ -239,7 +240,7 @@ static void testReader()
 	EQ(r.requests(11750), first);
 	a = ram.answer(first);
 	r.feed(a.data(), a.size());
-	CHECK(r.memory().slots); CHECK(r.memory().at(0x020012D0, 72)); CHECK(!r.memory().at(0x020012D0, 73));
+	CHECK(r.memory().slots); CHECK(r.memory().at(0x020012D0, 72)); CHECK(!r.memory().at(0x020012D0, 73)); CHECK(r.memory().at(0x02001260, 4));
 	EQ(r.requests(12000), more);
 	r.want(false);
 	a = ram.answer(more);
@@ -329,7 +330,7 @@ static void testState()
 	IS(s.completion(), 3);
 	CHECK(s.there(rom->placed[2])); CHECK(!s.there(rom->placed[4]));
 	IS(s.frames, 0);
-	// the same memory, the same state; the clock running changes nothing outside Boss Rush, a hit does
+	// the same memory, the same state; the time played changes nothing, a hit does
 	ram.w32(0xAC, 5000);
 	CHECK(stateOf(ram, *rom) == s);
 	ram.w16(0x1327A, 0xFFFB);
@@ -345,8 +346,13 @@ static void testState()
 	ram.w8(0x9F, 0);
 	ram.w8(0x13266, 1); CHECK(stateOf(ram, *rom).mode == Mode::JULIUS);
 	ram.w8(0x4CC, 1); ram.w8(0x9E, 77); ram.w32(0xB0, 9000);
-	s = stateOf(ram, *rom);
-	CHECK(s.mode == Mode::BOSS_RUSH); IS(s.room, -1); IS(s.frames, 5000); IS(s.bestFrames, 9000);
+	// (Boss Rush's clock is in a slot of its own, read with the enemies': not the time played, 5000 here)
+	ram.w32(0x1260, 11313);
+	s = stateOf(ram, *rom, true);
+	CHECK(s.mode == Mode::BOSS_RUSH); IS(s.room, -1); IS(s.frames, 11313); IS(s.bestFrames, 9000);
+	IS(stateOf(ram, *rom).frames, 0);
+	ram.w32(0x1260, 0x34BBE); IS(stateOf(ram, *rom, true).frames, 216000 - 2);	// (where the game stops it)
+	ram.w32(0x1260, 0x08001234); IS(stateOf(ram, *rom, true).frames, 0);		// (something else in the slot, before the first fight)
 	ram.w8(0x10, 1); CHECK(stateOf(ram, *rom) == State());		// (the title screen: nothing of before)
 	std::vector<madeup::Room> rooms = madeup::four();
 	rooms[3].area = REALM;

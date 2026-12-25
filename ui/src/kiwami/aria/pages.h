@@ -11,7 +11,7 @@
 
 namespace banana::kiwami::aria
 {
-	enum class Page : uint8_t { MAP, NOW, SOULS, ENEMIES, GEAR, PROGRESS, COUNT };
+	enum class Page : uint8_t { MAP, NOW, SOULS, ENEMIES, GEAR, PROGRESS, BOSSES, RUSH, COUNT };
 
 	class Pages
 	{
@@ -91,6 +91,8 @@ namespace banana::kiwami::aria
 		// Enemies (page_enemies.cpp)
 		void enemies();
 		void openEnemy(int enemy);
+		void foeHp(float x, float y, float w, float h);		// the HP of foe: a bar, and under it in numbers
+		float attributes(const char* what, uint16_t bits, float x, float y, float right);	// gives where the next line is
 		void rowShown(int enemy);				// the list scrolled for it to be in sight
 		bool followFoes(const State* was, const State& s);
 		bool followFight(bool was, bool is);
@@ -107,6 +109,11 @@ namespace banana::kiwami::aria
 		// Progress (page_progress.cpp)
 		void progress();
 		void bossList(float x, float y, float w, float h);
+
+		// Julius' and Boss Rush's (page_modes.cpp)
+		void juliusPanel();
+		void bossesPage();
+		void rush();
 	};
 
 	// numbers as the pages write them: 14 520

@@ -116,6 +116,16 @@ int main(int argc, char** argv)
 	moment("hit", [&](madeup::Ram& r) { souls(r); foe(r, 3, 24, 124); foe(r, 4, 25, 50); });
 	for (const auto& [name, hp] : { std::pair("fight", 133u), std::pair("half", 60u), std::pair("low", 10u), std::pair("dead", 0xFFF0u) })
 		moment(name, [&, hp = hp](madeup::Ram& r) { castle(r); r.w32(0x42C, 2); foe(r, 2, 33, hp); foe(r, 6, 40, 140); });
+	// Julius, with one boss beaten, and hurt; Boss Rush before its first fight, in two moments of one, and after it
+	const auto julius = [&](madeup::Ram& r) { castle(r); r.w8(0x13266, 1); r.w16(0x37E, 1 << 11); };
+	moment("julius", julius);
+	moment("julius-hurt", [&](madeup::Ram& r) { julius(r); r.w16(0x1327A, 60); });
+	moment("julius-fight", [&](madeup::Ram& r) { julius(r); r.w32(0x42C, 2); foe(r, 2, 0x6A, 90); });
+	const auto rush = [](madeup::Ram& r, uint32_t clock, uint32_t best) { r.w8(0x4CC, 1); r.w8(0x9E, 77); r.w32(0xAC, 7654321); r.w32(0x1260, clock); r.w32(0xB0, best); };
+	moment("rush", [&](madeup::Ram& r) { rush(r, 0, 0); });
+	moment("rush-fight", [&](madeup::Ram& r) { rush(r, 11313, 27672); r.w32(0x42C, 2); foe(r, 2, 0x6A, 150); foe(r, 3, 40, 100); });
+	moment("rush-later", [&](madeup::Ram& r) { rush(r, 11373, 27672); r.w32(0x42C, 2); foe(r, 2, 0x6A, 30); });
+	moment("rush-over", [&](madeup::Ram& r) { rush(r, 11400, 27672); });
 	moment("step", [&](madeup::Ram& r) { castle(r); at(r, 40, 100); });	// (within the first screen)
 	moment("broken", [&](madeup::Ram& r) { castle(r); r.bit(0x33C, 5); });
 	moment("picked", [&](madeup::Ram& r) { castle(r); r.bit(0x360, 20); });	// (the first room's item)

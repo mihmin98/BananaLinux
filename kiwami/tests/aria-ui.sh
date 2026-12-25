@@ -13,7 +13,10 @@
 # - a room looked into: its walls, ledges and water, the player, its items and exits, the widest and the tallest, one not
 #   visited;
 # - waiting for a save, then Gear: its values, the most of everything, the longest names, scrolled to the end; Dark,
-#   Light and Glass; the same memory again draws nothing.
+#   Light and Glass; the same memory again draws nothing;
+# - Now, Souls, Enemies and Progress: their rows, order, odds and counts with spoilers hidden and with Show everything, and
+#   a boss's fight taking the page and giving it back, the enemies' memory asked for only then;
+# - Julius' pages, without a soul or an item, and Boss Rush's, one after another with the castle's and the title.
 # Needs ui/banana-ui (make ui), a C++ compiler and ImageMagick (the shots). Run by kiwami/tests/ci.sh when banana-ui is
 # built, or by hand:
 #   kiwami/tests/aria-ui.sh       (the shots and logs in $OUT, /tmp/kiwami-aria-ui by default)
@@ -264,6 +267,24 @@ wait 300; ariafeed @G/beaten.ram; gshot beaten; gtouch 470 104; gshot boss"
     drawn=$(texts half | tr '\n' '|'); case $drawn in *"|The ending|Bullet 43|not owned|Guardian 1|not owned|Enchanted 6|not owned|Have all three "*) ;; *) bad "the ending: $drawn";; esac
     drawn=$(texts most | tr '\n' '|'); case $drawn in *"|The ending|Bullet 43|owned|Guardian 1|owned|Enchanted 6|owned|Have all three "*) ;; *) bad "the ending, its souls owned: $drawn";; esac
     silent half "[?][?][?]"; says soul "Bullet 43"
+
+    # from the castle to Julius, to Boss Rush, to the title and back: each has its own pages, from the next set on
+    run modes "$ON" "$OPEN; ariafeed @G/castle.ram; $PROGRESS; wait 600; ariafeed @G/julius.ram; gshot julius; wait 600; ariafeed @G/rush.ram; gshot rush; wait 600; ariafeed @G/rush-fight.ram; wait 600; ariafeed @G/rush-fight.ram; gshot fight; \
+wait 600; ariafeed @G/rush-fight.ram; wait 600; ariafeed @G/rush-later.ram; gshot later; wait 600; ariafeed @G/rush-over.ram; gshot over; wait 600; ariafeed @G/title.ram; gshot title; wait 600; ariafeed @G/castle.ram; gshot castle"
+    drawn=$(grep -o 'ariafeed .*' "$log" | sed 's/asked 7,/few,/; s/asked [0-9]*,/many,/; s/ariafeed //; s/view pages://' | tr '\n' ';')
+    [ "$drawn" = "castle.ram: few, drawn, Map;julius.ram: few, drawn, Map;rush.ram: few, drawn, Fight;rush-fight.ram: many, drawn, Fight;rush-fight.ram: many, nothing new, Fight;rush-fight.ram: many, nothing new, Fight;\
+rush-later.ram: many, drawn, Fight;rush-over.ram: many, drawn, Fight;title.ram: many, drawn, Waiting;castle.ram: few, drawn, Map;" ] || bad "the modes: $drawn"
+    [ "$(texts julius | tail -n 4 | tr '\n' ' ')" = "Menu Map Enemies Bosses " ] || bad "Julius' tabs: $(texts julius | tail -n 4 | tr '\n' ' ')"
+    [ "$(texts rush | tr '\n' '|')" = "Boss Rush|No best time yet|Time|0:00.00|No fight right now|The time stands still until the next one starts.|Menu|Fight|" ] || bad "Boss Rush: $(texts rush | tr '\n' '|')"
+    says fight "Best time 7:41.20"; says fight "3:08.55"; says fight "Enemy 106"; says fight "150 of 206 HP"; says later "3:09.55"; says later "30 of 206 HP"; says over "3:10.00"; says over "No fight right now"
+    says title "Waiting for your save"; [ "$(texts castle | tail -n 7 | tr '\n' ' ')" = "Menu Map Now Souls Enemies Gear Progress " ] || bad "the castle's tabs again"
+    # Julius: his HP and MP on the map, ten bosses, and nothing of souls or items on any page
+    run julius "$ON\nkiwami_aria_spoilers = all" "$OPEN; ariafeed @G/julius.ram; gshot map; wait 600; ariafeed @G/julius-hurt.ram; gshot hurt; gtouch 521 448; gshot bosses; wait 600; ariafeed @G/julius.ram; gtouch 300 104; gshot boss; \
+gtouch 118 448; gshot back; gtouch 533 162; gshot room; gtouch 521 448; wait 600; ariafeed @G/julius-fight.ram; wait 600; ariafeed @G/julius-fight.ram; gshot fight; wait 600; ariafeed @G/julius.ram; gshot after"
+    says map "210"; says hurt "60"; is hurt 482 246 f06858 "nearly no HP"; logged "ariafeed julius.ram: asked [0-9]*, nothing new, view pages:Bosses$"
+    says bosses "1 of 10"; silent bosses "Longest Enemy Name|within reach"; says boss "Enemy 33"; says boss "Yes"; says room "Exits: Castle Corridor (up, not visited), Castle Corridor (right)"
+    says fight "Fighting Enemy 106"; says fight "90 of 206 HP"; says after "1 of 10"
+    never "aria text: .*([Ss]oul|[Ii]tem|Leaves|Bullet|Guardian|Enchanted|Ability|Weapon|Armor|Accessory|[Gg]old|To get now)"
 
     # the lists scrolled to their last rows, and no further
     run scroll "$ON" "$OPEN; ariafeed @G/full.ram; $GEAR; gshot top; $(drag 470 390 470 110); gshot down; $(drags 470 390 470 110 12); gshot end; $(drag 470 390 470 110); gshot last"

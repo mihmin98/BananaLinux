@@ -23,7 +23,7 @@ namespace banana::kiwami::aria
 		}
 	}
 
-	bool Pages::wantsEnemies() const { return playing() && (page == Page::ENEMIES || d.state->bossFight); }
+	bool Pages::wantsEnemies() const { return playing() && (page == Page::ENEMIES || page == Page::RUSH || d.state->bossFight); }
 
 	void Pages::openEnemy(int enemy)
 	{
@@ -80,6 +80,29 @@ namespace banana::kiwami::aria
 		return true;
 	}
 
+	void Pages::foeHp(float x, float y, float w, float h)
+	{
+		const int hp = hpOf(*foe), most = d.rom->enemies[(size_t)foe->enemy].hp;
+		const float part = (float)hp / (float)std::max(most, 1);
+		c.blocks(x, y, w, h, part, part > 0.5f ? c.good() : part > 0.2f ? c.warn() : c.bad());
+		c.text(grouped(hp) + " " + lang::tr("of") + " " + grouped(most) + " HP", true, 14, x, y + h + 6, c.pal().ink, true, 300);
+	}
+
+	float Pages::attributes(const char* what, uint16_t bits, float x, float y, float right)
+	{
+		c.text(what, false, 12, x, y + 2, c.pal().muted, false, 62);
+		const float from = x + 68;
+		float at = from;
+		for (const Attribute& a : ATTRIBUTES)
+		{
+			if (!(bits & a.bit)) continue;
+			if (at + c.measure(a.name, true, 12) + 14 > right) at = from, y += 20;
+			at += c.chip(a.name, a.colour, at, y) + 4;
+		}
+		if (at == from) c.text("Nothing", false, 13, from, y + 1, c.pal().muted, false, 200);
+		return y + 24;
+	}
+
 	void Pages::enemies()
 	{
 		const State& s = *d.state;
@@ -127,34 +150,12 @@ namespace banana::kiwami::aria
 			return;
 		}
 		c.textR(std::string(lang::tr("Attack")) + " " + std::to_string(e.attack) + ", " + lang::tr("defense") + " " + std::to_string(e.defense), false, 13, 612, 77, p.muted, true, 156);
-		if (live)
-		{
-			const int hp = hpOf(*foe), most = std::max(e.hp, 1);
-			const float part = (float)hp / (float)most;
-			c.blocks(232, 102, 380, 12, part, part > 0.5f ? c.good() : part > 0.2f ? c.warn() : c.bad());
-			c.text(grouped(hp) + " " + lang::tr("of") + " " + grouped(e.hp) + " HP", true, 14, 232, 120, p.ink, true, 300);
-		}
+		if (live) foeHp(232, 102, 380, 12);
 		else c.text(grouped(e.hp) + " HP", true, 14, 232, 104, p.ink, true, 300);
 
 		y = live ? 146 : 130;
-		const auto chips = [&](const char* what, uint16_t bits)
-		{
-			c.text(what, false, 12, 232, y + 2, p.muted, false, 62);
-			float x = 300;
-			bool any = false;
-			for (const Attribute& a : ATTRIBUTES)
-			{
-				if (!(bits & a.bit)) continue;
-				const float w = c.measure(a.name, true, 12) + 14;
-				if (x + w > 616) x = 300, y += 20;
-				x += c.chip(a.name, a.colour, x, y) + 4;
-				any = true;
-			}
-			if (!any) c.text("Nothing", false, 13, 300, y + 1, p.muted, false, 200);
-			y += 24;
-		};
-		chips("Weak to", e.weak);
-		chips("Resists", e.resist);
+		y = attributes("Weak to", e.weak, 232, y, 616);
+		y = attributes("Resists", e.resist, 232, y, 616);
 
 		if (s.mode == Mode::CASTLE || s.mode == Mode::REALM)	// (nothing is left for Julius, nor in Boss Rush)
 		{

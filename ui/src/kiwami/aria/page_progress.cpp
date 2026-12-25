@@ -8,6 +8,7 @@ namespace banana::kiwami::aria
 {
 	namespace
 	{
+		constexpr int CHAOS = 0x70;					// the last boss, among the enemies
 		constexpr int BOOKS_AT = 26, BOOKS = 3;		// the ancient books, among the consumables
 		struct EndingSoul { SoulKind kind; int number; };
 		constexpr EndingSoul ENDING[] = { { BULLET, 43 }, { GUARDIAN, 1 }, { ENCHANTED, 6 } };	// Flame Demon, Giant Bat, Succubus
@@ -20,13 +21,16 @@ namespace banana::kiwami::aria
 		const Rom& rom = *d.rom;
 		const SPal& p = c.pal();
 		c.box("bubble", x, y, w, h);
-		int done = 0;
-		for (const Boss& b : bosses()) done += s.bosses >> b.bit & 1;
-		c.text("Bosses", true, 15, x + 14, y + 11, p.ink, false, 160);
-		c.textR(std::to_string(done) + " " + lang::tr("of") + " " + std::to_string(BOSSES), true, 15, x + w - 14, y + 11, c.accent(), true);
-		const float row = std::min(29.0f, (h - 46) / (float)BOSSES);
-		float at = y + 38;
+		std::vector<Boss> all;
 		for (const Boss& b : bosses())
+			if (s.mode != Mode::JULIUS || b.enemy != CHAOS) all.push_back(b);		// (Julius' game ends with Graham)
+		int done = 0;
+		for (const Boss& b : all) done += s.bosses >> b.bit & 1;
+		c.text("Bosses", true, 15, x + 14, y + 11, p.ink, false, 160);
+		c.textR(std::to_string(done) + " " + lang::tr("of") + " " + std::to_string(all.size()), true, 15, x + w - 14, y + 11, c.accent(), true);
+		const float row = std::min(29.0f, (h - 46) / (float)all.size());
+		float at = y + 38;
+		for (const Boss& b : all)
 		{
 			const bool done = s.bosses >> b.bit & 1, near = !done && d.reach && (d.reach->bosses >> b.bit & 1);
 			const std::string name = bossLabel(b, s, rom, d.spoilers);

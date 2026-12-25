@@ -49,6 +49,7 @@ namespace banana::kiwami::aria
 		if (setSlots_)
 		{
 			slotsAt_ = nowMs + SLOTS_MS;
+			set_.push_back({ CLOCK_AT, 4, false, {} });
 			for (uint32_t i = 0; i < (uint32_t)SLOT_COUNT; i++) set_.push_back({ SLOTS_AT + (SLOT_FIRST + i) * SLOT_STRIDE, SLOT_READ, false, {} });
 		}
 		waiting_ = set_.size();
@@ -99,7 +100,7 @@ namespace banana::kiwami::aria
 			{
 				m.slots = true;
 				for (Memory::Part& p : last_.parts)
-					if (p.addr >= SLOTS_AT + SLOT_FIRST * SLOT_STRIDE && p.addr < SLOTS_AT + (SLOT_FIRST + SLOT_COUNT) * SLOT_STRIDE) m.parts.push_back(std::move(p));
+					if (p.addr >= CLOCK_AT && p.addr < SLOTS_AT + (SLOT_FIRST + SLOT_COUNT) * SLOT_STRIDE) m.parts.push_back(std::move(p));
 			}
 		}
 		last_ = std::move(m);

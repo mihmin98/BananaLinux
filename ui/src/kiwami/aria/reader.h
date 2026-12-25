@@ -13,6 +13,7 @@ namespace banana::kiwami::aria
 	constexpr uint32_t RAM = 0x02000000;
 	constexpr int SLOT_FIRST = 0x1B, SLOT_COUNT = 46;	// (where the rooms' enemies and objects live)
 	constexpr uint32_t SLOTS_AT = RAM + 0x4E4, SLOT_STRIDE = 0x84;
+	constexpr uint32_t CLOCK_AT = SLOTS_AT + (SLOT_FIRST - 1) * SLOT_STRIDE + 0x14;	// Boss Rush's clock, in the slot before them
 	constexpr int SLOT_READ = 0x48;				// (up to its place; the rest is drawing)
 
 	// the last answered set's bytes, by the game's addresses

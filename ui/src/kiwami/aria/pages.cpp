@@ -8,8 +8,8 @@ namespace banana::kiwami::aria
 	{
 		static const std::vector<Tab> CASTLE = { { Page::MAP, "Map", &Pages::map }, { Page::NOW, "Now", &Pages::now }, { Page::SOULS, "Souls", &Pages::souls },
 				{ Page::ENEMIES, "Enemies", &Pages::enemies }, { Page::GEAR, "Gear", &Pages::gear }, { Page::PROGRESS, "Progress", &Pages::progress } },
-			JULIUS = { { Page::MAP, "Map", &Pages::map }, { Page::ENEMIES, "Enemies", &Pages::enemies }, { Page::GEAR, "Gear", &Pages::gear } },
-			RUSH = { { Page::GEAR, "Gear", &Pages::gear } }, NONE;
+			JULIUS = { { Page::MAP, "Map", &Pages::map }, { Page::ENEMIES, "Enemies", &Pages::enemies }, { Page::BOSSES, "Bosses", &Pages::bossesPage } },
+			RUSH = { { Page::RUSH, "Fight", &Pages::rush } }, NONE;
 		return m == Mode::WAITING ? NONE : m == Mode::BOSS_RUSH ? RUSH : m == Mode::JULIUS ? JULIUS : CASTLE;
 	}
 
@@ -28,6 +28,7 @@ namespace banana::kiwami::aria
 				a.dropped[1] == b.dropped[1] && a.souls == b.souls && a.stats[3] == b.stats[3] && a.accessory == b.accessory &&
 				// (who is there, as an enemy in front of the player is known; the HP that shows is followFoes')
 				std::equal(a.foes.begin(), a.foes.end(), b.foes.begin(), b.foes.end(), [](const Foe& x, const Foe& y) { return x.enemy == y.enemy; });
+		if (page == Page::RUSH) return a.frames == b.frames && a.bestFrames == b.bestFrames;
 		if (page == Page::SOULS && (a.foes != b.foes)) return false;		// (an enemy in front of the player is known)
 		State x = a, y = b;
 		for (State* s : { &x, &y })
@@ -37,7 +38,7 @@ namespace banana::kiwami::aria
 			if (page != Page::MAP || roomOpen != a.room) s->x = s->y = 0;
 			if (page != Page::MAP) s->room = s->cellX = s->cellY = 0;
 			if (page == Page::GEAR || page == Page::SOULS) { s->visited.fill(0); s->bossFight = false; s->flags.reset(); }
-			else { s->hp = s->mp = 0; s->exp = s->gold = 0; s->status = 0; }
+			else { if (page != Page::MAP || a.mode != Mode::JULIUS) s->hp = s->mp = 0; s->exp = s->gold = 0; s->status = 0; }
 		}
 		return x == y;
 	}
@@ -58,14 +59,14 @@ namespace banana::kiwami::aria
 		bool changed = mode(d) != mode(was);
 		if (has(Page::ENEMIES) || beforeFight) changed |= followFight(old && old->bossFight, playing() && d.state->bossFight);
 		if (!playing()) foe.reset();
-		else if (followFoes(old, *d.state) && page == Page::ENEMIES) changed = true;
+		else if (followFoes(old, *d.state) && (page == Page::ENEMIES || page == Page::RUSH)) changed = true;
 		if (changed) return true;
 		if (mode(d) == Mode::WAITING) return d.noMemory != was.noMemory;
 		if (roomOpen >= 0 && !canOpen(roomOpen)) roomOpen = -1;		// (another save, where it hasn't been visited)
 		return !looksSame(*was.state, *d.state);
 	}
 
-	void Pages::show(Page p) 
+	void Pages::show(Page p)
 	{
 		page = p;
 		roomOpen = nowArea = -1;

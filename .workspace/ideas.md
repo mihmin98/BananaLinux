@@ -205,6 +205,9 @@ It is the next thing to do if `ci.sh` is still too slow without the identity che
 - The fork's icons (RetroAchievements' logo, the trophy, Tailscale, Power scaling) as 64-pixel ones in upstream's style:
   needs someone to draw them.
 - `make fuzz` with the fork's own sources.
+- `kiwami/tests/ui-objects.sh` run by hand where `sh` is dash: Ctrl-C leaves its one long `g++` call compiling for a few
+  minutes, and its temporary folder behind, since dash doesn't run an `EXIT` trap when a signal ends the script. A line
+  `trap 'exit 130' INT TERM HUP` after the other trap was tried and is enough (`0049-faster-checks`, its last review).
 - Aria of Sorrow companion (`0047-aria-companion`, its last review's notes): an area lit from Souls with nothing left to
   get can't be put out on Map, and Now stays on the one area it was opened for when another state is loaded.
 - Issue #21, per-system and per-game settings: upstream seems to have added most of it in 0.7.0. Compare the two, and

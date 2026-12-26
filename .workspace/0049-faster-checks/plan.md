@@ -1,6 +1,6 @@
 # 0049 Faster checks: plan
 
-Issue: #49 · Branch: `k/0049-faster-checks` · Investigation: [investigation.md](investigation.md) · Status: approved
+Issue: #49 · Branch: `k/0049-faster-checks` · Investigation: [investigation.md](investigation.md) · Status: done
 
 ## Summary
 
@@ -228,6 +228,27 @@ unchanged); and both load-sensitive failures, reproduced on purpose.
 - Every acceptance criterion is met by a test that passed, and the times are noted below.
 - This plan's Status is `done`.
 
+The outcome, 26 December 2026, on the code of `9ccd4be7` (16 threads, 8 checks at once; it was 627 s before):
+
+| Run of `ci.sh` | Time | Outcome |
+|---|---|---|
+| alone, `--full` | 183 s | 50 checks passed |
+| alone, twice more, the identity check skipped | 74 s, 74 s | 50 passed each time |
+| two at once in this checkout, both with the identity check | 291 s, 287 s | 50 passed in each |
+| `--full`, wholly beside `ui/tests/run.sh` | 177 s | 50 passed |
+| in full, every script of the fork on dash, in a clone | 185 s | 50 passed |
+
+- The first six runs of the final check each failed one check, `tailscale-helper`: they were given a `TMPDIR` so long that
+  its socket's path had more than 107 characters, as its message said. The runs above have a shorter one.
+- `ui/tests/run.sh` passed (906 s), and so did `bshare-test.sh`, `fetch-test.sh`, the randomizer's and Activity's tests,
+  `make -C ui`, `make -C system/bananad CFLAGS="-O2 -Werror"`, and `synctimes-units` 300 times, 16 at a time.
+- Every check of the old `ci.sh` is in the list, and its result lines are in the new one's output (A1). No upstream file
+  changed, and the hooks are the same.
+- An interrupted `ci.sh` exits 130 in about a second and leaves no process (A6), on bash and on dash. On dash, the
+  Tailscale helper's stand-in `logger` can take up to a second more to end by itself.
+- Found along the way: Ctrl-C on `ui-objects.sh` by hand on dash, kept in `.workspace/ideas.md`, as is the one `banana-sync`
+  for the sync tests.
+
 ## Automated tests
 
 | Test | Where | What it checks | Criteria |
@@ -269,4 +290,4 @@ The agent's reviews, after the last step that changes code, are in `review.md`.
 | 2. The checks written into ci.sh, in scripts of their own | done | `Faster checks: the checks written into ci.sh are scripts of their own` |
 | 3. The identity check overlaps its builds, and can be skipped | done | `Faster checks: the identity check overlaps its builds, and is skipped when nothing changed` |
 | 4. The checks run side by side | done | `Faster checks: ci.sh runs its checks side by side` |
-| 5. Final check | todo | |
+| 5. Final check | done | `Faster checks: the final check done` |

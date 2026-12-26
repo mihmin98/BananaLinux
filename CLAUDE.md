@@ -157,8 +157,12 @@ the small change's own commit: what is new or different, where its setting is an
 - `kiwami` is a branch and a folder: git refuses `git log kiwami` as ambiguous. `git log kiwami --`, or
   `refs/heads/kiwami`.
 - Two runs of `ui/tests/run.sh` in one checkout delete each other's files (`ui/tests/out/`), and a killed run leaves its
-  `sync.sh` and stand-in servers behind, which do the same to the next one. It and `kiwami/tests/ci.sh` take ten to
-  fifteen minutes: run them in the background, side by side, each with a `TMPDIR` of its own.
+  `sync.sh` and stand-in servers behind, which do the same to the next one. It takes about a quarter of an hour: run it
+  in the background, with a `TMPDIR` of its own.
+- `kiwami/tests/ci.sh` takes a minute or two when the identity check is skipped (nothing it reads has changed since it
+  last passed in this checkout) and about three when it runs: `--full`, a fresh worktree, a change in `ui/`. It runs half
+  the computer's threads at once (`-j <n>`), shows the whole output only of what failed (`-v`: of everything), and can
+  run beside another one or `ui/tests/run.sh`.
 - As a user, `system/tests/launchers-test.sh` has two failures (its mounts need root). ShellCheck 0.12 warns about
   `tools/import-rnds.sh`, upstream's.
 - The handheld's SSH has no SFTP server for a plain `scp`: `scp -O`, or `ssh ... cat`.

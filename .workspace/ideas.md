@@ -171,28 +171,11 @@ Mark it executable, with a check that every script that is run by its path is. W
 known: compare the right stick and the hotkeys before and after. PortMaster's `mod_BananaOS.txt` runs the same script.
 As an upstream file it stays changed until upstream does the same; it could be offered to them.
 
-## The fork's checks, faster
-
-`kiwami/tests/ci.sh` runs its checks, about forty, almost all one after another. It takes long mostly for that: the
-computer is nearly idle meanwhile (a load of 1.7 on 16 cores while it configured the boards, 25 December 2026).
-
-Run the ones that don't depend on each other side by side: the RomM and sync tests, the pages' tests (`*-ui.sh`), the
-unit tests with their compilers, and the three boards' configurations. The scripts mostly have a temporary or an output
-folder of their own already. To keep:
-
-- every check runs, a failure of any fails the whole, and each one's output stays together and names it;
-- no more at once than the computer has cores, and room for a build next to it;
-- tests that wait for a stand-in server mustn't fail because the computer is busy: run the whole several times over.
-
-Measure each check first: the longest one sets how fast the whole can get. `ui/tests/run.sh` is in the next
-part.
-
 ## Faster reviews
 
 A review of a feature in the menu takes 18 to 20 minutes, and the Aria of Sorrow companion needed five. The reviewer
-runs the suites side by side, so it waits for the longest: `ui/tests/run.sh`, about 14 minutes, against about 10 and a
-half for `ci.sh` (25 December 2026). Faster checks of the fork alone (the part above) only help the reviews that leave
-the menu out. What would help, the cheapest first:
+runs the suites side by side, so it waits for the longest: `ui/tests/run.sh`, about 14 minutes (25 December 2026), against
+about three for `ci.sh` in a fresh worktree. What would help, the cheapest first:
 
 - **Fewer rounds**: when a finding is one of a kind (something left from the state before, a case nobody thought of),
   look for all of its kind before fixing it. Rounds 2 to 4 of the companion each found another one. A line in
@@ -209,6 +192,13 @@ the menu out. What would help, the cheapest first:
   sync tests are the first to separate. It is upstream's script: a change in the fork meets upstream's at each merge,
   so it is better offered to upstream, or done from outside by a runner of the fork's that leaves the script alone.
   All its checks must still run, and pass several times over on a busy computer.
+
+## One banana-sync for the fork's sync tests
+
+`romm-bios`, `romm-hash`, `romm-incremental`, `romm-installs`, `romm-list`, `romm-lookup` and `sync-times`
+(`kiwami/tests/`) each compile banana-sync from the same sources: 16 s of the 18 to 33 s each takes. `ci.sh` could build it
+once before they start, as it does the vendored C, and hand it to them, each still building its own when run by hand.
+It is the next thing to do if `ci.sh` is still too slow without the identity check (74 s, 26 December 2026).
 
 ## Smaller, or without an owner
 

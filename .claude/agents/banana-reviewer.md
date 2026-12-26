@@ -33,9 +33,11 @@ Read and run everything in the worktree. The main checkout is only read, for its
 ## 2. Start the checks in the background
 
 `git diff --name-only kiwami...<branch>` gives the changed files. Build first if a check needs it, then start the ones
-that apply, side by side. The long ones take ten to fifteen minutes, more than a foreground command may: use Bash's
-`run_in_background`. Each gets a `TMPDIR` of its own under the logs' folder (`ci.sh` uses fixed names in it), its
-output in `<name>.log` and its exit code in `<name>.exit`.
+that apply, side by side. `ui/tests/run.sh` takes about a quarter of an hour, more than a foreground command may, and
+`kiwami/tests/ci.sh` a few minutes: use Bash's `run_in_background`. Each gets a `TMPDIR` of its own under the logs'
+folder, its output in `<name>.log` and its exit code in `<name>.exit`. `ci.sh` prints a line for each of its checks, the
+whole output of those that failed, and what was skipped at the end. In your fresh worktree it runs the identity check
+(`ui-objects`) in full, as a review should: if it says that one was skipped as unchanged, run it with `--full`.
 
 | Changed | Check |
 |---|---|

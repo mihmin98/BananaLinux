@@ -31,6 +31,8 @@ waitrec() { for i in $(seq 50); do grep -qxF -- "$1" "$KT_REC" && { ok; return; 
 waitlog() { for i in $(seq 50); do grep -qF -- "$1" "$B/logs/tailscale.log" 2>/dev/null && { ok; return; }; sleep 0.1; done; fail "$2: no '$1' in tailscale.log"; }
 alive() { [ -f "$X/run/tailscaled.pid" ] && kill -0 "$(cat "$X/run/tailscaled.pid")" 2>/dev/null; }
 trap '"$H" down >/dev/null 2>&1; pkill -KILL -f -- "--statedir=$X/" || true; rm -rf "$X"' EXIT
+# (the stand-in tailscaled can't make its socket on a longer path, and every check after it would fail)
+[ ${#S} -le 107 ] || fail "TMPDIR is too long: a Unix socket's path has 107 characters at most, $S has ${#S}"
 
 # boot: nothing with the setting absent or off
 for s in "" "tailscale = off"; do

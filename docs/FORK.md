@@ -150,6 +150,14 @@ its own so its test can run it outside Buildroot (*What the fork shadows*, below
 `.github/workflows/ci.yml`), and `kiwami/tests/ci.sh .buildroot` runs it locally. `make savedefconfig-<board>` would
 write the merged options into upstream's defconfig: don't use it on the fork's builds.
 
+Its checks run side by side, half the computer's threads at once (`-j <n>` for another number), and all of them run
+even when one fails. It prints a line for each as it ends, with its seconds, then the whole output of those that failed,
+what was skipped and the totals; `-v` prints every output, `--full` runs the identity check whatever its record says
+(*banana-ui from objects*, above). Each check gets a `TMPDIR` of its own in the run's folder, which is kept, and named, only
+when something failed. A new check is a script in `kiwami/tests/` that works in a folder from `mktemp` and prints
+`skipped, <why>` when it can't run, and a line in `ci.sh`'s list, a long one near the top.
+`kiwami/tests/run-checks.sh` runs the list, and `run-checks-test.sh` tests it.
+
 ## Hooks in upstream's files
 
 Where an upstream file has to change (the Makefiles, `main.cpp`'s theme list, `settings.cpp`'s rows), the change is a

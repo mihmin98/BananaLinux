@@ -257,7 +257,7 @@ The agent's reviews, after the last step that changes code, are in `review.md`.
 | Step | Status | Commit |
 |---|---|---|
 | 1. Tests that a busy computer can fail | done | `Faster checks: tests that a busy computer could fail` |
-| 2. The checks written into ci.sh, in scripts of their own | todo | |
+| 2. The checks written into ci.sh, in scripts of their own | done | `Faster checks: the checks written into ci.sh are scripts of their own` |
 | 3. The identity check overlaps its builds, and can be skipped | todo | |
 | 4. The checks run side by side | todo | |
 | 5. Final check | todo | |

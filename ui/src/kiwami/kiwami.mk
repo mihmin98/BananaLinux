@@ -8,8 +8,8 @@
 # build in its copy are built again for the target, never linked. The objects go into SRC and are linked by the
 # Makefile's own rule.
 # Below them, banana-ui's own C++ sources are compiled here too, one file per call (KIWAMI_SERIAL=1: as upstream).
-#   make kiwami-c      the objects alone, and upstream's rcheevos objects (rc-obj/<CC>/: kiwami/tests/ci.sh links its
-#                      unit test with them)
+#   make kiwami-c      the objects alone, and upstream's rcheevos objects (rc-obj/<CC>/: kiwami/tests/units.sh links
+#                      its unit test with them)
 KIWAMI_TP = src/kiwami/third_party
 KIWAMI_C = $(addprefix $(KIWAMI_TP)/lzma/,7zAlloc.c 7zArcIn.c 7zBuf.c 7zCrc.c 7zCrcOpt.c 7zDec.c 7zStream.c Bcj2.c Bra.c \
 	Bra86.c BraIA64.c CpuArch.c Delta.c Lzma2Dec.c LzmaDec.c)

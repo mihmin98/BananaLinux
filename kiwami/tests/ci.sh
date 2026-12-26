@@ -1,7 +1,10 @@
 #!/bin/sh
 # The fork's checks, as a step in CI after upstream's (which cloned Buildroot), or by hand:
-#   kiwami/tests/ci.sh <buildroot dir>
+#   kiwami/tests/ci.sh [--full] <buildroot dir>
+# --full: the identity check (ui-objects.sh) also when nothing it reads has changed since it last passed in this checkout
 set -e
+IF_CHANGED=--if-changed
+[ "$1" != --full ] || { IF_CHANGED=''; shift; }
 BR=$(cd "$1" && pwd)
 cd "$(dirname "$0")/../.."
 
@@ -34,15 +37,13 @@ kiwami/tools/aria-rules.sh --check
 
 # banana-ui compiled one file per call (ui/src/kiwami/kiwami.mk) is byte for byte upstream's one g++ call, with the
 # host's g++, and a change rebuilds what it should; when banana-ui's libraries are there, as make ui needs (the
-# compilers' warnings, upstream's code's, shown only on a failure)
-if pkg-config --exists freetype2 libdrm zlib; then
-    T=$(mktemp -d)
-    kiwami/tests/ui-objects.sh > "$T/log" 2>&1 || { tail -n 40 "$T/log" >&2; exit 1; }
-    grep '^ui-objects' "$T/log"
-    rm -rf "$T"
-else
-    echo "ui-objects: skipped, no freetype2, libdrm or zlib (pkg-config)"
-fi
+# compilers' warnings, upstream's code's, shown only on a failure). Then what its skip rests on: what changes its key,
+# and its record gone after a failure
+T=$(mktemp -d)
+kiwami/tests/ui-objects.sh $IF_CHANGED > "$T/log" 2>&1 || { tail -n 40 "$T/log" >&2; exit 1; }
+grep '^ui-objects' "$T/log"
+rm -rf "$T"
+kiwami/tests/ui-objects-record.sh
 
 # the comparison of two builds' images (kiwami/tests/image-compare.sh), its rules on made-up data: each kind of noise
 # excused, each planted difference reported

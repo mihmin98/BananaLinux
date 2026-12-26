@@ -249,6 +249,13 @@ None: nothing of the image changes, so there is nothing to see on the handheld.
 
 Where the implementation turned out different from this plan, why, and what changed (dated).
 
+- **26 December 2026, step 3**: `ui-objects.sh <output dir>` failed already before this feature, at the link. Upstream's
+  `banana-ui.mk` has passed `CC` and `CFLAGS` since 12 November, for rcheevos' C, and the check's copy of its command
+  didn't, so that C was built with the host's `cc`. `ci.sh` only runs the check on the host's `g++`, so nobody saw it.
+  Step 3's test needs that run, so its commit passes both (agreed with the user).
+- **26 December 2026, step 3**: the key also has `C_INCLUDE_PATH` (the vendored C is compiled as C) and `KIWAMI_SERIAL`
+  (with it, no objects are built), which the plan's list left out (agreed with the user).
+
 ## Progress
 
 A step is marked done in its own commit, so the commit column holds the subject (a commit can't carry its own hash).
@@ -258,6 +265,6 @@ The agent's reviews, after the last step that changes code, are in `review.md`.
 |---|---|---|
 | 1. Tests that a busy computer can fail | done | `Faster checks: tests that a busy computer could fail` |
 | 2. The checks written into ci.sh, in scripts of their own | done | `Faster checks: the checks written into ci.sh are scripts of their own` |
-| 3. The identity check overlaps its builds, and can be skipped | todo | |
+| 3. The identity check overlaps its builds, and can be skipped | done | `Faster checks: the identity check overlaps its builds, and is skipped when nothing changed` |
 | 4. The checks run side by side | todo | |
 | 5. Final check | todo | |

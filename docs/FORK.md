@@ -117,8 +117,13 @@ core. `ui/src/kiwami/kiwami.mk` turns its `SRC` into objects in `ui/src/kiwami/o
 rule's own command, `-c` and the header dependencies added, in parallel (make is given `-j$(nproc)` when it has no
 `-j`), and kept by ccache one by one. Upstream's rule then links them in its order. The binary is byte for byte the
 one call's, unstripped and stripped: `kiwami/tests/ui-objects.sh` checks it with the host's `g++` in `ci.sh`, and
-with an output's target toolchain when given one (`kiwami/tests/ui-objects.sh output/rgds-plus`). On the host, a
-change compiles again only the objects it touches. `KIWAMI_SERIAL=1` builds the one call (`make KIWAMI_SERIAL=1 ui`).
+with an output's target toolchain when given one (`kiwami/tests/ui-objects.sh output/rgds-plus`). It takes a few
+minutes, nearly all of it the one call, so `ci.sh` skips it when nothing it reads has changed since it last passed in
+that checkout: `ui/`'s files but its tests and assets, the script, the compiler's, linker's, make's and libraries'
+versions, and the variables that change a build, as one hash in `kiwami/tests/ui-objects.passed`, which git ignores. A
+fresh checkout or worktree has no such file and runs it, `ci.sh --full` always does, and so does the script by hand.
+A system header changed under the same version isn't noticed. On the host, a change compiles again only the objects it
+touches. `KIWAMI_SERIAL=1` builds the one call (`make KIWAMI_SERIAL=1 ui`).
 In an image, banana-ui follows the output's mode: `kiwami/external.mk` gives its build `KIWAMI_SERIAL=1` in an output
 configured without per-package directories.
 

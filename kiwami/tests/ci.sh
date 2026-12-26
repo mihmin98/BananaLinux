@@ -278,6 +278,9 @@ has "short.gb: no ROM with sha1 $(sha1sum < "$T/retail.gb" | cut -c1-40) to comp
 rm -rf "$T"
 echo "gbpk-roms: checked on made-up folders"
 
+# upstream's stand-in RomM on a port of its own (kiwami/tests/fake-romm-port.py), as the tests below start it: eight at once
+python3 -I kiwami/tests/fake-romm-port.py --self-test
+
 # RomM's game list in banana-sync: 200 a page and its progress, each game kept small, against a large made-up library
 kiwami/tests/romm-list.sh
 

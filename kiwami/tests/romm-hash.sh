@@ -50,9 +50,10 @@ printf 'gba rom other!' > "$G/Stranger.gba"
 printf 'gba homebrew of a size no server game has' > "$G/Homebrew.gba"
 # the renamed game's save on the card, 128 KiB (the size the rework takes of a GBA save)
 python3 -c 'import sys; open(sys.argv[1], "wb").write((b"my game a, played here" * 131072)[:131072])' "$C/saves/gba/My Game A.srm"
-port() { python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])'; }
-UP=$(port)
-python3 ui/tests/fake-romm.py "$UP" "$L" 2> "$T/fake-romm.log" & PIDS="$PIDS $!"
+python3 kiwami/tests/fake-romm-port.py "$T/up.port" "$L" 2> "$T/fake-romm.log" & PIDS="$PIDS $!"
+for i in $(seq 50); do [ -s "$T/up.port" ] && break; sleep 0.1; done
+[ -s "$T/up.port" ] || fail "upstream's stand-in didn't start: $(tail -n 3 "$T/fake-romm.log")"
+UP=$(cat "$T/up.port")
 python3 kiwami/tests/romm-kiwami.py "$T/port" "$UP" "$T/firmware" "$T/requests.log" 2> "$T/romm-kiwami.log" & PIDS="$PIDS $!"
 for i in $(seq 50); do [ -s "$T/port" ] && curl -s "http://127.0.0.1:$UP/api/heartbeat" > /dev/null && break; sleep 0.1; done
 [ -s "$T/port" ] || fail "the stand-ins didn't start: $(tail -n 3 "$T/romm-kiwami.log" "$T/fake-romm.log")"

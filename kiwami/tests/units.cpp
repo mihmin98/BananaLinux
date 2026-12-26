@@ -1,6 +1,6 @@
 // The fork's banana-ui code that needs no screen, checked on its own: the JSON reader, Tailscale's status, the
 // device's name, the login's QR code, the devices' list, Settings' grid of groups, RetroAchievements' replies, its
-// account on the card and its games' hashes. Built and run by kiwami/tests/ci.sh with the host's g++ (the vendored C
+// account on the card and its games' hashes. Built and run by kiwami/tests/units.sh with the host's g++ (the vendored C
 // first, make -C ui kiwami-c):
 //   g++ -std=c++17 -Wall -I ui/src kiwami/tests/units.cpp ui/src/kiwami/json.cpp ui/src/kiwami/tsstatus.cpp
 //       ui/src/qr/qrcodegen.cpp ui/src/kiwami/grid.cpp ui/src/kiwami/raclient.cpp ui/src/kiwami/rastore.cpp

@@ -51,10 +51,11 @@ ALL=$(wc -l < "$KIWAMI_CHECKS/list")
 [ "$ALL" -gt 0 ] || { echo "run-checks: no checks in the list" >&2; rm -rf "$KIWAMI_CHECKS"; exit 1; }
 BEGAN=$(date +%s)
 
-# unfinished: the process groups of the checks started that haven't ended
+# unfinished: the process groups of the checks started that haven't ended. (No -- before a group in kill: dash's own kill
+# takes it for a process number, and stops nothing)
 unfinished() {
     for p in "$KIWAMI_CHECKS"/*.pid; do
-        [ -s "$p" ] && [ ! -e "${p%.pid}.code" ] && g=$(cat "$p") && kill -0 -- "-$g" 2>/dev/null && echo "$g"
+        [ -s "$p" ] && [ ! -e "${p%.pid}.code" ] && g=$(cat "$p") && kill -0 "-$g" 2>/dev/null && echo "$g"
     done
 }
 # Interrupted: no more checks started, then those running asked to end, twice (a script that was waiting for a command
@@ -67,11 +68,11 @@ stop() {
     kill "$XARGS" 2>/dev/null
     wait "$XARGS" 2>/dev/null
     for i in 1 2; do
-        for g in $(unfinished); do kill -TERM -- "-$g" 2>/dev/null; done
+        for g in $(unfinished); do kill -TERM "-$g" 2>/dev/null; done
         sleep 0.5
     done
     for i in $(seq 20); do [ -n "$(unfinished)" ] || break; sleep 0.1; done
-    for g in $(unfinished); do kill -KILL -- "-$g" 2>/dev/null; done
+    for g in $(unfinished); do kill -KILL "-$g" 2>/dev/null; done
     pkill -KILL -f -- "$KIWAMI_CHECKS/"
     ended=$(find "$KIWAMI_CHECKS" -maxdepth 1 -name '*.code' | wc -l)
     echo "interrupted: $ended of $ALL checks had ended; their outputs are in $KIWAMI_CHECKS"

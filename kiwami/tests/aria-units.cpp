@@ -3,9 +3,9 @@
 // the memory reader and what it makes of the game's memory, on a made-up one with two saves' progress in it
 // (aria/progress-*.txt); the odds, and what may be named; and what can be got now, following made-up rules. With ARIA_ROM=<the USA release> the real ROM's tables too,
 // and Now's lists for a new game and the two saves (aria/now-*.txt; ARIA_NOW_OUT=<folder> writes what they are now).
-// Built and run by kiwami/tests/ci.sh with the host's g++ (the vendored C first, make -C ui kiwami-c, for the 7z
+// Built and run by kiwami/tests/units.sh with the host's g++ (the vendored C first, make -C ui kiwami-c, for the 7z
 // reader), once more with -fsanitize=address,undefined:
-//   g++ -std=c++17 -Wall -Werror -I ui/src kiwami/tests/aria-units.cpp <the sources ci.sh lists> -lz -lpthread
+//   g++ -std=c++17 -Wall -Werror -I ui/src kiwami/tests/aria-units.cpp <the sources units.sh lists> -lz -lpthread
 //   ./aria-units kiwami/tests/aria
 #include "aria/madeup.h"
 #include "aria/ram.h"

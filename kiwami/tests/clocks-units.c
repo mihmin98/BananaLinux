@@ -4,7 +4,7 @@
  * RetroArch runs at the panel's rate (Snes9x's 60.10 fps on the RG DS Plus's 60.17 Hz: one missed refresh is late), the
  * GPU's floor and its hold doubled when it's needed again soon after a drop, fast-forward with and without a limit, the
  * game's memory, the work per core frame when a screen update brings none or two, threaded video's steps by trial, the menu and stalls, the stop and its
- * files and the log's numbers, no cpufreq. Built and run by kiwami/tests/ci.sh, the patch
+ * files and the log's numbers, no cpufreq. Built and run by kiwami/tests/units.sh, the patch
  * applied to an empty folder and the governor built with RetroArch's C89 flags:
  *   cc -std=c99 -Wall -D_GNU_SOURCE -I <folder>/gfx/drivers_context kiwami/tests/clocks-units.c kiwami_clocks.o
  *   ./clocks-units */

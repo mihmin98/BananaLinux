@@ -80,7 +80,7 @@ for sig in TERM HUP; do
     RUN=''
     [ "$code" = 130 ] || fail "$sig: exited $code, not 130"; ok
     has '^interrupted: 0 of 3 checks had ended'
-    for p in $(cat "$T"/tmp/kci.*/*.pid); do ! kill -0 -- "-$p" 2>/dev/null || fail "$sig: a check's processes are still there"; done; ok
+    for p in $(cat "$T"/tmp/kci.*/*.pid); do ! kill -0 "-$p" 2>/dev/null || fail "$sig: a check's processes are still there"; done; ok
     [ -z "$(pgrep -f "$T/tmp/kci")" ] || fail "$sig: left running: $(pgrep -af "$T/tmp/kci")"; ok
     [ ! -e "$SEEN/third" ] || fail "$sig: the check that waited was started"; ok
     [ "$(kept)" = 1 ] || fail "$sig: the folder isn't kept"; ok

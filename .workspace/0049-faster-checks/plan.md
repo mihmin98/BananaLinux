@@ -255,6 +255,8 @@ Where the implementation turned out different from this plan, why, and what chan
   Step 3's test needs that run, so its commit passes both (agreed with the user).
 - **26 December 2026, step 3**: the key also has `C_INCLUDE_PATH` (the vendored C is compiled as C) and `KIWAMI_SERIAL`
   (with it, no objects are built), which the plan's list left out (agreed with the user).
+- **26 December 2026, after the review**: the scripts were run on dash after all (*Risks*), from the distribution's
+  package unpacked in a temporary folder. The review had found that an interrupted run there didn't stop its checks.
 
 ## Progress
 

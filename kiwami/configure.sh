@@ -1,6 +1,6 @@
 #!/bin/sh
 # The fork's options over a board's .config, once upstream's defconfig has made it: the top Makefile runs this right
-# after `make banana_<board>_defconfig`, and so does kiwami/tests/ci.sh.
+# after `make banana_<board>_defconfig`, and so does kiwami/tests/board-config.sh.
 #   configure.sh <buildroot dir> <output dir>
 # The lists (rootfs overlays, post-build scripts, kernel fragments) get the fork's entry after upstream's, so
 # upstream's own entries stay as its defconfig sets them. Other options come from configs/kiwami.fragment and replace

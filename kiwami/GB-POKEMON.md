@@ -1046,7 +1046,7 @@ All but the ROM tests run in `kiwami/tests/ci.sh`, without PokeDaisy, pret or th
   ROM readers, the picture decompressions and the maps on made-up ROMs and streams; the guides through upstream's
   loader and `nextMilestone`, and Gold's, Silver's and Crystal Clear's built from a made-up trainer table; the fork's own types (their
   names, colours and chart cells, and upstream's advice naming them). Once by hand at a step that adds a type or
-  touches what indexes by one, it is built with `-fsanitize=address,undefined` (the `g++` line in `ci.sh` with those
+  touches what indexes by one, it is built with `-fsanitize=address,undefined` (the `g++` line in `units.sh` with those
   flags, `-g -O1`, and without `-Werror`, as GCC's `-Wformat-truncation` at `-O1` warns on two `snprintf`s of
   `rom1.cpp` and `rom2.cpp` that can't overflow) and runs clean.
 - **`gbpk-ui.sh`**: banana-ui headless at 640x480 and 1024x768, the Settings rows and the game panel (*On the game

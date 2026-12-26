@@ -2,7 +2,7 @@
 // ROM is, its data files and the list of ROMs its ROM tests expect (kiwami/tests/gbpk/roms.sha1), its text, its ROM
 // reader on a made-up ROM, its memory reader replayed over PokeDaisy's RAM captures (kiwami/tests/gbpk/fixtures/), and
 // its guides through upstream's loader and logic.
-// Built and run by kiwami/tests/ci.sh with the host's g++ (the vendored C first, make -C ui kiwami-c, for the 7z
+// Built and run by kiwami/tests/units.sh with the host's g++ (the vendored C first, make -C ui kiwami-c, for the 7z
 // reader):
 //   g++ -std=c++17 -Wall -Werror -I ui/src kiwami/tests/gbpk-units.cpp <ui/src/kiwami/gbpk/*.cpp but game.cpp, host.cpp
 //       and panel.cpp> ui/src/kiwami/json.cpp

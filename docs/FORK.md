@@ -117,8 +117,13 @@ core. `ui/src/kiwami/kiwami.mk` turns its `SRC` into objects in `ui/src/kiwami/o
 rule's own command, `-c` and the header dependencies added, in parallel (make is given `-j$(nproc)` when it has no
 `-j`), and kept by ccache one by one. Upstream's rule then links them in its order. The binary is byte for byte the
 one call's, unstripped and stripped: `kiwami/tests/ui-objects.sh` checks it with the host's `g++` in `ci.sh`, and
-with an output's target toolchain when given one (`kiwami/tests/ui-objects.sh output/rgds-plus`). On the host, a
-change compiles again only the objects it touches. `KIWAMI_SERIAL=1` builds the one call (`make KIWAMI_SERIAL=1 ui`).
+with an output's target toolchain when given one (`kiwami/tests/ui-objects.sh output/rgds-plus`). It takes a few
+minutes, nearly all of it the one call, so `ci.sh` skips it when nothing it reads has changed since it last passed in
+that checkout: `ui/`'s files but its tests and assets, the script, the compiler's, linker's, make's and libraries'
+versions, and the variables that change a build, as one hash in `kiwami/tests/ui-objects.passed`, which git ignores. A
+fresh checkout or worktree has no such file and runs it, `ci.sh --full` always does, and so does the script by hand.
+A system header changed under the same version isn't noticed. On the host, a change compiles again only the objects it
+touches. `KIWAMI_SERIAL=1` builds the one call (`make KIWAMI_SERIAL=1 ui`).
 In an image, banana-ui follows the output's mode: `kiwami/external.mk` gives its build `KIWAMI_SERIAL=1` in an output
 configured without per-package directories.
 
@@ -144,6 +149,14 @@ its own so its test can run it outside Buildroot (*What the fork shadows*, below
 `rgds_plus` with `KIWAMI_SERIAL=1`); CI runs it after upstream's checks (one `kiwami:` step in
 `.github/workflows/ci.yml`), and `kiwami/tests/ci.sh .buildroot` runs it locally. `make savedefconfig-<board>` would
 write the merged options into upstream's defconfig: don't use it on the fork's builds.
+
+Its checks run side by side, half the computer's threads at once (`-j <n>` for another number), and all of them run
+even when one fails. It prints a line for each as it ends, with its seconds, then the whole output of those that failed,
+what was skipped and the totals; `-v` prints every output, `--full` runs the identity check whatever its record says
+(*banana-ui from objects*, above). Each check gets a `TMPDIR` of its own in the run's folder, which is kept, and named, only
+when something failed. A new check is a script in `kiwami/tests/` that works in a folder from `mktemp` and prints
+`skipped, <why>` when it can't run, and a line in `ci.sh`'s list, a long one near the top.
+`kiwami/tests/run-checks.sh` runs the list, and `run-checks-test.sh` tests it.
 
 ## Hooks in upstream's files
 

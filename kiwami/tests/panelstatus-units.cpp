@@ -1,6 +1,6 @@
 // The game panel's status strip's state (ui/src/kiwami/panelstatus.h), checked on its own with stand-in sources that
 // count their calls: the formats, the minute, the reads every 10 s and after a sleep, the changes, the log's lines and
-// a new game; Power scaling's clocks read every 2 s and after a sleep, and their own line. Built and run by kiwami/tests/ci.sh with the host's g++ (in UTC, set here):
+// a new game; Power scaling's clocks read every 2 s and after a sleep, and their own line. Built and run by kiwami/tests/units.sh with the host's g++ (in UTC, set here):
 //   g++ -std=c++17 -Wall -I ui/src kiwami/tests/panelstatus-units.cpp ui/src/kiwami/panelstatus.cpp -o panelstatus-units
 //   ./panelstatus-units
 #include "kiwami/panelstatus.h"

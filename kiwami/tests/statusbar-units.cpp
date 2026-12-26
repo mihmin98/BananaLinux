@@ -1,6 +1,6 @@
 // The fork's status bar backend (ui/src/kiwami/statusbar.h), Tailscale's icon after the Wi-Fi icon, checked on its own
 // against a backend that records every call, with frames drawn the way RndsUI.cpp's drawStatus draws the bar. Built
-// and run by kiwami/tests/ci.sh with the host's g++:
+// and run by kiwami/tests/units.sh with the host's g++:
 //   g++ -std=c++17 -Wall -I ui/src kiwami/tests/statusbar-units.cpp ui/src/kiwami/statusbar.cpp -o statusbar-units
 //   ./statusbar-units
 #include "kiwami/statusbar.h"

@@ -75,10 +75,11 @@ static void testTracker()
 {
 	synctimes::start(true, dir);
 	CHECK(!exists(timesPath()));
+	usleep(2000);	// (the first phase starts at its first status, not with the sync: a busy computer comes between them)
 	synctimes::seen("running 0 0 |x");
 	Fields f = fields(slurp(timesPath()));
 	CHECK(f.pid == getpid());
-	CHECK(f.sync > 0 && f.sync == f.phase);
+	CHECK(f.sync > 0 && f.phase >= f.sync + 2);
 	EQ(f.name, "Starting");
 	CHECK(!exists(timesPath() + ".new"));
 	usleep(20000);
@@ -156,8 +157,10 @@ static void testThrottle()
 {
 	synctimes::start(true, dir);
 	lines.clear();
+	long long began = synctimes::monoMs();
 	for (int i = 1; i <= 1000; i++) synctimes::tick(record, "X", 1000, "i" + std::to_string(i));
-	CHECK(!lines.empty() && lines.size() <= 4);
+	// the first, the last, and one for each TICK_MS the loop took (a busy computer can stop it for longer than that)
+	CHECK(!lines.empty() && (long long)lines.size() <= 3 + (synctimes::monoMs() - began) / synctimes::TICK_MS);
 	if (!lines.empty())
 	{
 		EQ(lines.front(), "running 1 1000 X|i1");

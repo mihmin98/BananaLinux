@@ -13,8 +13,8 @@
 # Then the companion's ROM reader reads each listed release there and checks what it read (gbpk-roms.cpp), and writes
 # the pictures and maps it decoded to GBPK_ROMS_OUT (default ui/tests/out/gbpk-roms/) as PNGs for looking at.
 # Run by kiwami/tests/ci.sh, or by hand:
-#   kiwami/tests/gbpk-roms.sh [<pokedaisy checkout>]   (GBPK_ROMS_LIST: another list, and its .patches, for ci.sh's
-#                                                      made-up folders)
+#   kiwami/tests/gbpk-roms.sh [<pokedaisy checkout>]   (GBPK_ROMS_LIST: another list, and its .patches, for
+#                                                      gbpk-roms-madeup.sh)
 set -e
 cd "$(dirname "$0")/../.."
 LIST=${GBPK_ROMS_LIST:-$PWD/kiwami/tests/gbpk/roms.sha1}
@@ -126,7 +126,7 @@ if [ "$nok" != 0 ]; then
     exit 1
 fi
 
-# the ROM reader on them (gbpk-roms.cpp), with the host's g++ and the vendored LZMA SDK as ci.sh builds them; with a
+# the ROM reader on them (gbpk-roms.cpp), with the host's g++ and the vendored LZMA SDK as units.sh builds them; with a
 # PokeDaisy checkout as the argument, every species' gender ratio and growth rate against its tables too
 make -s -C ui kiwami-c
 # (the companion's sources but the game panel's, which need banana-ui's Settings and pages)

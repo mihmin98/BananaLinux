@@ -47,10 +47,12 @@ head -c 131072 /dev/urandom > "$T/seed/save.srm"
 # serve: the stand-in started afresh (a server of its own for each card: the slots are its state), its address in $U
 serve() {
     [ -z "$SRV" ] || { kill $SRV 2>/dev/null; wait $SRV 2>/dev/null || true; }
-    P=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
-    python3 ui/tests/fake-romm.py "$P" "$L" 2>> "$T/fake-romm.log" & SRV=$!
-    U=http://127.0.0.1:$P
-    for i in $(seq 50); do curl -s "$U/api/heartbeat" > /dev/null && return 0; sleep 0.1; done
+    rm -f "$T/up.port"
+    python3 kiwami/tests/fake-romm-port.py "$T/up.port" "$L" 2>> "$T/fake-romm.log" & SRV=$!
+    for i in $(seq 50); do
+        [ -s "$T/up.port" ] && U=http://127.0.0.1:$(cat "$T/up.port") && curl -s "$U/api/heartbeat" > /dev/null && return 0
+        sleep 0.1
+    done
     fail "the stand-in RomM didn't start: $(tail -n 3 "$T/fake-romm.log")"
 }
 BIN=$T/banana-sync

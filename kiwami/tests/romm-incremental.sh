@@ -30,9 +30,10 @@ mkdir -p "$L/gba" "$T/firmware" "$C/banana" "$C/run" "$C/roms/gba"
 for i in $(seq -w 1 20); do printf 'gba rom %s' "$i" > "$L/gba/Game $i (USA).gba"; done
 touch -d '2026-01-01 00:00:00' "$L/gba/"*
 cp "$L/gba/Game 01 (USA).gba" "$C/roms/gba/"
-port() { python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])'; }
-UP=$(port)
-python3 ui/tests/fake-romm.py "$UP" "$L" 2> "$T/fake-romm.log" & PIDS="$PIDS $!"
+python3 kiwami/tests/fake-romm-port.py "$T/up.port" "$L" 2> "$T/fake-romm.log" & PIDS="$PIDS $!"
+for i in $(seq 50); do [ -s "$T/up.port" ] && break; sleep 0.1; done
+[ -s "$T/up.port" ] || fail "upstream's stand-in didn't start: $(tail -n 3 "$T/fake-romm.log")"
+UP=$(cat "$T/up.port")
 python3 kiwami/tests/romm-kiwami.py "$T/port" "$UP" "$T/firmware" "$T/requests.log" 2> "$T/romm-kiwami.log" & PIDS="$PIDS $!"
 for i in $(seq 50); do [ -s "$T/port" ] && curl -s "http://127.0.0.1:$UP/api/heartbeat" > /dev/null && break; sleep 0.1; done
 [ -s "$T/port" ] || fail "the stand-ins didn't start: $(tail -n 3 "$T/romm-kiwami.log" "$T/fake-romm.log")"

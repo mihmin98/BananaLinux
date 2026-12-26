@@ -1,10 +1,10 @@
 #!/bin/sh
 # RetroArch's master behind BR2_PACKAGE_KIWAMI_RETROARCH_MASTER, as Buildroot resolves it in outputs configured with the
-# fork's options (kiwami/tests/ci.sh's): on, the pin (kiwami/local.mk), only the fork's hash file, the fork's patches
+# fork's options (kiwami/tests/board-config.sh's): on, the pin (kiwami/local.mk), only the fork's hash file, the fork's patches
 # instead of upstream's (the patch step's folders, from make -n: nothing is downloaded or built) and the fork's
 # configure options after upstream's; off (a copy of the first output), upstream's RetroArch as it is. The output's own
 # local.mk is read both ways. First, a guard: upstream's RetroArch (its version, its joypads' commit and its patches)
-# is the one the pin was last checked against. Run by kiwami/tests/ci.sh:
+# is the one the pin was last checked against. Run by board-config.sh and ci.sh:
 #   kiwami/tests/retroarch-pin.sh <buildroot dir> <output dir>...
 #   kiwami/tests/retroarch-pin.sh --self-test     the guard on copies of upstream's RetroArch, each move caught
 set -e
